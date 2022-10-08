@@ -1,0 +1,52 @@
+package org.pandadb.FacadeTest
+
+import org.apache.commons.io.FileUtils
+import org.grapheco.pandadb.GraphDatabaseBuilder
+import org.grapheco.lynx.LynxInteger
+import org.grapheco.pandadb.test.TestUtils
+import org.junit.{After, Assert, BeforeClass, Test}
+import org.pandadb.FacadeTest.GraphFacadeTest.outputPath
+
+import java.io.File
+/**
+ * @ClassName GraphFacadeTest
+ * @Description TODO
+ * @Author huchuan
+ * @Date 2022/3/25
+ * @Version 0.1
+ */
+
+object GraphFacadeTest {
+  val outputPath = s"${TestUtils.getModuleRootPath}/testOutput"
+
+  @BeforeClass
+  def onStart(): Unit = {
+    val file = new File(outputPath)
+    if(file.exists()) FileUtils.deleteDirectory(file)
+  }
+}
+class GraphFacadeTest {
+
+  @Test
+  def test(): Unit ={
+    val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
+    db.cypher("create (a:DB{name: 'panda'})-[:use]->(b:RocksDB)")
+    db.cypher("match (n) return n").show()
+  }
+
+  @Test
+  def test1(): Unit = {
+    val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
+    db.cypher("Create(n:Person{name:'Bob'})")
+    db.cypher("Match(n) WHERE n.name='Bob' Set n.age=30")
+    val result = db.cypher("Match(n) Where n.name=\"Bob\" return n.age as age").records()
+    val age = result.toSeq.head("age").asInstanceOf[LynxInteger].value.toInt
+    Assert.assertEquals(30, age)
+  }
+
+  @After
+  def onClose(): Unit = {
+    val file = new File(outputPath)
+    if(file.exists()) FileUtils.deleteDirectory(file)
+  }
+}
