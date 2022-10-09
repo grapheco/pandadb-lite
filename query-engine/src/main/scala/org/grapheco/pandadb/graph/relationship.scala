@@ -1,6 +1,8 @@
 package org.grapheco.pandadb.graph
 
-import org.grapheco.lynx.{LynxId, LynxInteger, LynxPropertyKey, LynxRelationship, LynxRelationshipType, LynxValue}
+import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.property.LynxInteger
+import org.grapheco.lynx.types.structural.{LynxId, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 
 /**
  * @Author: Airzihao

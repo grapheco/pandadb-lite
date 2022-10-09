@@ -1,6 +1,9 @@
 package org.grapheco.pandadb.graph
 
 import org.grapheco.lynx._
+import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.property.LynxInteger
+import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey}
 import org.grapheco.pandadb.store.node.NodeStoreSPI
 
 /**

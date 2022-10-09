@@ -4,7 +4,8 @@ import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
 import io.grpc.{Server, ServerBuilder}
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueSerializer}
-import org.grapheco.lynx.{LynxMap, LynxString}
+import org.grapheco.lynx.types.composite.LynxMap
+import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.network.Query.QueryResponse

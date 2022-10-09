@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx.{LynxId, LynxResult}
+import org.grapheco.lynx.types.structural.LynxId
+import org.grapheco.lynx.{LynxResult}
 
 /**
  * @Author: Airzihao

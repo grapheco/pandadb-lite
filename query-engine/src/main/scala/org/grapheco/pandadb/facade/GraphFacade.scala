@@ -2,8 +2,8 @@ package org.grapheco.pandadb.facade
 
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
-import org.grapheco.lynx.physical.{NodeInput, RelationshipInput}
-import org.grapheco.lynx.runner.{GraphModel, PathTriple, WriteTask}
+import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, PathTriple, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
