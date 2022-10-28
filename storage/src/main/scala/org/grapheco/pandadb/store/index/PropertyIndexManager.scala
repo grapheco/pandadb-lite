@@ -14,9 +14,13 @@ import scala.concurrent.Future
 
 trait PropertyIndexManager {
 // build index
-  def buildIndex(label: String, propertyName: String): Future[Boolean]
+  def buildNodeIndex(label: String, propertyName: String): Future[Boolean]
 
-  def buildIndex(labelId: Int, propertyName: Int): Future[Boolean]
+  def buildNodeIndex(labelId: Int, propertyId: Int): Future[Boolean]
+
+  def buildRelationIndex(typeName: String, propertyName: String):Future[Boolean]
+
+  def buildRelationIndex(typeId: Int, propertyId: Int):Future[Boolean]
 
   def hasIndex(label: String, propertyName: String): Boolean
 
