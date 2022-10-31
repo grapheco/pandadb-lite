@@ -15,7 +15,18 @@ mvn clean compile install
 mvn clean install test
 ```
 ## Installation
-TODO
+build startup jar package
+```bash
+mvn clean package
+```
+this command will create `server-<version>.jar` in `./server/target` directory.
+
+start PandaDB Server
+```bash
+java -cp server-<version>.jar org.grapheco.pandadb.server.PandaDBStarter
+```
 
 ## Configuration
-TODO
+Modify the configuration file
+1. set datapath to `dataPath`
+2. set HTTP Connector Port to `port`
