@@ -5,10 +5,8 @@ import org.elasticsearch.action.get.GetRequest
 import org.elasticsearch.action.index.IndexRequest
 import org.elasticsearch.action.update.UpdateRequest
 import org.elasticsearch.client.{RequestOptions, RestHighLevelClient}
-import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationshipWithProperty}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreSPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.relationship.{RelationStoreSPI, RelationshipStoreAPI, StoredRelationshipWithProperty}
 
 import java.util
 import scala.collection.mutable.ArrayBuffer
@@ -21,7 +19,7 @@ import scala.concurrent.Future
  * @Date: Created at 13:28 2022/10/23
  * @Modified By:
  */
-class ESPropertyIndexManager(nodeStore:NodeStoreAPI, relationshipStore:RelationshipStoreAPI, esClientAPI:ESClientAPI) extends PropertyIndexManager {
+class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationStoreSPI, esClientAPI:ESClientAPI) extends PropertyIndexManager {
   // pls: Connect to the es cluster and impl the following functions.
 
   private val client = esClientAPI.client
@@ -200,8 +198,8 @@ class ESPropertyIndexManager(nodeStore:NodeStoreAPI, relationshipStore:Relations
       esClientAPI.reindexDropProperty(label,label+"_temp",propertyName)
       esClientAPI.dropIndex(label)
       esClientAPI.createAlias(label+"_temp",label)
-      //      esClientAPI.reindex(label+"_temp",label)
-      //      esClientAPI.dropIndex(label+"_temp")
+      //      ESClientAPI.reindex(label+"_temp",label)
+      //      ESClientAPI.dropIndex(label+"_temp")
       true
     }
 
