@@ -21,12 +21,12 @@ import scala.concurrent.Future
  * @Date: Created at 13:28 2022/10/23
  * @Modified By:
  */
-class ESPropertyIndexManager(nodeStore:NodeStoreAPI, relationshipStore:RelationshipStoreAPI, ESClientAPI:ESClientAPI) extends PropertyIndexManager {
+class ESPropertyIndexManager(nodeStore:NodeStoreAPI, relationshipStore:RelationshipStoreAPI, esClientAPI:ESClientAPI) extends PropertyIndexManager {
   // pls: Connect to the es cluster and impl the following functions.
 
-  private val client = ESClientAPI.client
+  private val client = esClientAPI.client
   def close(): Unit ={
-    ESClientAPI.close()
+    esClientAPI.close()
   }
 
   override def buildNodeIndex(label: String, propertyName: String): Future[Boolean] = {
@@ -190,30 +190,30 @@ class ESPropertyIndexManager(nodeStore:NodeStoreAPI, relationshipStore:Relations
   }
 
   override def hasIndex(label: String, propertyName: String): Boolean = {
-    val result = ESClientAPI.hasIndexProperty(label,propertyName)
+    val result = esClientAPI.hasIndexProperty(label,propertyName)
     result
   }
 
   override def dropIndex(label: String, propertyName: String): Future[Boolean] = {
 
     Future{
-      ESClientAPI.reindexDropProperty(label,label+"_temp",propertyName)
-      ESClientAPI.dropIndex(label)
-      ESClientAPI.createAlias(label+"_temp",label)
-      //      ESClientAPI.reindex(label+"_temp",label)
-      //      ESClientAPI.dropIndex(label+"_temp")
+      esClientAPI.reindexDropProperty(label,label+"_temp",propertyName)
+      esClientAPI.dropIndex(label)
+      esClientAPI.createAlias(label+"_temp",label)
+      //      esClientAPI.reindex(label+"_temp",label)
+      //      esClientAPI.dropIndex(label+"_temp")
       true
     }
 
   }
 
   override def searchNodeIdsByIndex(label: String, propertyName: String, propertyValue: Any): Iterator[Long] = {
-    val nodeIds = ESClientAPI.searchIdByProperty(label,propertyName,propertyValue)
+    val nodeIds = esClientAPI.searchIdByProperty(label,propertyName,propertyValue)
     nodeIds
   }
 
   override def searchNodesByIndex(label: String, propertyName: String, propertyValue: Any): Iterator[StoredNodeWithProperty] = {
-    val nodeIds = ESClientAPI.searchIdByProperty(label,propertyName,propertyValue)
+    val nodeIds = esClientAPI.searchIdByProperty(label,propertyName,propertyValue)
     val nodeArr = new ArrayBuffer[StoredNodeWithProperty]()
     nodeIds.foreach(nodeId=>{
       nodeArr.append(nodeStore.getNodeById(nodeId).get)
@@ -222,12 +222,12 @@ class ESPropertyIndexManager(nodeStore:NodeStoreAPI, relationshipStore:Relations
   }
 
   override def searchRelationshipIdsByIndex(typeName: String, propertyName: String, propertyValue: Any): Iterator[Long] = {
-    val relaIds = ESClientAPI.searchIdByProperty(typeName,propertyName,propertyValue)
+    val relaIds = esClientAPI.searchIdByProperty(typeName,propertyName,propertyValue)
     relaIds
   }
 
   override def searchRelationshipsByIndex(typeName: String, propertyName: String, propertyValue: Any): Iterator[StoredRelationshipWithProperty] = {
-    val relationshipIds = ESClientAPI.searchIdByProperty(typeName,propertyName,propertyValue)
+    val relationshipIds = esClientAPI.searchIdByProperty(typeName,propertyName,propertyValue)
     val relationshipArr = new ArrayBuffer[StoredRelationshipWithProperty]()
     relationshipIds.foreach(relaId=>relationshipArr.append(relationshipStore.getRelationById(relaId).get))
     relationshipArr.toIterator
