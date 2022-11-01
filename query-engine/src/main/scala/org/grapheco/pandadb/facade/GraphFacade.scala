@@ -3,7 +3,7 @@ package org.grapheco.pandadb.facade
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, PathTriple, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTriple, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
@@ -125,6 +125,22 @@ class GraphFacade (nodeStore: NodeStoreSPI,
    * @return An Iterator of all nodes.
    */
   override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
+
+  /*
+  * Filter the nodes.
+  * Returns: An iterator of filtered nodes.
+  * */
+  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
+//    1. extract the filter conditions from the nodeFilter
+//    2. Check whether the property is indexed.
+//    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
+    ???
+  }
+
+  override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
+//    same as nodes(filter)
+    ???
+  }
 
   /**
    * Return all relationships as PathTriple.
