@@ -15,14 +15,16 @@ trait IndexedFilter {
   def matches(node: LynxNode): Boolean
 }
 
-class IndexedNodeFilter(val labels: Seq[LynxNodeLabel], val properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter{
+case class IndexedNodeFilter(labels: Seq[LynxNodeLabel], properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter{
   override def matches(node: LynxNode): Boolean = ???
   def filteredNodesId: Iterator[Long] = ???
   def filteredNodes: Iterator[StoredNodeWithProperty] = ???
 }
 
-class IndexedRelationshipFilter(val rType: LynxRelationshipType, val properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter {
+case class IndexedRelationshipFilter(rType: LynxRelationshipType, properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter {
   override def matches(node: LynxNode): Boolean = ???
   def filteredRelationshipsId: Iterator[Long] = ???
-  def filteredRelationships: Iterator[StoredRelationshipWithProperty] = ???
+  def filteredRelationships: Iterator[StoredRelationshipWithProperty] = {
+    val IndexedNodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("name") -> LynxValue("Aline")))
+  }
 }

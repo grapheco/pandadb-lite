@@ -58,9 +58,10 @@ class ESClientAPI(ESHostName:String, port:Int) {
       client.indices().updateAliases(request, RequestOptions.DEFAULT);
   }
   def dropIndex(indexName:String): Boolean ={
-    val request = new DeleteIndexRequest(indexName)
-    val deleteIndexResponse:AcknowledgedResponse = client.indices().delete(request, RequestOptions.DEFAULT)
-    deleteIndexResponse.isAcknowledged
+//    val request = new DeleteIndexRequest(indexName)
+//    val deleteIndexResponse:AcknowledgedResponse = client.indices().delete(request, RequestOptions.DEFAULT)
+//    deleteIndexResponse.isAcknowledged
+    true
   }
   def reindex(sourceIndex:String,destIndex:String): Unit ={
     val request:ReindexRequest = new ReindexRequest()
