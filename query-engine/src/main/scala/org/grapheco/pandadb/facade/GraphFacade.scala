@@ -130,7 +130,7 @@ class GraphFacade (nodeStore: NodeStoreSPI,
   * Filter the nodes.
   * Returns: An iterator of filtered nodes.
   * */
-  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
+  def nodes(nodeFilter: IndexedNodeFilter): Iterator[LynxNode] = {
 //    1. extract the filter conditions from the nodeFilter
 //    2. Check whether the property is indexed.
 //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
