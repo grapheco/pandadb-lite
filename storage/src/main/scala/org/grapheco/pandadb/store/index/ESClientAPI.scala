@@ -107,10 +107,19 @@ class ESClientAPI(ESHostName:String, port:Int) {
   }
 
 
-  def searchIdByProperty(label:String,propertyName: String, propertyValue: Any): Iterator[Long]  ={
+  def searchIdByProperty(label:String,properties: Map[String, Any]): Iterator[Long]  ={
     val searchRequest:SearchRequest = new SearchRequest(label)
     val searchSourceBuilder:SearchSourceBuilder = new SearchSourceBuilder()
-    searchSourceBuilder.query(QueryBuilders.matchQuery(propertyName,propertyValue))
+
+    val query = QueryBuilders
+      .boolQuery()
+    println(properties)
+    for((k,v)<- properties){
+      println((k,v))
+      query.must(QueryBuilders.matchPhraseQuery(k,v))
+    }
+    searchSourceBuilder.query(query)
+
     searchRequest.source(searchSourceBuilder)
     val searchResponse:SearchResponse = client.search(searchRequest, RequestOptions.DEFAULT)
     searchResponse.getHits.getHits.map(x=>x.getId.toLong).toIterator
