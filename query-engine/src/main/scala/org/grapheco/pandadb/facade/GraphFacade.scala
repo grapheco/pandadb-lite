@@ -7,6 +7,7 @@ import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTripl
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
+import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
@@ -21,7 +22,8 @@ import org.grapheco.pandadb.store.relationship._
 class GraphFacade (nodeStore: NodeStoreSPI,
                    relationStore: RelationStoreSPI,
                    statistics: Statistics,
-                   onClose: => Unit
+                   onClose: => Unit,
+                   esClientAPI:ESClientAPI
                   ) extends LazyLogging with GraphModel{
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
@@ -126,6 +128,10 @@ class GraphFacade (nodeStore: NodeStoreSPI,
    */
   override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
 
+  def getESPropertyIndexManager(): ESPropertyIndexManager ={
+    new ESPropertyIndexManager(nodeStore,relationStore,esClientAPI)
+  }
+
   /*
   * Filter the nodes.
   * Returns: An iterator of filtered nodes.
@@ -134,12 +140,27 @@ class GraphFacade (nodeStore: NodeStoreSPI,
 //    1. extract the filter conditions from the nodeFilter
 //    2. Check whether the property is indexed.
 //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
-    ???
+    val label = nodeFilter.labels.head.value
+    val properties = nodeFilter.properties.map(x=>(x._1.value,x._2.value))
+    val esPropertyIndexManager = getESPropertyIndexManager
+    var nodes:Iterator[StoredNodeWithProperty] = null
+    if(esPropertyIndexManager.hasIndex(label,properties.keys.toSeq)){
+      nodes = esPropertyIndexManager.searchNodesByIndex(label, properties)
+    }
+    nodes.map(mapNode)
   }
 
   override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
 //    same as nodes(filter)
-    ???
+    val typeName = relationshipFilter.types.head.value
+    val properties = relationshipFilter.properties.map(x=>(x._1.value,x._2.value))
+    val esPropertyIndexManager = getESPropertyIndexManager
+    var rela:Iterator[StoredRelationshipWithProperty] = null
+    if(esPropertyIndexManager.hasIndex(typeName,properties.keys.toSeq)
+      if(esPropertyIndexManager.hasIndex(typeName,properties.keys.toSeq)){
+        rela = esPropertyIndexManager.searchRelationshipsByIndex(typeName,properties)
+      }
+    rela.map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
 
   /**

@@ -187,9 +187,14 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
     }
   }
 
-  override def hasIndex(label: String, propertyName: String): Boolean = {
-    val result = esClientAPI.hasIndexProperty(label,propertyName)
-    result
+  override def hasIndex(label: String, propertyNames: Seq[String]): Boolean = {
+    for(propertyName <- propertyNames){
+      val result = esClientAPI.hasIndexProperty(label,propertyName)
+      if(result==false){
+        return false
+      }
+    }
+    true
   }
 
   override def dropIndex(label: String, propertyName: String): Future[Boolean] = {

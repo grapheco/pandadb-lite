@@ -22,7 +22,7 @@ trait PropertyIndexManager {
 
   def buildRelationIndex(typeId: Int, propertyId: Int):Future[Boolean]
 
-  def hasIndex(label: String, propertyName: String): Boolean
+  def hasIndex(label: String, propertyNames: Seq[String]): Boolean
 
   def dropIndex(label: String, propertyName: String): Future[Boolean]
 
