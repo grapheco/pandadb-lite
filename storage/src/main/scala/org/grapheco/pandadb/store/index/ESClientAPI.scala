@@ -7,7 +7,7 @@ import org.elasticsearch.action.admin.indices.delete.DeleteIndexRequest
 import org.elasticsearch.action.bulk.{BulkRequest, BulkResponse}
 import org.elasticsearch.action.index.IndexRequest
 import org.elasticsearch.action.search.{SearchRequest, SearchResponse}
-import org.elasticsearch.client.core.AcknowledgedResponse
+import org.elasticsearch.action.update.UpdateRequest
 import org.elasticsearch.client.indices.{CreateIndexRequest, GetIndexRequest}
 import org.elasticsearch.client.{RequestOptions, RestClient, RestHighLevelClient}
 import org.elasticsearch.common.xcontent.XContentType
@@ -46,6 +46,13 @@ class ESClientAPI(ESHostName:String, port:Int) {
     val propertyKeys = sourceAsMap.asInstanceOf[util.Map[String,Object]].keySet()
     propertyKeys.contains(propertyName)
   }
+  def updateDoc(index:String,id:String,propertyKey:String,propertyValue:Any): Unit ={
+    val jsonMap = new util.HashMap[String,Object]()
+    jsonMap.put(propertyKey,propertyValue.asInstanceOf[Object])
+    val request:UpdateRequest = new UpdateRequest().index(index).id(id).doc(jsonMap)
+    val reponse = client.update(request,RequestOptions.DEFAULT)
+    println(reponse.toString)
+  }
   def createAlias(Index:String,alias:String): Unit ={
 
     val request:IndicesAliasesRequest = new IndicesAliasesRequest();
@@ -54,12 +61,13 @@ class ESClientAPI(ESHostName:String, port:Int) {
         .index(Index)
         .alias(alias);
     request.addAliasAction(aliasAction);
-//    AcknowledgedResponse indicesAliasesResponse =
-      client.indices().updateAliases(request, RequestOptions.DEFAULT);
+    //    AcknowledgedResponse indicesAliasesResponse =
+    client.indices().updateAliases(request, RequestOptions.DEFAULT);
   }
   def dropIndex(indexName:String): Boolean ={
     val request = new DeleteIndexRequest(indexName)
-    val deleteIndexResponse:AcknowledgedResponse = client.indices().delete(request, RequestOptions.DEFAULT)
+    val deleteIndexResponse = client.indices().delete(request, RequestOptions.DEFAULT)
+
     deleteIndexResponse.isAcknowledged
   }
   def reindex(sourceIndex:String,destIndex:String): Unit ={
@@ -68,7 +76,7 @@ class ESClientAPI(ESHostName:String, port:Int) {
     request.setDestIndex(destIndex)
     val bulkResponse:BulkByScrollResponse = {
       client.reindex(request, RequestOptions.DEFAULT)
-//      println(bulkResponse.)
+      //      println(bulkResponse.)
     }
   }
   def reindexDropProperty(sourceIndex:String,destIndex:String,propertyName:String): Unit ={
@@ -77,12 +85,12 @@ class ESClientAPI(ESHostName:String, port:Int) {
     request.setScript(new Script(s"if(ctx._source.containsKey('$propertyName')){ctx._source.remove('$propertyName')}"))
 
     request.setDestIndex(destIndex)
-        val bulkResponse:BulkByScrollResponse =
-    client.reindex(request, RequestOptions.DEFAULT)
+    val bulkResponse:BulkByScrollResponse =
+      client.reindex(request, RequestOptions.DEFAULT)
     println(bulkResponse.getStatus.toString)
   }
   def saveNodesIndexToES(nodes:Iterator[StoredNodeWithProperty],label:String,
-    propertyName:String,propertyId: Int,batchSize: Int): Boolean ={
+                         propertyName:String,propertyId: Int,batchSize: Int): Boolean ={
 
     val request:BulkRequest = new BulkRequest()
     var responses: BulkResponse = null
@@ -106,10 +114,19 @@ class ESClientAPI(ESHostName:String, port:Int) {
   }
 
 
-  def searchIdByProperty(label:String,propertyName: String, propertyValue: Any): Iterator[Long]  ={
+  def searchIdByProperty(label:String,properties: Map[String, Any]): Iterator[Long]  ={
     val searchRequest:SearchRequest = new SearchRequest(label)
     val searchSourceBuilder:SearchSourceBuilder = new SearchSourceBuilder()
-    searchSourceBuilder.query(QueryBuilders.matchQuery(propertyName,propertyValue))
+
+    val query = QueryBuilders
+      .boolQuery()
+    println(properties)
+    for((k,v)<- properties){
+      println((k,v))
+      query.must(QueryBuilders.matchPhraseQuery(k,v))
+    }
+    searchSourceBuilder.query(query)
+
     searchRequest.source(searchSourceBuilder)
     val searchResponse:SearchResponse = client.search(searchRequest, RequestOptions.DEFAULT)
     searchResponse.getHits.getHits.map(x=>x.getId.toLong).toIterator

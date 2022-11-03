@@ -26,12 +26,12 @@ trait PropertyIndexManager {
 
   def dropIndex(label: String, propertyName: String): Future[Boolean]
 
-  def searchNodeIdsByIndex(label: String, propertyName: String, propertyValue: Any): Iterator[Long]
+  def searchNodeIdsByIndex(label: String, properties: Map[String, Any]): Iterator[Long]
 
-  def searchNodesByIndex(label: String, propertyName: String, propertyValue: Any): Iterator[StoredNodeWithProperty]
+  def searchNodesByIndex(label: String, properties: Map[String, Any]): Iterator[StoredNodeWithProperty]
 
-  def searchRelationshipIdsByIndex(typeName: String, propertyName: String, propertyValue: Any): Iterator[Long]
+  def searchRelationshipIdsByIndex(typeName: String, properties: Map[String, Any]): Iterator[Long]
 
-  def searchRelationshipsByIndex(typeName: String, propertyName: String, propertyValue: Any): Iterator[StoredRelationshipWithProperty]
+  def searchRelationshipsByIndex(typeName: String, properties: Map[String, Any]): Iterator[StoredRelationshipWithProperty]
 
 }

@@ -4,9 +4,9 @@ import org.elasticsearch.action.bulk.{BulkRequest, BulkResponse}
 import org.elasticsearch.action.get.GetRequest
 import org.elasticsearch.action.index.IndexRequest
 import org.elasticsearch.action.update.UpdateRequest
-import org.elasticsearch.client.{RequestOptions, RestHighLevelClient}
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreSPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.relationship.{RelationStoreSPI, RelationshipStoreAPI, StoredRelationshipWithProperty}
+import org.elasticsearch.client.RequestOptions
+import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.relationship.{RelationStoreSPI, StoredRelationshipWithProperty}
 
 import java.util
 import scala.collection.mutable.ArrayBuffer
@@ -205,13 +205,13 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
 
   }
 
-  override def searchNodeIdsByIndex(label: String, propertyName: String, propertyValue: Any): Iterator[Long] = {
-    val nodeIds = esClientAPI.searchIdByProperty(label,propertyName,propertyValue)
+  override def searchNodeIdsByIndex(label: String, properties: Map[String, Any]): Iterator[Long] = {
+    val nodeIds = esClientAPI.searchIdByProperty(label,properties)
     nodeIds
   }
 
-  override def searchNodesByIndex(label: String, propertyName: String, propertyValue: Any): Iterator[StoredNodeWithProperty] = {
-    val nodeIds = esClientAPI.searchIdByProperty(label,propertyName,propertyValue)
+  override def searchNodesByIndex(label: String, properties: Map[String, Any]): Iterator[StoredNodeWithProperty] = {
+    val nodeIds = esClientAPI.searchIdByProperty(label,properties)
     val nodeArr = new ArrayBuffer[StoredNodeWithProperty]()
     nodeIds.foreach(nodeId=>{
       nodeArr.append(nodeStore.getNodeById(nodeId).get)
@@ -219,13 +219,13 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
     nodeArr.toIterator
   }
 
-  override def searchRelationshipIdsByIndex(typeName: String, propertyName: String, propertyValue: Any): Iterator[Long] = {
-    val relaIds = esClientAPI.searchIdByProperty(typeName,propertyName,propertyValue)
+  override def searchRelationshipIdsByIndex(typeName: String, properties: Map[String, Any]): Iterator[Long] = {
+    val relaIds = esClientAPI.searchIdByProperty(typeName,properties)
     relaIds
   }
 
-  override def searchRelationshipsByIndex(typeName: String, propertyName: String, propertyValue: Any): Iterator[StoredRelationshipWithProperty] = {
-    val relationshipIds = esClientAPI.searchIdByProperty(typeName,propertyName,propertyValue)
+  override def searchRelationshipsByIndex(typeName: String, properties: Map[String, Any]): Iterator[StoredRelationshipWithProperty] = {
+    val relationshipIds = esClientAPI.searchIdByProperty(typeName,properties)
     val relationshipArr = new ArrayBuffer[StoredRelationshipWithProperty]()
     relationshipIds.foreach(relaId=>relationshipArr.append(relationshipStore.getRelationById(relaId).get))
     relationshipArr.toIterator
