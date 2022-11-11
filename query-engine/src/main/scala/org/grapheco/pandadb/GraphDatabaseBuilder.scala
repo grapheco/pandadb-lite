@@ -48,7 +48,7 @@ object GraphDatabaseBuilder extends StrictLogging {
       relationStore,
       statistics,
       () => {},
-      new ESClientAPI("",123)
+      new ESClientAPI("es",123)
     )
   }
 
