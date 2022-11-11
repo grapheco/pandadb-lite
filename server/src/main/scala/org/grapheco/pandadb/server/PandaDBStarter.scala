@@ -1,5 +1,8 @@
+package org.grapheco.pandadb.server
+
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.PandaInstanceContext
+
 import java.io.{File, FileReader}
 import java.util.Properties
 
@@ -10,7 +13,7 @@ import java.util.Properties
  * @Modified By:
  */
 
-object PandaDBStarter extends LazyLogging{
+object PandaDBStarter extends LazyLogging {
 
   def main(args: Array[String]): Unit = {
     /*
