@@ -1,8 +1,7 @@
-target/
-
-.idea
-*.iws
-*.iml
-*.ipr
-
 *.class
+*.log
+.idea/
+*.iml
+target/
+testoutput/
+*.plantuml
