@@ -1,3 +1,5 @@
+package org.grapheco.pandadb.server
+
 import com.google.protobuf.ByteString
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
