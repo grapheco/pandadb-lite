@@ -2,6 +2,7 @@ package org.grapheco.pandadb
 
 import com.typesafe.scalalogging.StrictLogging
 import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.store.index.ESClientAPI
 import org.grapheco.pandadb.store.meta.Statistics
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -46,7 +47,8 @@ object GraphDatabaseBuilder extends StrictLogging {
       nodeStore,
       relationStore,
       statistics,
-      {}
+      () => {},
+      new ESClientAPI("",123)
     )
   }
 
