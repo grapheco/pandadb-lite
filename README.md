@@ -1,7 +1,15 @@
-# PandaDB-Embedded 
+# PandaDB-0.4
 
-## What is PandaDB-Embedded?
-PandaDB is a cloud native graph database. PandaDB-Embedded aims to provide the graph data management. 
+## What is PandaDB?
+PandaDB is a cloud native graph database. PandaDB aims to provide the graph data management. 
+
+
+## How to use PandaDB
+1. Download the release xxx.tar.gz
+2. tar xvzf
+3. modify the conf file(give example)
+4. start the server/start the embedded pandadb
+5. how to connect to it
 
 
 ## Building PandaDB
@@ -14,6 +22,7 @@ mvn clean compile install
 ```bash
 mvn clean install test
 ```
+
 ## Installation
 build startup jar package
 ```bash
@@ -27,6 +36,8 @@ java -cp server-<version>.jar org.grapheco.pandadb.server.PandaDBStarter
 ```
 
 ## Configuration
+todo: add details.
+
 Modify the configuration file
 1. set datapath to `dataPath`
 2. set HTTP Connector Port to `port`
