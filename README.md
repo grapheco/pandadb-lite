@@ -1,8 +1,7 @@
 # PandaDB-0.4
 
 ## What is PandaDB?
-PandaDB is a cloud native graph database. PandaDB aims to provide the graph data management. 
-
+PandaDB is a cloud native graph database. PandaDB aims to provide the graph data management.
 
 ## How to use PandaDB
 1. Download the release xxx.tar.gz
@@ -10,7 +9,6 @@ PandaDB is a cloud native graph database. PandaDB aims to provide the graph data
 3. modify the conf file(give example)
 4. start the server/start the embedded pandadb
 5. how to connect to it
-
 
 ## Building PandaDB
 
