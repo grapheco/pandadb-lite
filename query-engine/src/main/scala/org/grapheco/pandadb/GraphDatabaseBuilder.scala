@@ -52,6 +52,8 @@ object GraphDatabaseBuilder extends StrictLogging {
     )
   }
 
+  //todo: add a main function for this obj, to enable
+
   private def checkDir(dir: String): Unit = {
     val file = new File(dir)
     if (!file.exists()) {
