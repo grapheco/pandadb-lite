@@ -48,7 +48,8 @@ object GraphDatabaseBuilder extends StrictLogging {
       relationStore,
       statistics,
       () => {},
-      new ESClientAPI("es",123)
+//      TODO: Get this arg from conf file.
+      new ESClientAPI("hostName",123)
     )
   }
 
