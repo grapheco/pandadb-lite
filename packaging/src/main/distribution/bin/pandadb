@@ -90,7 +90,7 @@ setup_memory_opts() {
       mem="${mem}m"
       cat >&2 <<EOF
 WARNING: dbms.memory.heap.initial_size will require a unit suffix in a
-         future version of Neo4j. Please add a unit suffix to your
+         future version of Pandadb. Please add a unit suffix to your
          configuration. Example:
 
          dbms.memory.heap.initial_size=512m
@@ -106,7 +106,7 @@ EOF
       mem="${mem}m"
       cat >&2 <<EOF
 WARNING: dbms.memory.heap.max_size will require a unit suffix in a
-         future version of Neo4j. Please add a unit suffix to your
+         future version of Pandadb. Please add a unit suffix to your
          configuration. Example:
 
          dbms.memory.heap.max_size=512m
@@ -126,7 +126,7 @@ check_java() {
   JAVA_VERSION=$("${version_command[@]}" 2>&1 | awk -F '"' '/version/ {print $2}')
   if [[ $JAVA_VERSION = "1."* ]]; then
     if [[ "${JAVA_VERSION}" < "1.8" ]]; then
-      echo "ERROR! Neo4j cannot be started using java version ${JAVA_VERSION}. "
+      echo "ERROR! Pandadb cannot be started using java version ${JAVA_VERSION}. "
       _show_java_help
       exit 1
     fi
@@ -214,8 +214,8 @@ _find_java_home() {
 }
 
 _show_java_help() {
-  echo "* Please use Oracle(R) Java(TM) 8, OpenJDK(TM) or IBM J9 to run Neo4j."
-  echo "* Please see https://neo4j.com/docs/ for Neo4j installation instructions."
+  echo "* Please use Oracle(R) Java(TM) 8, OpenJDK(TM) or IBM J9 to run Pandadb."
+#  echo "* Please see https://neo4j.com/docs/ for Neo4j installation instructions."
 }
 
 _setup_calculated_paths() {
@@ -249,15 +249,15 @@ _read_config() {
       fi
     fi
   }
-  if [[ -f "${NEO4J_CONF}/neo4j-wrapper.conf" ]]; then
-    cat >&2 <<EOF
-WARNING: neo4j-wrapper.conf is deprecated and support for it will be removed in a future
-         version of Neo4j; please move all your settings to neo4j.conf
-EOF
-  fi
+#  if [[ -f "${NEO4J_CONF}/neo4j-wrapper.conf" ]]; then
+#    cat >&2 <<EOF
+#WARNING: neo4j-wrapper.conf is deprecated and support for it will be removed in a future
+#         version of Neo4j; please move all your settings to neo4j.conf
+#EOF
+#  fi
   
-  for file in "neo4j.conf"; do
-    path="${NEO4J_CONF}/neo4j.conf"
+  for file in "pandadb.conf"; do
+    path="${NEO4J_CONF}/pandadb.conf"
     if [ -e "${path}" ]; then
       while read line; do
         parse_line "${line}"
@@ -333,7 +333,7 @@ setup_arbiter_options() {
         NEO4J_SERVER_ADDRESS="http://${NEO4J_SERVER_ADDRESS}"
       fi
 
-      echo "Started neo4j (pid ${NEO4J_PID}). It is available at ${NEO4J_SERVER_ADDRESS}"
+      echo "Started Pandadb (pid ${NEO4J_PID}). It is available at ${NEO4J_SERVER_ADDRESS}"
 
       if [[ "$(echo "${dbms_mode:-}" | tr [:lower:] [:upper:])" == "HA" ]]; then
         echo "This HA instance will be operational once it has joined the cluster."
@@ -356,7 +356,7 @@ check_limits() {
     ALLOWED_OPEN_FILES="$(ulimit -n)"
 
     if [ "${ALLOWED_OPEN_FILES}" -lt "${MIN_ALLOWED_OPEN_FILES}" ]; then
-      echo "WARNING: Max ${ALLOWED_OPEN_FILES} open files allowed, minimum of ${MIN_ALLOWED_OPEN_FILES} recommended. See the Neo4j manual."
+      echo "WARNING: Max ${ALLOWED_OPEN_FILES} open files allowed, minimum of ${MIN_ALLOWED_OPEN_FILES} recommended. See the Pandadb manual."
     fi
   fi
 }
@@ -397,17 +397,17 @@ setup_java_opts() {
 
 assemble_command_line() {
   retval=("${JAVA_CMD}" "-cp" "${CLASSPATH}" "${JAVA_OPTS[@]}" "-Dfile.encoding=UTF-8" "${MAIN_CLASS}" \
-          "$NEO4J_CONF/neo4j.conf")
+          "$NEO4J_CONF/pandadb.conf")
 }
 
 do_console() {
   check_status
   if [[ "${NEO4J_PID:-}" ]] ; then
-    echo "Neo4j is already running (pid ${NEO4J_PID})."
+    echo "Pandadb is already running (pid ${NEO4J_PID})."
     exit 1
   fi
 
-  echo "Starting Neo4j."
+  echo "Starting Pandadb."
 
   check_limits
   build_classpath
@@ -420,7 +420,7 @@ do_console() {
 do_start() {
   check_status
   if [[ "${NEO4J_PID:-}" ]] ; then
-    echo "Neo4j is already running (pid ${NEO4J_PID})."
+    echo "Pandadb is already running (pid ${NEO4J_PID})."
     exit 0
   fi
   # check dir for pidfile exists
@@ -428,7 +428,7 @@ do_start() {
     mkdir -p $(dirname "${NEO4J_PIDFILE}")
   fi
 
-  echo "Starting Neo4j."
+  echo "Starting Pandadb."
 
   check_limits
   build_classpath
@@ -464,11 +464,11 @@ do_stop() {
    check_status
 
   if [[ ! "${NEO4J_PID:-}" ]] ; then
-    echo "Neo4j not running"
+    echo "Pandadb not running"
     [ -e "${NEO4J_PIDFILE}" ] && rm "${NEO4J_PIDFILE}"
     return 0
   else
-    echo -n "Stopping Neo4j."
+    echo -n "Stopping Pandadb."
     end="$((SECONDS+SHUTDOWN_TIMEOUT))"
     while true; do
       check_status
@@ -483,7 +483,7 @@ do_stop() {
 
       if [[ "${SECONDS}" -ge "${end}" ]]; then
         echo " failed to stop"
-        echo "Neo4j (pid ${NEO4J_PID}) took more than ${SHUTDOWN_TIMEOUT} seconds to stop."
+        echo "Pandadb (pid ${NEO4J_PID}) took more than ${SHUTDOWN_TIMEOUT} seconds to stop."
         echo "Please see ${CONSOLE_LOG} for details."
         return 1
       fi
@@ -497,10 +497,10 @@ do_stop() {
 do_status() {
   check_status
   if [[ ! "${NEO4J_PID:-}" ]] ; then
-    echo "Neo4j is not running"
+    echo "Pandadb is not running"
     exit 3
   else
-    echo "Neo4j is running at pid ${NEO4J_PID}"
+    echo "Pandadb is running at pid ${NEO4J_PID}"
   fi
 }
 
@@ -531,8 +531,8 @@ main() {
   NEO4J_PLUGINS=$NEO4J_HOME/plugins
   NEO4J_CERTS=$NEO4J_HOME/certificates
   readonly NEO4J_HOME NEO4J_LIB NEO4J_LOGS NEO4J_RUN NEO4J_DATA NEO4J_PLUGINS NEO4J_CERTS
-  CONSOLE_LOG="${NEO4J_LOGS}/neo4j.log"
-  NEO4J_PIDFILE="${NEO4J_RUN}/neo4j.pid"
+  CONSOLE_LOG="${NEO4J_LOGS}/pandadb.log"
+  NEO4J_PIDFILE="${NEO4J_RUN}/pandadb.pid"
   readonly CONSOLE_LOG NEO4J_PIDFILE
 
   case "${1:-}" in
