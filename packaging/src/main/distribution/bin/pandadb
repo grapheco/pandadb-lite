@@ -312,7 +312,7 @@ setup_arbiter_options() {
       if [[ "${dbms_connector_http_enabled:-true}" == "false" ]]; then
         # Only HTTPS connector enabled
         # First read deprecated 'address' setting
-        NEO4J_SERVER_ADDRESS="${dbms_connector_https_address:-:7473}"
+        NEO4J_SERVER_ADDRESS="${port:-:7474}"
         # Overridden by newer 'listen_address' if specified
         NEO4J_SERVER_ADDRESS="${dbms_connector_https_listen_address:-${NEO4J_SERVER_ADDRESS}}"
         # If it's only a port we need to add the address (it starts with a colon in that case)
@@ -324,13 +324,13 @@ setup_arbiter_options() {
         NEO4J_SERVER_ADDRESS="https://${NEO4J_SERVER_ADDRESS}"
       else
         # HTTP connector enabled - same as https but different settings
-        NEO4J_SERVER_ADDRESS="${dbms_connector_http_address:-:7474}"
+        NEO4J_SERVER_ADDRESS="${port:-:7474}"
         NEO4J_SERVER_ADDRESS="${dbms_connector_http_listen_address:-${NEO4J_SERVER_ADDRESS}}"
-        case ${NEO4J_SERVER_ADDRESS} in
-          :*)
-            NEO4J_SERVER_ADDRESS="${NEO4J_DEFAULT_ADDRESS}${NEO4J_SERVER_ADDRESS}";;
-        esac
-        NEO4J_SERVER_ADDRESS="http://${NEO4J_SERVER_ADDRESS}"
+#        case ${NEO4J_SERVER_ADDRESS} in
+#          :*)
+#            NEO4J_SERVER_ADDRESS="${NEO4J_DEFAULT_ADDRESS}${NEO4J_SERVER_ADDRESS}";;
+#        esac
+        NEO4J_SERVER_ADDRESS="http://${NEO4J_DEFAULT_ADDRESS}:${NEO4J_SERVER_ADDRESS}"
       fi
 
       echo "Started Pandadb (pid ${NEO4J_PID}). It is available at ${NEO4J_SERVER_ADDRESS}"
