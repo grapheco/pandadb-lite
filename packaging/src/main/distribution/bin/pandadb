@@ -295,9 +295,9 @@ Directories in use:
 EOF
 }
 
-print_active_database() {
-  echo "Active database: ${dbms_active_database:-graph.db}"
-}
+#print_active_database() {
+#  echo "Active database: ${dbms_active_database:-graph.db}"
+#}
 
 
 setup_arbiter_options() {
@@ -538,14 +538,14 @@ main() {
   case "${1:-}" in
     console)
       setup_java
-      print_active_database
+#      print_active_database
       print_configurable_paths
       do_console
       ;;
 
     start)
       setup_java
-      print_active_database
+#      print_active_database
       print_configurable_paths
       do_start
       ;;
