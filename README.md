@@ -50,7 +50,9 @@ this command will create `pandadb-server-all-in-one-<version>.jar` in `target` d
    bin/pandadb start: start a PandaDB silently
    ```
 5. Connect PandaDB
-
+   ```scala
+   val client: PandaClient = new PandaClient(host, port)
+   ```
 
 ## Configuration
 todo: add details.
