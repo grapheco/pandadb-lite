@@ -1,10 +1,10 @@
 package org.grapheco.pandadb.server
 
 import com.google.protobuf.ByteString
+import io.grpc.Server
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
-import io.grpc.{Server, ServerBuilder}
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueSerializer}
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.lynx.types.property.LynxString
@@ -22,7 +22,7 @@ import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 class PandaDBServer(bindPort: Int, dbPath: String) extends {
 
   private val _port: Int = bindPort
-  private val _rpcServer: Server = ServerBuilder.forPort(_port).addService(new QueryServiceImpl(dbPath)).asInstanceOf[NettyServerBuilder].build()
+  private val _rpcServer: Server = NettyServerBuilder.forPort(_port).addService(new QueryServiceImpl(dbPath)).build()
 
   def start(): Unit = {
     _rpcServer.start()
