@@ -1,3 +1,5 @@
+package org.grapheco.pandadb.client
+
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer}

@@ -1,6 +1,7 @@
 import ClientTest.testConnectionPort
 import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.pandadb.client.PandaClient
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{AfterClass, BeforeClass, Test}
