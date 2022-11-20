@@ -1,0 +1,58 @@
+# PandaDB-0.4
+
+## What is PandaDB?
+PandaDB is a cloud native graph database. PandaDB aims to provide the graph data management.
+
+### Requirement
+```markdown
+todo：finish this part please
+scala
+jdk
+mvn 
+```
+
+
+
+
+## Installation
+### Build the PandaDB and run the test cases.
+```bash
+cd <$project-path>
+mvn clean install test
+```
+### build server-side distribution zip package
+```bash
+cd packaging
+mvn clean install package -Pserver-unix-dist 
+```
+this command will create `pandadb-server-<version>.tar.gz` in `target` directory.
+### build server-side all-in-one jar package
+```bash
+cd packaging
+mvn clean install package -Pserver-jar
+```
+this command will create `pandadb-server-all-in-one-<version>.jar` in `target` directory.
+
+## Quick start PandaDB Server
+1. Download the release xxx.tar.gz
+2. Unpack `pandadb-server-<version>.tar.gz` in your local directory,e.g. /usr/local/.
+   ```bash
+   tar -zxvf pandadb-server-<version>.tar.gz
+   cd /usr/local/pandadb-server-<version>
+   ```
+3. Modify the conf file(give example)
+4. Start the server/start the embedded pandadb
+   ```bash
+   bin/pandadb console: start a PandaDB server
+   bin/pandadb start: start a PandaDB silently
+   ```
+5. Connect to PandaDB Server
+   ```scala
+   import org.grapheco.pandadb.client.Client
+   val client: PandaClient = new PandaClient(host, port)
+   ```
+
+## Configuration
+Modify the configuration file
+1. set datapath to `dataPath` (use absolute path.)
+2. set HTTP Connector Port to `port`
