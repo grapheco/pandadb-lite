@@ -949,6 +949,509 @@ public final class Query {
 
   }
 
+  public interface QueryStatisticsRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.QueryStatisticsRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string statement = 1;</code>
+     */
+    java.lang.String getStatement();
+    /**
+     * <code>optional string statement = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getStatementBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.QueryStatisticsRequest}
+   */
+  public  static final class QueryStatisticsRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.QueryStatisticsRequest)
+      QueryStatisticsRequestOrBuilder {
+    // Use QueryStatisticsRequest.newBuilder() to construct.
+    private QueryStatisticsRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private QueryStatisticsRequest() {
+      statement_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private QueryStatisticsRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              statement_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.QueryStatisticsRequest.class, org.grapheco.pandadb.network.Query.QueryStatisticsRequest.Builder.class);
+    }
+
+    public static final int STATEMENT_FIELD_NUMBER = 1;
+    private volatile java.lang.Object statement_;
+    /**
+     * <code>optional string statement = 1;</code>
+     */
+    public java.lang.String getStatement() {
+      java.lang.Object ref = statement_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        statement_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string statement = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getStatementBytes() {
+      java.lang.Object ref = statement_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        statement_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getStatementBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, statement_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getStatementBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, statement_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.QueryStatisticsRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.QueryStatisticsRequest other = (org.grapheco.pandadb.network.Query.QueryStatisticsRequest) obj;
+
+      boolean result = true;
+      result = result && getStatement()
+          .equals(other.getStatement());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + STATEMENT_FIELD_NUMBER;
+      hash = (53 * hash) + getStatement().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.QueryStatisticsRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.QueryStatisticsRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.QueryStatisticsRequest)
+        org.grapheco.pandadb.network.Query.QueryStatisticsRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.QueryStatisticsRequest.class, org.grapheco.pandadb.network.Query.QueryStatisticsRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.QueryStatisticsRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        statement_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.QueryStatisticsRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.QueryStatisticsRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.QueryStatisticsRequest build() {
+        org.grapheco.pandadb.network.Query.QueryStatisticsRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.QueryStatisticsRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.QueryStatisticsRequest result = new org.grapheco.pandadb.network.Query.QueryStatisticsRequest(this);
+        result.statement_ = statement_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.QueryStatisticsRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.QueryStatisticsRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.QueryStatisticsRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.QueryStatisticsRequest.getDefaultInstance()) return this;
+        if (!other.getStatement().isEmpty()) {
+          statement_ = other.statement_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.QueryStatisticsRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.QueryStatisticsRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object statement_ = "";
+      /**
+       * <code>optional string statement = 1;</code>
+       */
+      public java.lang.String getStatement() {
+        java.lang.Object ref = statement_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          statement_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string statement = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getStatementBytes() {
+        java.lang.Object ref = statement_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          statement_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string statement = 1;</code>
+       */
+      public Builder setStatement(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        statement_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string statement = 1;</code>
+       */
+      public Builder clearStatement() {
+        
+        statement_ = getDefaultInstance().getStatement();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string statement = 1;</code>
+       */
+      public Builder setStatementBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        statement_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.QueryStatisticsRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.QueryStatisticsRequest)
+    private static final org.grapheco.pandadb.network.Query.QueryStatisticsRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.QueryStatisticsRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.QueryStatisticsRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QueryStatisticsRequest>
+        PARSER = new com.google.protobuf.AbstractParser<QueryStatisticsRequest>() {
+      public QueryStatisticsRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new QueryStatisticsRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<QueryStatisticsRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QueryStatisticsRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.QueryStatisticsRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_org_grapheco_pandadb_network_QueryRequest_descriptor;
   private static final 
@@ -959,6 +1462,11 @@ public final class Query {
   private static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_org_grapheco_pandadb_network_QueryResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -970,12 +1478,16 @@ public final class Query {
     java.lang.String[] descriptorData = {
       "\n\013query.proto\022\034org.grapheco.pandadb.netw" +
       "ork\"!\n\014QueryRequest\022\021\n\tstatement\030\001 \001(\t\"&" +
-      "\n\rQueryResponse\022\025\n\rresultInBytes\030\001 \001(\0142y" +
-      "\n\021PandaQueryService\022d\n\005Query\022*.org.graph" +
-      "eco.pandadb.network.QueryRequest\032+.org.g" +
-      "rapheco.pandadb.network.QueryResponse\"\0000" +
-      "\001B\036\n\034org.grapheco.pandadb.networkb\006proto" +
-      "3"
+      "\n\rQueryResponse\022\025\n\rresultInBytes\030\001 \001(\014\"+" +
+      "\n\026QueryStatisticsRequest\022\021\n\tstatement\030\001 " +
+      "\001(\t2\361\001\n\021PandaQueryService\022d\n\005Query\022*.org" +
+      ".grapheco.pandadb.network.QueryRequest\032+" +
+      ".org.grapheco.pandadb.network.QueryRespo" +
+      "nse\"\0000\001\022v\n\017QueryStatistics\0224.org.graphec" +
+      "o.pandadb.network.QueryStatisticsRequest" +
+      "\032+.org.grapheco.pandadb.network.QueryRes",
+      "ponse\"\000B\036\n\034org.grapheco.pandadb.networkb" +
+      "\006proto3"
     };
     com.google.protobuf.Descriptors.FileDescriptor.InternalDescriptorAssigner assigner =
         new com.google.protobuf.Descriptors.FileDescriptor.    InternalDescriptorAssigner() {
@@ -1001,6 +1513,12 @@ public final class Query {
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_QueryResponse_descriptor,
         new java.lang.String[] { "ResultInBytes", });
+    internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_descriptor =
+      getDescriptor().getMessageTypes().get(2);
+    internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_QueryStatisticsRequest_descriptor,
+        new java.lang.String[] { "Statement", });
   }
 
   // @@protoc_insertion_point(outer_class_scope)

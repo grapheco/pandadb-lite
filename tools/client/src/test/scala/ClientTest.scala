@@ -49,4 +49,10 @@ class ClientTest {
     iter.foreach(next => println(next.mkString))
   }
 
+  @Test
+  def testStatistics: Unit = {
+    val map = client.queryStatistics()
+    map
+  }
+
 }

@@ -37,6 +37,14 @@ class GraphFacade (nodeStore: NodeStoreSPI,
     }
   }
 
+  def nodeLabelIdToName(labelId: Int): String = {
+    nodeStore.getLabelName(labelId).get
+  }
+
+  def relTypeIdToName(typeId: Int): String = {
+    relationStore.getRelationTypeName(typeId).get
+  }
+
   private def nodePropNameToId(name: String): Option[Int] = {
     val propId = nodeStore.getPropertyKeyId(name)
     propId match {
@@ -263,6 +271,7 @@ class GraphFacade (nodeStore: NodeStoreSPI,
       true
     }
   }
+  def getStatistics: Statistics = statistics
 
   private val runner: CypherRunner = new CypherRunner(this)
 

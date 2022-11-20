@@ -37,6 +37,18 @@ class PandaClient(host: String, port: Int) {
     }
   }
 
+  def queryStatistics(): Map[String, Any] = {
+    val request: Query.QueryStatisticsRequest = Query.QueryStatisticsRequest.newBuilder().setStatement("get statistics").build()
+    val response: Query.QueryResponse = blockingStub.queryStatistics(request)
+    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
+    val lynxValueDeserializer: LynxValueDeserializer = new LynxValueDeserializer
+    val resultInBytes: Array[Byte] = response.getResultInBytes.toByteArray
+    val statistics: Map[String, LynxValue] = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resultInBytes)).asInstanceOf[LynxMap].value
+    statistics
+  }
+
+
+
   def shutdown(): Unit = {
     channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
   }

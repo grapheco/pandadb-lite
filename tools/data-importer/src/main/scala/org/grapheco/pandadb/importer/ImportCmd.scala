@@ -46,7 +46,6 @@ case class ImportCmd(args: Array[String]) {
     if(flag.equals("true")) true
     else false
   }
-
   val nodeDBPath: String = {
     val path = _getArgByName("nodeDBPath")
     if (advancdeMode && path == "") throw new PandaDBException("nodeDBPath is blank.")
