@@ -46,9 +46,7 @@ class PandaClient(host: String, port: Int) {
     val statistics: Map[String, LynxValue] = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resultInBytes)).asInstanceOf[LynxMap].value
     statistics
   }
-
-
-
+  
   def shutdown(): Unit = {
     channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
   }

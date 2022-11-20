@@ -70,6 +70,7 @@ class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryS
 
   override def queryStatistics(request: Query.QueryStatisticsRequest, responseObserver: StreamObserver[QueryResponse]): Unit = {
     val statistics: Statistics = db.getStatistics
+    statistics.init()
     val nodeCount: LynxInteger = LynxInteger(statistics.nodeCount)
     val relationshipCount: LynxInteger = LynxInteger(statistics.relationCount)
     val nodeCountByLabel: Map[String, LynxInteger] = statistics.getNodeLabelCountMap.map{
