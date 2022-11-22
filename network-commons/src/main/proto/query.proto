@@ -7,9 +7,6 @@ package org.grapheco.pandadb.network;
 service PandaQueryService {
   rpc Query (QueryRequest) returns (stream QueryResponse) {
   }
-
-  rpc QueryStatistics(QueryStatisticsRequest) returns (QueryResponse)  {
-  }
 }
 
 message QueryRequest {
@@ -18,8 +15,4 @@ message QueryRequest {
 
 message QueryResponse {
   bytes resultInBytes = 1;
-}
-
-message QueryStatisticsRequest {
-  string statement = 1;
 }

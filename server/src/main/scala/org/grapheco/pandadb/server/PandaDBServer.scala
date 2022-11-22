@@ -6,14 +6,12 @@ import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueSerializer}
-import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxMap
-import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
+import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.network.Query.QueryResponse
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
-import org.grapheco.pandadb.store.meta.Statistics
 
 /**
  * @Author: Airzihao
@@ -65,32 +63,6 @@ class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryS
       val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(rowInBytes)).build()
       responseObserver.onNext(resp)
     }
-    responseObserver.onCompleted()
-  }
-
-  override def queryStatistics(request: Query.QueryStatisticsRequest, responseObserver: StreamObserver[QueryResponse]): Unit = {
-    val statistics: Statistics = db.getStatistics
-    statistics.init()
-    val nodeCount: LynxInteger = LynxInteger(statistics.nodeCount)
-    val relationshipCount: LynxInteger = LynxInteger(statistics.relationCount)
-    val nodeCountByLabel: Map[String, LynxInteger] = statistics.getNodeLabelCountMap.map{
-      case (nodeLabelId: Int, count: Long) => (db.nodeLabelIdToName(nodeLabelId), LynxInteger(count))
-    }
-    val relationCountByType: Map[String, LynxInteger] = statistics.getRelationTypeCountMap.map{
-      case (relationTypeId: Int, count: Long) => (db.relTypeIdToName(relationTypeId), LynxInteger(count))
-    }
-    val resultMap: Map[String, LynxValue] = Map(
-      "nodeCount" -> nodeCount,
-      "relationshipCount" -> relationshipCount,
-      "nodeCountByLabel" -> LynxMap(nodeCountByLabel),
-      "relationshipCountByType" -> LynxMap(relationCountByType)
-    )
-
-    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
-    val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
-    val bytes: Array[Byte] = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(resultMap)))
-    val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(bytes)).build()
-    responseObserver.onNext(resp)
     responseObserver.onCompleted()
   }
 }

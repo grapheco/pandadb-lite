@@ -36,15 +36,6 @@ public class PandaQueryServiceGrpc {
               "org.grapheco.pandadb.network.PandaQueryService", "Query"),
           io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.QueryRequest.getDefaultInstance()),
           io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.QueryResponse.getDefaultInstance()));
-  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
-  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.QueryStatisticsRequest,
-      org.grapheco.pandadb.network.Query.QueryResponse> METHOD_QUERY_STATISTICS =
-      io.grpc.MethodDescriptor.create(
-          io.grpc.MethodDescriptor.MethodType.UNARY,
-          generateFullMethodName(
-              "org.grapheco.pandadb.network.PandaQueryService", "QueryStatistics"),
-          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.QueryStatisticsRequest.getDefaultInstance()),
-          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.QueryResponse.getDefaultInstance()));
 
   /**
    * Creates a new async stub that supports all call types for the service
@@ -80,13 +71,6 @@ public class PandaQueryServiceGrpc {
       asyncUnimplementedUnaryCall(METHOD_QUERY, responseObserver);
     }
 
-    /**
-     */
-    public void queryStatistics(org.grapheco.pandadb.network.Query.QueryStatisticsRequest request,
-        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.QueryResponse> responseObserver) {
-      asyncUnimplementedUnaryCall(METHOD_QUERY_STATISTICS, responseObserver);
-    }
-
     @java.lang.Override public io.grpc.ServerServiceDefinition bindService() {
       return io.grpc.ServerServiceDefinition.builder(getServiceDescriptor())
           .addMethod(
@@ -96,13 +80,6 @@ public class PandaQueryServiceGrpc {
                 org.grapheco.pandadb.network.Query.QueryRequest,
                 org.grapheco.pandadb.network.Query.QueryResponse>(
                   this, METHODID_QUERY)))
-          .addMethod(
-            METHOD_QUERY_STATISTICS,
-            asyncUnaryCall(
-              new MethodHandlers<
-                org.grapheco.pandadb.network.Query.QueryStatisticsRequest,
-                org.grapheco.pandadb.network.Query.QueryResponse>(
-                  this, METHODID_QUERY_STATISTICS)))
           .build();
     }
   }
@@ -132,14 +109,6 @@ public class PandaQueryServiceGrpc {
       asyncServerStreamingCall(
           getChannel().newCall(METHOD_QUERY, getCallOptions()), request, responseObserver);
     }
-
-    /**
-     */
-    public void queryStatistics(org.grapheco.pandadb.network.Query.QueryStatisticsRequest request,
-        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.QueryResponse> responseObserver) {
-      asyncUnaryCall(
-          getChannel().newCall(METHOD_QUERY_STATISTICS, getCallOptions()), request, responseObserver);
-    }
   }
 
   /**
@@ -167,13 +136,6 @@ public class PandaQueryServiceGrpc {
       return blockingServerStreamingCall(
           getChannel(), METHOD_QUERY, getCallOptions(), request);
     }
-
-    /**
-     */
-    public org.grapheco.pandadb.network.Query.QueryResponse queryStatistics(org.grapheco.pandadb.network.Query.QueryStatisticsRequest request) {
-      return blockingUnaryCall(
-          getChannel(), METHOD_QUERY_STATISTICS, getCallOptions(), request);
-    }
   }
 
   /**
@@ -193,18 +155,9 @@ public class PandaQueryServiceGrpc {
         io.grpc.CallOptions callOptions) {
       return new PandaQueryServiceFutureStub(channel, callOptions);
     }
-
-    /**
-     */
-    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.QueryResponse> queryStatistics(
-        org.grapheco.pandadb.network.Query.QueryStatisticsRequest request) {
-      return futureUnaryCall(
-          getChannel().newCall(METHOD_QUERY_STATISTICS, getCallOptions()), request);
-    }
   }
 
   private static final int METHODID_QUERY = 0;
-  private static final int METHODID_QUERY_STATISTICS = 1;
 
   private static class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -227,10 +180,6 @@ public class PandaQueryServiceGrpc {
           serviceImpl.query((org.grapheco.pandadb.network.Query.QueryRequest) request,
               (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.QueryResponse>) responseObserver);
           break;
-        case METHODID_QUERY_STATISTICS:
-          serviceImpl.queryStatistics((org.grapheco.pandadb.network.Query.QueryStatisticsRequest) request,
-              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.QueryResponse>) responseObserver);
-          break;
         default:
           throw new AssertionError();
       }
@@ -249,8 +198,7 @@ public class PandaQueryServiceGrpc {
 
   public static io.grpc.ServiceDescriptor getServiceDescriptor() {
     return new io.grpc.ServiceDescriptor(SERVICE_NAME,
-        METHOD_QUERY,
-        METHOD_QUERY_STATISTICS);
+        METHOD_QUERY);
   }
 
 }
