@@ -71,12 +71,14 @@ object PandaImporter extends LazyLogging {
     service.scheduleAtFixedRate(nodeCountProgressLogger, 0, 30, TimeUnit.SECONDS)
     service.scheduleAtFixedRate(relCountProgressLogger, 0, 30, TimeUnit.SECONDS)
 
+    // Import Nodes.
     importCmd.nodeFileList.foreach(file => new SingleNodeFileImporter(file, importCmd, globalArgs).importData())
     nodeDB.close()
     nodeLabelDB.close()
     logger.info(s"${importerStatics.getGlobalNodeCount} nodes imported. $time")
     logger.info(s"${importerStatics.getGlobalNodePropCount} props of node imported. $time")
 
+    // Import Relationships
     importCmd.relFileList.foreach(file => new SingleRelationFileImporter(file, importCmd, globalArgs).importData())
     relationDB.close()
     inRelationDB.close()
@@ -85,11 +87,13 @@ object PandaImporter extends LazyLogging {
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
+
     PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath)
     service.shutdown()
     val endTime: Long = new Date().getTime
     val timeUsed: String = TimeUtil.millsSecond2Time(endTime - startTime)
 
+    // Transfer the importerStatics into Statistics.
     importerStatics.getNodeCountByLabel.foreach(kv => globalArgs.statistics.setNodeLabelCount(kv._1, kv._2))
     importerStatics.getRelCountByType.foreach(kv => globalArgs.statistics.setRelationTypeCount(kv._1, kv._2))
     globalArgs.statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()

@@ -26,6 +26,7 @@ class GraphFacade (nodeStore: NodeStoreSPI,
                    esClientAPI:ESClientAPI
                   ) extends LazyLogging with GraphModel{
 
+  def getStatistics: Statistics = statistics
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
     nodeLabelId match {
