@@ -1,8 +1,8 @@
 package org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
+import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.pandadb.GraphDatabaseBuilder
-import org.grapheco.lynx.LynxInteger
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, BeforeClass, Test}
 import org.pandadb.FacadeTest.GraphFacadeTest.outputPath
@@ -21,22 +21,22 @@ object GraphFacadeTest {
 
   @BeforeClass
   def onStart(): Unit = {
-    val file = new File(outputPath)
-    if(file.exists()) FileUtils.deleteDirectory(file)
+//    val file = new File(outputPath)
+//    if(file.exists()) FileUtils.deleteDirectory(file)
   }
 }
 class GraphFacadeTest {
+  val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
 
   @Test
   def test(): Unit ={
-    val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
     db.cypher("create (a:DB{name: 'panda'})-[:use]->(b:RocksDB)")
     db.cypher("match (n) return n").show()
   }
 
   @Test
   def test1(): Unit = {
-    val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
+//    val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
     db.cypher("Create(n:Person{name:'Bob'})")
     db.cypher("Match(n) WHERE n.name='Bob' Set n.age=30")
     val result = db.cypher("Match(n) Where n.name=\"Bob\" return n.age as age").records()
@@ -46,7 +46,12 @@ class GraphFacadeTest {
 
   @After
   def onClose(): Unit = {
+    db.close()
     val file = new File(outputPath)
     if(file.exists()) FileUtils.deleteDirectory(file)
+  }
+
+  def test2:Unit = {
+
   }
 }

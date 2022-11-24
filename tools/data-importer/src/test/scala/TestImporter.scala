@@ -1,6 +1,6 @@
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.importer.PandaImporter
-import org.grapheco.pandadb.store.meta.DBNameMap
+import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -15,11 +15,13 @@ import java.io.File
  * @create: 2022-03-17 17:30
  */
 class TestImporter {
-  def getRootPath = System.getProperty("user.dir")
-  val _dbPath = s"${getRootPath}/testImporter/test.db"
+//  def getRootPath = System.getProperty("user.dir")
+//  val _dbPath = s"${getRootPath}/testImporter/test.db"
+  val _dbPath = "D:/database/pandadb/testImporter/test.db"
 
   var nodeStore: NodeStoreAPI = _
   var relationshipStore: RelationshipStoreAPI = _
+  var statistics:Statistics = _
 
   @Before
   def init(): Unit ={
@@ -31,9 +33,10 @@ class TestImporter {
   def clean(): Unit ={
     nodeStore.close()
     relationshipStore.close()
+    statistics.close()
 
-    val f = new File(_dbPath)
-    if (f.exists()) FileUtils.deleteDirectory(f)
+//    val f = new File(_dbPath)
+//    if (f.exists()) FileUtils.deleteDirectory(f)
   }
 
 
@@ -43,7 +46,7 @@ class TestImporter {
     val commentDataPath = "--nodes=" + getClass.getResource("nodes/comment.csv").getPath
     val personDataPath = "--nodes=" + getClass.getResource("nodes/person.csv").getPath
     val relationDataPath = "--relationships=" + getClass.getResource("relationships/comment_hasCreator_person.csv").getPath
-    script = script ++ Array(commentDataPath, personDataPath, relationDataPath)
+    script = script ++ Array(commentDataPath, personDataPath,relationDataPath)
 
     PandaImporter.main(script)
 
@@ -58,6 +61,12 @@ class TestImporter {
       s"${_dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
     Assert.assertEquals(819, relationshipStore.allRelations().size)
 
+    val statisticsDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.statisticsDB}")
+    statistics = new Statistics(statisticsDB,nodeStore, relationshipStore)
+    statistics.init()
+    Assert.assertEquals(860,statistics.nodeCount)
+    Assert.assertEquals(819,statistics.relationCount)
+
     // meta test
     val node = nodeStore.getNodeById(801030792151560L).get
     val labelId = nodeStore.getLabelId("comment").get
@@ -69,6 +78,7 @@ class TestImporter {
     val propId5 = nodeStore.getPropertyKeyId("creationDate").get
     Assert.assertTrue(node.labelIds.sameElements(Array(labelId)))
     Assert.assertTrue(node.properties.keySet == Set(propId0, propId1, propId2, propId3, propId4, propId5))
+    Assert.assertEquals(statistics.getNodeLabelCount(labelId).get,nodeStore.getNodeIdsByLabel(labelId).size)
 
     val r1 = relationshipStore.getRelationById(1961).get
     val rTypeId = relationshipStore.getRelationTypeId("hasCreator").get
@@ -77,5 +87,6 @@ class TestImporter {
     Assert.assertTrue(r1.properties.keySet == Set(rPropId))
     Assert.assertEquals(801030792151558L, r1.from)
     Assert.assertEquals(200000000000016L, r1.to)
+    Assert.assertEquals(statistics.getRelationTypeCount(rTypeId).get,relationshipStore.getRelationIdsByRelationType(rTypeId).size)
   }
 }

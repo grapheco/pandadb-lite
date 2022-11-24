@@ -71,6 +71,7 @@ class GraphFacade (nodeStore: NodeStoreSPI,
     nodeStore.addNode(new StoredNodeWithProperty(nodeId, labelIds, props))
     statistics.increaseNodeCount(1)
     labelIds.foreach(statistics.increaseNodeLabelCount(_, 1))
+    statistics.flush()
     nodeId
   }
 
@@ -82,6 +83,7 @@ class GraphFacade (nodeStore: NodeStoreSPI,
     relationStore.addRelation(rel)
     statistics.increaseRelationCount(1)
     statistics.increaseRelationTypeCount(labelId, 1)
+    statistics.flush()
     rid
   }
 
@@ -267,4 +269,10 @@ class GraphFacade (nodeStore: NodeStoreSPI,
   private val runner: CypherRunner = new CypherRunner(this)
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]):  LynxResult = runner.run(query, param)
+
+  def close():Unit = {
+    nodeStore.close()
+    relationStore.close()
+    statistics.close()
+  }
 }

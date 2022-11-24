@@ -2,7 +2,7 @@ package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, KeyConverter}
 import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 
 import java.util.concurrent.atomic.{AtomicInteger, AtomicLong}
 
@@ -20,8 +20,7 @@ object PDBMetaData {
   private val _typeIdManager: MetaIdManager = new MetaIdManager(Int.MaxValue)
   private val _labelIdManager: MetaIdManager = new MetaIdManager(Int.MaxValue)
 
-  def persist(dbPath: String): Unit = {
-    val rocksDB = RocksDBStorage.getDB(s"${dbPath}/metadata")
+  def persist(dbPath: String,rocksDB:KeyValueDB,nodeMetaDB:KeyValueDB,relMetaDB:KeyValueDB): Unit = {
     rocksDB.put("_nodeIdAllocator".getBytes(), BaseSerializer.encodeLong(_nodeIdAllocator.get()))
     rocksDB.put("_relationIdAllocator".getBytes(), BaseSerializer.encodeLong(_relationIdAllocator.get()))
     rocksDB.put("_indexIdAllocator".getBytes(), BaseSerializer.encodeLong(_indexIdAllocator.get()))
@@ -29,8 +28,6 @@ object PDBMetaData {
     rocksDB.put("_typeIdManager".getBytes(), _typeIdManager.serialized)
     rocksDB.put("_labelIdManager".getBytes(), _labelIdManager.serialized)
 
-    val nodeMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.nodeMetaDB}")
-    val relMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
     nodeMetaDB.put(KeyConverter.nodeIdGeneratorKeyToBytes(), BaseSerializer.encodeLong(_nodeIdAllocator.get()))
     relMetaDB.put(KeyConverter.relationIdGeneratorKeyToBytes(), BaseSerializer.encodeLong(_relationIdAllocator.get()))
     _labelIdManager.all.foreach{

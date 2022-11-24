@@ -21,4 +21,6 @@ object DBNameMap {
 
   val undoLogName = "undoLog.txt"
   val guardLogName = "guardLog.txt"
+
+  val metaDB = "metadata"
 }

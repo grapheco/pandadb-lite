@@ -2,6 +2,8 @@ package org.grapheco.pandadb.importer
 
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
+import org.grapheco.pandadb.store.node.NodeStoreAPI
+import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
 
 import java.text.SimpleDateFormat
@@ -37,7 +39,6 @@ object PandaImporter extends LazyLogging {
   def main(args: Array[String]): Unit = {
     val startTime: Long = new Date().getTime
     val importCmd: ImportCmd = ImportCmd(args)
-    val statistics: Statistics = new Statistics(importCmd.exportDBPath.getAbsolutePath)
 
     val estNodeCount: Long = {
       importCmd.nodeFileList.map(file => {
@@ -52,13 +53,27 @@ object PandaImporter extends LazyLogging {
 
     logger.info(s"Estimated node count: $estNodeCount.")
     logger.info(s"Estimated relation count: $estRelCount.")
+    val nodeDBPath = {if(importCmd.advancdeMode) importCmd.nodeDBPath else s"${importCmd.database}/${DBNameMap.nodeDB}"}
+    val nodeLabelDBPath = {if(importCmd.advancdeMode) importCmd.nodeLabelDBPath else s"${importCmd.database}/${DBNameMap.nodeLabelDB}"}
+    val relationDBPath ={if(importCmd.advancdeMode) importCmd.relationDBPath else s"${importCmd.database}/${DBNameMap.relationDB}"}
+    val inRelationDBPath ={if(importCmd.advancdeMode) importCmd.inRelationDBPath else s"${importCmd.database}/${DBNameMap.inRelationDB}"}
+    val outRelationDBPath ={if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}"}
+    val relationTypeDBPath ={if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}"}
 
-    val nodeDB = RocksDBStorage.getDB(path = {if(importCmd.advancdeMode) importCmd.nodeDBPath else s"${importCmd.database}/${DBNameMap.nodeDB}"}, rocksdbConfigPath = importCmd.rocksDBConfFilePath)
-    val nodeLabelDB = RocksDBStorage.getDB(if(importCmd.advancdeMode) importCmd.nodeLabelDBPath else s"${importCmd.database}/${DBNameMap.nodeLabelDB}", rocksdbConfigPath = importCmd.rocksDBConfFilePath)
-    val relationDB = RocksDBStorage.getDB(if(importCmd.advancdeMode) importCmd.relationDBPath else s"${importCmd.database}/${DBNameMap.relationDB}", rocksdbConfigPath = importCmd.rocksDBConfFilePath)
-    val inRelationDB = RocksDBStorage.getDB(if(importCmd.advancdeMode) importCmd.inRelationDBPath else s"${importCmd.database}/${DBNameMap.inRelationDB}", rocksdbConfigPath = importCmd.rocksDBConfFilePath)
-    val outRelationDB = RocksDBStorage.getDB(if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}", rocksdbConfigPath = importCmd.rocksDBConfFilePath)
-    val relationTypeDB = RocksDBStorage.getDB(if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}", rocksdbConfigPath = importCmd.rocksDBConfFilePath)
+    val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
+    val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB)
+    val nodeDB = nodeStore.getDBs()("nodeDB")
+    val nodeLabelDB = nodeStore.getDBs()("nodeLabelDB")
+    val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
+    val relationStore = new RelationshipStoreAPI(relationDBPath, importCmd.rocksDBConfFilePath, inRelationDBPath, importCmd.rocksDBConfFilePath,
+      outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB)
+    val relationDB = relationStore.getDBs()("relationDB")
+    val inRelationDB = relationStore.getDBs()("inRelationDB")
+    val outRelationDB = relationStore.getDBs()("outRelationDB")
+    val relationTypeDB = relationStore.getDBs()("relationTypeDB")
+
+    val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
+    val statistics: Statistics = new Statistics(statisticsDB, nodeStore, relationStore)
 
     val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),
       importerStatics,
@@ -85,7 +100,8 @@ object PandaImporter extends LazyLogging {
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
-    PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath)
+    val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
+    PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath,metaDB,nodeMetaDB,relationMetaDB)
     service.shutdown()
     val endTime: Long = new Date().getTime
     val timeUsed: String = TimeUtil.millsSecond2Time(endTime - startTime)

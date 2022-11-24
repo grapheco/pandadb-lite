@@ -6,6 +6,8 @@ import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, NodeLabelNameSto
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.rocksdb.{WriteBatch, WriteOptions}
 
+import scala.collection.mutable
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -15,7 +17,7 @@ import org.rocksdb.{WriteBatch, WriteOptions}
 // NodeStoreAPI is supplied for the Query Engine
 class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
                    nodeLabelDBPath: String, nodeLabelConfigPath: String,
-                    metaDB: KeyValueDB) extends NodeStoreSPI {
+                   metaDB: KeyValueDB) extends NodeStoreSPI {
 
   private val nodeDB = RocksDBStorage.getDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
   private val writeOptions = new WriteOptions()
@@ -31,7 +33,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   val NONE_LABEL_ID: Int = 0
 
-  def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB){
+  def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
     this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath, metaDB)
   }
 
@@ -57,7 +59,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def addPropertyKey(keyName: String): Int = propertyName.getOrAddId(keyName)
 
-  override def getNodeById(nodeId: Long): Option[StoredNodeWithProperty] ={
+  override def getNodeById(nodeId: Long): Option[StoredNodeWithProperty] = {
     nodeLabelStore.get(nodeId).map(nodeStore.get(nodeId, _).get)
   }
 
@@ -71,14 +73,14 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def nodeAddLabel(nodeId: Long, labelId: Int): Unit =
     getNodeById(nodeId)
-      .foreach{ node =>
+      .foreach { node =>
         if (!node.labelIds.contains(labelId)) {
           val labels = node.labelIds ++ Array(labelId)
           nodeLabelStore.set(nodeId, labelId)
           val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, labels, node.properties)
           nodeStore.set(new StoredNodeWithProperty(node.id, labels, nodeInBytes))
           // if node is nonLabel node, delete it
-          if(node.labelIds.isEmpty){
+          if (node.labelIds.isEmpty) {
             nodeLabelStore.delete(nodeId, NONE_LABEL_ID)
             nodeStore.delete(nodeId, NONE_LABEL_ID)
           }
@@ -87,13 +89,13 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def nodeRemoveLabel(nodeId: Long, labelId: Int): Unit =
     nodeStore.get(nodeId, labelId)
-      .foreach{ node=>
+      .foreach { node =>
         if (node.labelIds.contains(labelId)) {
           val labels = node.labelIds.filter(_ != labelId)
           val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, labels, node.properties)
           val newNode = new StoredNodeWithProperty(node.id, labels, nodeInBytes)
           // if a node has only one label, add NONE_LABEL_ID after delete it
-          if(node.labelIds.length == 1){
+          if (node.labelIds.length == 1) {
             nodeLabelStore.set(nodeId, NONE_LABEL_ID)
             nodeStore.set(NONE_LABEL_ID, newNode)
           }
@@ -105,25 +107,25 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def nodeSetProperty(nodeId: Long, propertyKeyId: Int, propertyValue: Any): Unit =
     getNodeById(nodeId)
-      .foreach{ node => {
-          val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
-            node.properties ++ Map(propertyKeyId -> propertyValue))
-          nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
-        }
+      .foreach { node => {
+        val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
+          node.properties ++ Map(propertyKeyId -> propertyValue))
+        nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
+      }
       }
 
   override def nodeRemoveProperty(nodeId: Long, propertyKeyId: Int): Any = {
     getNodeById(nodeId)
-      .foreach{ node => {
-          val nodeInBytes: Array[Byte] =
-            NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds, node.properties -  propertyKeyId)
-          nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
-        }
+      .foreach { node => {
+        val nodeInBytes: Array[Byte] =
+          NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds, node.properties - propertyKeyId)
+        nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
+      }
       }
   }
 
   override def addNode(node: StoredNodeWithProperty): Unit = {
-    if (node.labelIds!=null && node.labelIds.length>0) {
+    if (node.labelIds != null && node.labelIds.length > 0) {
       nodeStore.set(node)
       nodeLabelStore.set(node.id, node.labelIds)
     }
@@ -167,10 +169,10 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   // big cost
   override def deleteNodesByLabel(labelId: Int): Unit = {
     nodeStore.getNodeIdsByLabel(labelId)
-      .foreach{
-        nodeid=>
+      .foreach {
+        nodeid =>
           nodeLabelStore.getAll(nodeid)
-            .foreach{
+            .foreach {
               nodeStore.delete(nodeid, _)
             }
           nodeLabelStore.delete(nodeid)
@@ -178,7 +180,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
     nodeStore.deleteByLabel(labelId)
   }
 
-  override def close(): Unit ={
+  override def close(): Unit = {
     nodeDB.close()
     nodeLabelDB.close()
     metaDB.close()
@@ -211,4 +213,6 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   override def deserializeBytesToProperties(bytes: Array[Byte]): Map[Int, Any] = {
     BaseSerializer.decodePropMap(bytes)
   }
+
+  def getDBs(): mutable.Map[String, KeyValueDB] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
 }

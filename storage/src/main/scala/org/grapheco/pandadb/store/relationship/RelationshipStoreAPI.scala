@@ -3,6 +3,8 @@ package org.grapheco.pandadb.store.relationship
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 
+import scala.collection.mutable
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -144,5 +146,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   override def newRelationId(): Long = {
     relationIdGenerator.nextId()
   }
+
+  def getDBs():mutable.Map[String,KeyValueDB] = mutable.Map("relationDB"->relationDB,"inRelationDB"->inRelationDB,"outRelationDB"->outRelationDB,"relationTypeDB"->relationLabelDB)
 }
 

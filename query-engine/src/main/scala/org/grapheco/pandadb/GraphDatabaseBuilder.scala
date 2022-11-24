@@ -3,7 +3,7 @@ package org.grapheco.pandadb
 import com.typesafe.scalalogging.StrictLogging
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.store.index.ESClientAPI
-import org.grapheco.pandadb.store.meta.Statistics
+import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
@@ -33,16 +33,16 @@ object GraphDatabaseBuilder extends StrictLogging {
       }
     }
 
-    val metaDB = RocksDBStorage.getDB(s"${dataPath}/metaDB")
-    val nodeStore = new NodeStoreAPI(s"${dataPath}/nodeDB", "default",
-      s"${dataPath}/nodeLabelDB", "default", metaDB)
-
-    val relationStore = new RelationshipStoreAPI(
-      s"${dataPath}/relationshipDB", "default",
-      s"${dataPath}/inRelDB", "default", s"${dataPath}/outRelDB", "default",
-      s"${dataPath}/relLabelDB", "default", metaDB)
-
-    val statistics = new Statistics(dataPath, rocksdbConfPath)
+    val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
+    val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",
+      s"${dataPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
+    val relationMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
+    val relationStore = new RelationshipStoreAPI(s"${dataPath}/${DBNameMap.relationDB}", "default",
+      s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
+      s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+    val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
+    val statistics = new Statistics(statisticsDB, nodeStore, relationStore)
+    statistics.init()
     new GraphFacade(
       nodeStore,
       relationStore,
