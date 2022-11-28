@@ -71,7 +71,8 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def hasLabel(nodeId: Long, label: Int): Boolean = nodeLabelStore.exist(nodeId, label)
 
-  override def nodeAddLabel(nodeId: Long, labelId: Int): Unit =
+  override def nodeAddLabel(nodeId: Long, labelId: Int): Int = {
+    var addLabelCount = 0
     getNodeById(nodeId)
       .foreach { node =>
         if (!node.labelIds.contains(labelId)) {
@@ -84,10 +85,14 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
             nodeLabelStore.delete(nodeId, NONE_LABEL_ID)
             nodeStore.delete(nodeId, NONE_LABEL_ID)
           }
+          addLabelCount +=1
         }
       }
+    addLabelCount
+  }
 
-  override def nodeRemoveLabel(nodeId: Long, labelId: Int): Unit =
+  override def nodeRemoveLabel(nodeId: Long, labelId: Int): Int = {
+    var decreaseLabelCount = 0
     nodeStore.get(nodeId, labelId)
       .foreach { node =>
         if (node.labelIds.contains(labelId)) {
@@ -102,8 +107,11 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
           nodeLabelStore.delete(node.id, labelId)
           nodeStore.set(newNode)
           nodeStore.delete(nodeId, labelId)
+          decreaseLabelCount +=1
         }
       }
+    decreaseLabelCount
+  }
 
   override def nodeSetProperty(nodeId: Long, propertyKeyId: Int, propertyValue: Any): Unit =
     getNodeById(nodeId)

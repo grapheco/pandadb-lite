@@ -27,17 +27,11 @@ object Statistics {
 
 class Statistics(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipStore: RelationStoreSPI) {
 
-  //  val db: KeyValueDB = RocksDBStorage.getDB(s"${path}/${DBNameMap.statisticsDB}", rocksdbConfigPath = rocksdbCfgPath)
-
-  private var _allNodesCount: AtomicLong = new AtomicLong(-1)
-  private var _allRelationCount: AtomicLong = new AtomicLong(-1)
+  private val _allNodesCount: AtomicLong = new AtomicLong(-1)
+  private val _allRelationCount: AtomicLong = new AtomicLong(-1)
   private var _nodeCountByLabel: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
   private var _relationCountByType: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
   private var _propertyCountByIndex: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
-
-  //    private var _nodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
-  //    private var _relationCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
-  //    private var _propertyCountByIndex: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
 
 
   def getNodeLabelCountMap: Map[Int, Long] = _nodeCountByLabel.toMap
@@ -77,7 +71,7 @@ class Statistics(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipStore: Rel
     _propertyCountByIndex = getMap(Array(PROPERTYCOUNTBYINDEX))
   }
 
-  def flush(): Unit = this.synchronized {
+  def flush(): Unit = {
     db.put(Array(NODESCOUNT), BaseSerializer.encodeLong(_allNodesCount.get()))
     db.put(Array(RELATIONSCOUNT), BaseSerializer.encodeLong(_allRelationCount.get()))
     _nodeCountByLabel.foreach {

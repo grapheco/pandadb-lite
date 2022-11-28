@@ -43,7 +43,6 @@ class StatisticsTest {
     val rTypeId = relationshipStore.getRelationTypeId("hasCreator").get
     Assert.assertEquals(statistics.getRelationTypeCount(rTypeId).get, relationshipStore.getRelationIdsByRelationType(rTypeId).size)
     Assert.assertEquals(statistics.getRelationTypeCountByName("hasCreator").get,relationshipStore.getRelationIdsByRelationType(rTypeId).size)
-
   }
 
 }

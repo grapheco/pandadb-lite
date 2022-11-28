@@ -1,5 +1,7 @@
 package org.grapheco.pandadb.store.relationship
 
+import org.opencypher.v9_0.util.RelTypeId
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -7,6 +9,7 @@ package org.grapheco.pandadb.store.relationship
  * @Modified By:
  */
 trait RelationStoreSPI {
+
   def allRelationTypes(): Array[String];
 
   def allRelationTypeIds(): Array[Int];
@@ -28,6 +31,10 @@ trait RelationStoreSPI {
   def getPropertyKeyId(keyName: String): Option[Int];
 
   def addPropertyKey(keyName: String): Int;
+
+  def relSetType(relId: Long, relationTypeId: Int):Array[Int]
+
+  def relRemoveType(relId: Long, relationTypeId: Int):Int
 
   def getRelationById(relId: Long): Option[StoredRelationshipWithProperty];
 

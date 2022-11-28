@@ -21,9 +21,9 @@ trait NodeStoreSPI {
 
   def addPropertyKey(keyName: String): Int;
 
-  def nodeAddLabel(nodeId: Long, labelId: Int): Unit;
+  def nodeAddLabel(nodeId: Long, labelId: Int): Int;
 
-  def nodeRemoveLabel(nodeId: Long, labelId: Int): Unit;
+  def nodeRemoveLabel(nodeId: Long, labelId: Int): Int;
 
   def nodeSetProperty(nodeId: Long, propertyKeyId: Int, propertyValue: Any): Unit;
 

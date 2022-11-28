@@ -42,7 +42,7 @@ class TestImporter {
 
   @Test
   def testImportData(): Unit ={
-    var script = Array(s"--db-path=${_dbPath}", s"--delimeter=|", s"--array-delimeter=,")
+    var script = Array(s"--db-path=${_dbPath}", s"--delimeter=|", s"--array-delimeter=;")
     val commentDataPath = "--nodes=" + getClass.getResource("nodes/comment.csv").getPath
     val personDataPath = "--nodes=" + getClass.getResource("nodes/person.csv").getPath
     val relationDataPath = "--relationships=" + getClass.getResource("relationships/comment_hasCreator_person.csv").getPath
