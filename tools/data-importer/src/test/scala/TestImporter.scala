@@ -18,8 +18,6 @@ class TestImporter {
   def getRootPath = System.getProperty("user.dir")
   val _dbPath = s"${getRootPath}/testImporter/test.db"
 
-//  val _dbPath = "D:/database/pandadb/testImporter/test.db"
-
   var nodeStore: NodeStoreAPI = _
   var relationshipStore: RelationshipStoreAPI = _
   var statistics:Statistics = _
@@ -35,9 +33,6 @@ class TestImporter {
     nodeStore.close()
     relationshipStore.close()
     statistics.close()
-
-//    val f = new File(_dbPath)
-//    if (f.exists()) FileUtils.deleteDirectory(f)
   }
 
 
