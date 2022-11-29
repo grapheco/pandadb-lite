@@ -30,7 +30,7 @@
 
 ### Rule 7: NO hard coding
 > * NO magic numbers
->
+> * Do not use absolute path in your code.
 > * use configurations as possible
 
 ### Rule 8: DO not write Scala code in Java style
@@ -46,3 +46,7 @@
 ### Rule 10: Do not use var if possible.
 
 > * Use val instead of var, as long as possible.
+
+### Rule 11: Do not mix function test cases and performance test cases.
+> * Junit test cases should be used to test the correctness. So do not add performance and time consuming test cases in the test source path.
+
