@@ -35,4 +35,19 @@ object PandaInstanceContext extends ContextMap {
     super.get[Int]("bindPort")
   }
 
+  def setESHostName(esHostName:String): Unit ={
+    super.put("esHostName",esHostName)
+  }
+
+  def getESHostName(): String ={
+    super.get[String]("esHostName")
+  }
+
+  def setESPort(port: Int): Unit ={
+    super.put("esPort",port)
+  }
+
+  def getESPort(): Unit ={
+    super.get[Int]("esPort")
+  }
 }
