@@ -159,14 +159,34 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     //    1. extract the filter conditions from the nodeFilter
     //    2. Check whether the property is indexed.
     //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
-    nodeFilter.filteredNodes(getESPropertyIndexManager()).map(mapNode)
+    val label = nodeFilter.labels.head.value
+    val kvs = nodeFilter.properties.map(x=>(x._1.value,x._2.value))
+    var nodesIter: Iterator[LynxNode] = null
+    if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
+      nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
+    }else{
+      nodesIter = nodes().filter(nodeFilter.matches)
+    }
+    nodesIter
+//    nodeFilter.filteredNodes(getESPropertyIndexManager()).map(mapNode)
   }
 
 
   def relationships(relationshipFilter: IndexedRelationshipFilter): Iterator[PathTriple] = {
     //    same as nodes(filter)
-    relationshipFilter.filteredRelationships(getESPropertyIndexManager())
-      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+    val typeName = relationshipFilter.rType.value
+    val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
+
+    var relationshipsIter: Iterator[PathTriple] = null
+    if (getESPropertyIndexManager.hasIndex(typeName, kvs.keys.toSeq)) {
+      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeName, kvs)
+        .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+    }else{
+      relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
+    }
+    relationshipsIter
+//    relationshipFilter.filteredRelationships(getESPropertyIndexManager())
+//      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
 
   /**

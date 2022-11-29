@@ -1,5 +1,6 @@
 package org.grapheco.pandadb.store.index
 
+import org.elasticsearch.action.ActionListener
 import org.elasticsearch.action.bulk.{BulkRequest, BulkResponse}
 import org.elasticsearch.action.get.GetRequest
 import org.elasticsearch.action.index.IndexRequest
@@ -26,41 +27,59 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   def close(): Unit ={
     esClientAPI.close()
   }
-
+//TODO 构建索引batchSize可配置
   override def buildNodeIndex(label: String, propertyName: String): Future[Boolean] = {
 
     Future{
-      val request:BulkRequest = new BulkRequest()
+      val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
       val labelId = nodeStore.getLabelId(label).get
       val nodes = nodeStore.getNodesByLabel(labelId)
       val propertyId = nodeStore.getPropertyKeyId(propertyName).get
       var count = 0
-      nodes.foreach(node=>{
-        val jsonMap = new util.HashMap[String,Object]()
-        jsonMap.put(propertyName, node.properties.get(propertyId).getOrElse("").asInstanceOf[Object])
-        val getRequest:GetRequest = new GetRequest(
-          label,
-          node.id.toString)
-        if(client.exists(getRequest,RequestOptions.DEFAULT)){
-          request.add(new UpdateRequest().index(label).id(node.id.toString).doc(jsonMap))
-        }else{
-          request.add(new IndexRequest().index(label).id(node.id.toString).source(jsonMap))
+      val arr_node = new ArrayBuffer[StoredNodeWithProperty]()
+      var import_num = 0
+      val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
+        override def onResponse(response: BulkResponse): Unit = {
+          import_num += 1000
+          println("共计导入" + import_num + "条数据")
         }
-        count+=1
-        if(count==1000){
-          responses = client.bulk(request, RequestOptions.DEFAULT)
-          if(responses.hasFailures){
-            Future.failed(new Exception(responses.getItems.mkString(",")))
+        override def onFailure(e: Exception): Unit = {
+          println(e.getMessage)
+        }
+      }
+      var indexRequest: IndexRequest = null
+      var updateRequest: UpdateRequest = null
+      nodes.foreach(node => {
+        arr_node(count) = node
+        count += 1
+        if (count == 10000) {
+          for (item <- 0 to 9) {
+            for (i <- item * 1000 to item * 1000 + 999) {
+              val jsonMap = new java.util.HashMap[String, Object]()
+              jsonMap.put(propertyName, arr_node(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+              indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(i).id.toString).source(jsonMap)
+              updateRequest = new UpdateRequest().index(label.toLowerCase()).id(arr_node(i).id.toString)
+                .doc(jsonMap).upsert(indexRequest)
+              request.add(updateRequest)
+            }
+            client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+            request.requests().clear()
           }
-          request.requests().clear()
-          count=0
+          count = 0
         }
       })
-      if(request.numberOfActions()!=0){
+      for (item <- 0 to count - 1) {
+        val jsonMap = new java.util.HashMap[String, Object]()
+        jsonMap.put(propertyName, arr_node(item).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+        indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(item).id.toString).source(jsonMap)
+        updateRequest = new UpdateRequest().index(label.toLowerCase()).id(arr_node(item).id.toString)
+          .doc(jsonMap).upsert(indexRequest)
+        request.add(updateRequest)
+      }
+      if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
-      //       println(responses.toString)
       !responses.hasFailures
     }
 
@@ -68,35 +87,54 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
 
   override def buildNodeIndex(labelId: Int, propertyId: Int): Future[Boolean] = {
     Future{
-      val request:BulkRequest = new BulkRequest()
+      val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
-      val nodes = nodeStore.getNodesByLabel(labelId)
+      val label = nodeStore.getLabelName(labelId).get
       val propertyName = nodeStore.getPropertyKeyName(propertyId).get
-      val labelName = nodeStore.getLabelName(labelId).get
+      val nodes = nodeStore.getNodesByLabel(labelId)
       var count = 0
-      nodes.foreach(node=>{
-
-        val jsonMap = new util.HashMap[String,Object]()
-        jsonMap.put(propertyName, node.properties.get(propertyId).getOrElse("").asInstanceOf[Object])
-        val getRequest:GetRequest = new GetRequest(
-          labelName,
-          node.id.toString)
-        if(client.exists(getRequest,RequestOptions.DEFAULT)){
-          request.add(new UpdateRequest().index(labelName).id(node.id.toString).doc(jsonMap))
-        }else{
-          request.add(new IndexRequest().index(labelName).id(node.id.toString).source(jsonMap))
+      val arr_node = new ArrayBuffer[StoredNodeWithProperty]()
+      var import_num = 0
+      val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
+        override def onResponse(response: BulkResponse): Unit = {
+          import_num += 1000
+          println("共计导入" + import_num + "条数据")
         }
-        count+=1
-        if(count==1000){
-          responses = client.bulk(request, RequestOptions.DEFAULT)
-          if(responses.hasFailures){
-            Future.failed(new Exception(responses.getItems.mkString(",")))
+
+        override def onFailure(e: Exception): Unit = {
+          println(e.getMessage)
+        }
+      }
+      var indexRequest: IndexRequest = null
+      var updateRequest: UpdateRequest = null
+      nodes.foreach(node => {
+        arr_node(count) = node
+        count += 1
+        if (count == 10000) {
+          for (item <- 0 to 9) {
+            for (i <- item * 1000 to item * 1000 + 999) {
+              val jsonMap = new java.util.HashMap[String, Object]()
+              jsonMap.put(propertyName, arr_node(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+              indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(i).id.toString).source(jsonMap)
+              updateRequest = new UpdateRequest().index(label.toLowerCase()).id(arr_node(i).id.toString)
+                .doc(jsonMap).upsert(indexRequest)
+              request.add(updateRequest)
+            }
+            client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+            request.requests().clear()
           }
-          request.requests().clear()
-          count=0
+          count = 0
         }
       })
-      if(request.numberOfActions()!=0){
+      for (item <- 0 to count - 1) {
+        val jsonMap = new java.util.HashMap[String, Object]()
+        jsonMap.put(propertyName, arr_node(item).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+        indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(item).id.toString).source(jsonMap)
+        updateRequest = new UpdateRequest().index(label.toLowerCase()).id(arr_node(item).id.toString)
+          .doc(jsonMap).upsert(indexRequest)
+        request.add(updateRequest)
+      }
+      if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
       !responses.hasFailures
@@ -107,80 +145,117 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   override def buildRelationIndex(typeName: String, propertyName: String): Future[Boolean] ={
 
     Future{
-      val request:BulkRequest = new BulkRequest()
+      val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
 
       val relationTypeId = relationshipStore.getRelationTypeId(typeName).get
-      //      println(relationTypeId)
       val relationIds = relationshipStore.getRelationIdsByRelationType(relationTypeId)
       val propertyId = relationshipStore.getPropertyKeyId(propertyName).get
 
       var count = 0
-      relationIds.foreach(relationId=>{
-        val relation = relationshipStore.getRelationById(relationId).get
-        //        println(relation)
-        val jsonMap = new util.HashMap[String,Object]()
-        jsonMap.put(propertyName, relation.properties.get(propertyId).getOrElse("").asInstanceOf[Object])
-
-        val getRequest:GetRequest = new GetRequest(
-          typeName,
-          relation.id.toString)
-        if(client.exists(getRequest,RequestOptions.DEFAULT)){
-          request.add(new UpdateRequest().index(typeName).id(relation.id.toString).doc(jsonMap))
-        }else{
-          request.add(new IndexRequest().index(typeName).id(relation.id.toString).source(jsonMap))
+      val arr_relaId = new Array[StoredRelationshipWithProperty](10000)
+      var import_num = 0
+      val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
+        override def onResponse(response: BulkResponse): Unit = {
+          import_num += 1000
+          println("共计导入" + import_num + "条数据")
         }
-        count+=1
-        //        println(count)
-        if(count==1000){
-          responses = client.bulk(request, RequestOptions.DEFAULT)
-          if(responses.hasFailures){
-            Future.failed(new Exception(responses.getItems.mkString(",")))
+
+        override def onFailure(e: Exception): Unit = {
+          println(e.getMessage)
+        }
+      }
+
+      relationIds.foreach(relationId => {
+        val relation = relationshipStore.getRelationById(relationId).get
+        arr_relaId(count) = relation
+        count += 1
+        if (count == 10000) {
+          for (item <- 0 to 9) {
+            for (i <- item * 1000 to item * 1000 + 999) {
+              val jsonMap = new java.util.HashMap[String, Object]()
+              jsonMap.put(propertyName, arr_relaId(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+              val indexRequest = new IndexRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).source(jsonMap)
+              val updateRequest = new UpdateRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).doc(jsonMap)
+              updateRequest.upsert(indexRequest)
+              request.add(updateRequest)
+            }
+            client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+            request.requests().clear()
           }
-          request.requests().clear()
-          count=0
+          count = 0
         }
       })
-      if(request.numberOfActions()!=0){
+      for (i <- 0 to count - 1) {
+        val jsonMap = new java.util.HashMap[String, Object]()
+        jsonMap.put(propertyName, arr_relaId(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+        val indexRequest = new IndexRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).source(jsonMap)
+        val updateRequest = new UpdateRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).doc(jsonMap)
+        updateRequest.upsert(indexRequest)
+        request.add(updateRequest)
+      }
+      if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
       !responses.hasFailures
     }
   }
 
+//  val label = relationshipStore.getRelationTypeName(typeId).get
+//  val relationIds = relationshipStore.getRelationIdsByRelationType(typeId)
+//  val propertyName = relationshipStore.getPropertyKeyName(propertyId).get
   override def buildRelationIndex(typeId: Int,propertyId: Int): Future[Boolean] = {
     Future{
-      val request:BulkRequest = new BulkRequest()
+      val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
-      val label = relationshipStore.getRelationTypeName(typeId).get
+
+      val typeName = relationshipStore.getRelationTypeName(typeId).get
       val relationIds = relationshipStore.getRelationIdsByRelationType(typeId)
       val propertyName = relationshipStore.getPropertyKeyName(propertyId).get
+
       var count = 0
-      relationIds.foreach(relationId=>{
-        val relation = relationshipStore.getRelationById(relationId).get
-
-        val jsonMap = new util.HashMap[String,Object]()
-        jsonMap.put(propertyName, relation.properties.get(propertyId).getOrElse("").asInstanceOf[Object])
-
-        val getRequest:GetRequest = new GetRequest(
-          label,
-          relation.id.toString)
-        if(client.exists(getRequest,RequestOptions.DEFAULT)){
-          request.add(new UpdateRequest().index(label).id(relation.id.toString).doc(jsonMap))
-        }else{
-          request.add(new IndexRequest().index(label).id(relation.id.toString).source(jsonMap))
+      val arr_relaId = new Array[StoredRelationshipWithProperty](10000)
+      var import_num = 0
+      val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
+        override def onResponse(response: BulkResponse): Unit = {
+          import_num += 1000
+          println("共计导入" + import_num + "条数据")
         }
-        count+=1
-        if(count==1000){
-          responses = client.bulk(request, RequestOptions.DEFAULT)
-          if(responses.hasFailures){
-            Future.failed(new Exception(responses.getItems.mkString(",")))
+
+        override def onFailure(e: Exception): Unit = {
+          println(e.getMessage)
+        }
+      }
+
+      relationIds.foreach(relationId => {
+        val relation = relationshipStore.getRelationById(relationId).get
+        arr_relaId(count) = relation
+        count += 1
+        if (count == 10000) {
+          for (item <- 0 to 9) {
+            for (i <- item * 1000 to item * 1000 + 999) {
+              val jsonMap = new java.util.HashMap[String, Object]()
+              jsonMap.put(propertyName, arr_relaId(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+              val indexRequest = new IndexRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).source(jsonMap)
+              val updateRequest = new UpdateRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).doc(jsonMap)
+              updateRequest.upsert(indexRequest)
+              request.add(updateRequest)
+            }
+            client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+            request.requests().clear()
           }
-          request.requests().clear()
-          count=0
+          count = 0
         }
       })
-      if(request.numberOfActions()!=0){
+      for (i <- 0 to count - 1) {
+        val jsonMap = new java.util.HashMap[String, Object]()
+        jsonMap.put(propertyName, arr_relaId(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+        val indexRequest = new IndexRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).source(jsonMap)
+        val updateRequest = new UpdateRequest().index(typeName.toLowerCase()).id(arr_relaId(i).id.toString).doc(jsonMap)
+        updateRequest.upsert(indexRequest)
+        request.add(updateRequest)
+      }
+      if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
       !responses.hasFailures
