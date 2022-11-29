@@ -3,18 +3,11 @@ package org.pandadb.FacadeTest
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.facade.IndexedNodeFilter
 import org.grapheco.lynx.types.structural._
-import org.grapheco.lynx.types._
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.time.LynxDate
 import org.grapheco.pandadb.facade._
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.index.ESClientAPI
-import org.grapheco.pandadb.store.meta.Statistics
-import org.grapheco.pandadb.store.node.NodeStoreAPI
-import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorage
-import org.grapheco.pandadb.store.meta.DBNameMap
-import org.junit.{BeforeClass, Test}
+import org.junit.{After, BeforeClass, Test}
 
 import java.time.LocalDate
 
@@ -25,6 +18,10 @@ object GraphFacadeIndexTest{
   @BeforeClass
   def onStart(): Unit = {
     db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
+  }
+  @After
+  def onStop(): Unit ={
+    db.close()
   }
 }
 
@@ -49,7 +46,6 @@ class GraphFacadeIndexTest {
     val relaType = LynxRelationshipType("hascreator")
     val d = LocalDate.of(2011,8,30)
     val map_properties = Map(LynxPropertyKey("creationDate") -> LynxDate(d))
-
     val indexRelationFilter = new IndexedRelationshipFilter(relaType,map_properties)
     GraphFacadeIndexTest.db.relationships(indexRelationFilter).foreach(println)
   }

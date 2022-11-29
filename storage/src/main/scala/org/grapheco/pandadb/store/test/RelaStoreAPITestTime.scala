@@ -73,20 +73,16 @@ object RelaStoreAPITestTime {
   }
   def getPropertyKeyName(): Unit ={
     val keyName = relationshipStore.getPropertyKeyName(14).get
-//    Assert.assertEquals(keyName,"birthday")
     println(keyName)
   }
   def getPropertyKeyId(): Unit ={
     val keyId = relationshipStore.getPropertyKeyId("birthday").get
-//    Assert.assertEquals(keyId,14)
   }
   def addPropertyKey(): Unit ={
     val keyId = relationshipStore.addPropertyKey("test_property")
-//    Assert.assertEquals(keyId,relationshipStore.getPropertyKeyId("test_property").get)
   }
   def getRelationById(): Unit ={
     val rela = relationshipStore.getRelationById(401)
-//    Assert.assertEquals(rela.get.typeId,6)
   }
   def relationSetProperty(): Unit ={
     relationshipStore.relationSetProperty(401,5,"test")
@@ -99,19 +95,19 @@ object RelaStoreAPITestTime {
   def findToNodeIds(): Unit ={
 
     val toNodeIds = relationshipStore.findToNodeIds(413194139622176L)
-//    Assert.assertTrue(toNodeIds.toArray.contains(226388279066664L))
+    Assert.assertTrue(toNodeIds.toArray.contains(226388279066664L))
   }
   def findToNodeIds1(): Unit ={
     val toNodeIds = relationshipStore.findToNodeIds(413194139622176L,6)
-//    Assert.assertTrue(toNodeIds.toArray.contains(226388279066664L))
+    Assert.assertTrue(toNodeIds.toArray.contains(226388279066664L))
   }
   def findFromNodeIds(): Unit ={
     val fromNodeIds = relationshipStore.findFromNodeIds(413194139622176L)
-//    Assert.assertTrue(fromNodeIds.toArray.contains(300000000000019L))
+    Assert.assertTrue(fromNodeIds.toArray.contains(300000000000019L))
   }
   def findFromNodeIda1(): Unit ={
     val fromNodeIds = relationshipStore.findFromNodeIds(413194139622176L,6)
-//    Assert.assertTrue(fromNodeIds.toArray.contains(300000000000019L))
+    Assert.assertTrue(fromNodeIds.toArray.contains(300000000000019L))
   }
   def addRelation(): Unit ={
     val labelIds1: Array[Int] = Array(1, 2)

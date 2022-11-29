@@ -168,7 +168,6 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       nodesIter = nodes().filter(nodeFilter.matches)
     }
     nodesIter
-//    nodeFilter.filteredNodes(getESPropertyIndexManager()).map(mapNode)
   }
 
 
@@ -185,8 +184,6 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
     }
     relationshipsIter
-//    relationshipFilter.filteredRelationships(getESPropertyIndexManager())
-//      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
 
   /**

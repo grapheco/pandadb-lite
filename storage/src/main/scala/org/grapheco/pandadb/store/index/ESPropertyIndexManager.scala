@@ -201,9 +201,6 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
     }
   }
 
-//  val label = relationshipStore.getRelationTypeName(typeId).get
-//  val relationIds = relationshipStore.getRelationIdsByRelationType(typeId)
-//  val propertyName = relationshipStore.getPropertyKeyName(propertyId).get
   override def buildRelationIndex(typeId: Int,propertyId: Int): Future[Boolean] = {
     Future{
       val request: BulkRequest = new BulkRequest()
@@ -278,8 +275,6 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       esClientAPI.reindexDropProperty(label,label+"_temp",propertyName)
       esClientAPI.dropIndex(label)
       esClientAPI.createAlias(label+"_temp",label)
-      //      ESClientAPI.reindex(label+"_temp",label)
-      //      ESClientAPI.dropIndex(label+"_temp")
       true
     }
 

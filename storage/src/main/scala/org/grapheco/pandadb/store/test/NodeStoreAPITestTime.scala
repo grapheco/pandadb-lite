@@ -50,8 +50,6 @@ object NodeStoreAPITestTime {
       println(nodeStore.getLabelId(x).get)
     })
     Assert.assertTrue(labels.contains("comment"))
-    //    Assert.assertArrayEquals(labels,Array("","","","",""))
-    //    Assert.assertTrue(labels.(Array("comment","tagclass","post","organisation","forum","tag","place","person")))
   }
   def allLabelIds(): Unit ={
     val labelIds = nodeStore.allLabelIds()
@@ -61,14 +59,6 @@ object NodeStoreAPITestTime {
     })
     Assert.assertTrue(labelIds.contains(3))
   }
-//  def getLabelName(): Unit ={
-//    val lableName = nodeStore.getLabelName(3).get
-//    Assert.assertEquals(lableName,"pers")
-//  }
-//  def getLabelId(): Unit ={
-//    val labelId = nodeStore.getLabelId("pers").get
-//    Assert.assertEquals(labelId,3)
-//  }
   def getLabelIds(): Unit ={
     val labelIds = nodeStore.getLabelIds(Set("organisation","person","tag"))
     println(labelIds.mkString(","))
@@ -151,9 +141,9 @@ object NodeStoreAPITestTime {
     Assert.assertEquals(nodeStore.getNodeById(300000000000019L),None)
     Assert.assertEquals(nodeStore.getNodeById(300000000000065L),None)
   }
-//  def NodeCount(): Unit ={
-//    Assert.assertEquals(nodeStore.nodesCount,83298514)
-//  }
+  def NodeCount(): Unit ={
+    Assert.assertEquals(nodeStore.nodesCount,83298514)
+  }
 
   def main(args: Array[String]): Unit = {
     initDB("/data/renhao/ldbc30DB/ldbc30DB.db")
@@ -182,7 +172,7 @@ object NodeStoreAPITestTime {
     apiUseTime("addNode",addNode)
     apiUseTime("deleteNode",deleteNode)
     apiUseTime("deleteNodes",deleteNodes)
-//    apiUseTime("NodeCount",NodeCount)
+    apiUseTime("NodeCount",NodeCount)
     nodeStore.close()
   }
 }

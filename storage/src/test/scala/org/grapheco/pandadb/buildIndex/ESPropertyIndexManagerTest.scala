@@ -206,7 +206,6 @@ class ESPropertyIndexManagerTest {
     var responses: BulkResponse = null
 
     val relationTypeId = relationStore.getRelationTypeId(typeName).get
-    //      println(relationTypeId)
     val relationIds = relationStore.getRelationIdsByRelationType(relationTypeId)
     val propertyId = relationStore.getPropertyKeyId(propertyName).get
 
@@ -317,27 +316,7 @@ class ESPropertyIndexManagerTest {
     !responses.hasFailures
   }
 
-  def m1(): Unit = {
-    val fu = esPropertyIndexManager.buildRelationIndex("workAt", "workFrom")
-    fu.onComplete {
-      case Success(r) => {
-        println(r)
-        println("完成")
-        esPropertyIndexManager.close()
-      }
-      //      case Success(r) => println(s"the result is ${r}")
-      case _ => println("some Exception")
-    }
-  }
-  @Test
-  def getRelationship(): Unit ={
-    val relationshipId = relationStore.getRelationTypeId("workAt")
-    val relationshipIds = relationStore.getRelationIdsByRelationType(relationshipId.get)
-    //    val relationship = relationStore.getRelationById()
-    relationshipIds.take(5).foreach(x=>{
-      println(relationStore.getRelationById(x).get)
-    })
-  }
+
 
   @Test
   def buildNodeIndexFromCSV(): Unit = {
@@ -363,11 +342,8 @@ class ESPropertyIndexManagerTest {
     var startTime = System.currentTimeMillis
     val arr = new ArrayBuffer[Array[String]]()
     csvFile.foreach(x => {
-
       val valueArray = x.split("\\|")
       arr.append(valueArray)
-
-
       count+=1
       if(count==10000){
         println(count)
@@ -376,22 +352,12 @@ class ESPropertyIndexManagerTest {
         println("将1000条数据从csv读取 " + "use time:" + useTime)
 
         arr.foreach(arr_num=>{
-          //          val getRequest: GetRequest = new GetRequest(
-          //            lablel,
-          //            arr_num(head_map.get("id").get)
-          //          )
-
           val jsonMap = new java.util.HashMap[String, Object]()
           jsonMap.put(property_key, arr_num(head_map.get(property_key).get))
           val indexRequest = new IndexRequest().index(lablel.toLowerCase()).id(arr_num(head_map.get("id").get)).source(jsonMap)
           val updateRequest = new UpdateRequest().index(lablel.toLowerCase()).id(arr_num(head_map.get("id").get)).doc(jsonMap)
           updateRequest.upsert(indexRequest)
           request.add(updateRequest)
-          //          if (client.exists(getRequest, RequestOptions.DEFAULT)) {
-          //            request.add(new UpdateRequest().index(lablel.toLowerCase()).id(arr_num(head_map.get("id").get)).doc(jsonMap))
-          //          } else {
-          //            request.add(new IndexRequest().index(lablel.toLowerCase()).id(arr_num(head_map.get("id").get)).source(jsonMap))
-          //          }
         })
         responses = client.bulk(request, RequestOptions.DEFAULT)
         request.requests().clear()
@@ -400,14 +366,11 @@ class ESPropertyIndexManagerTest {
         val useTime1 = (endTime1 - startTime) / 1000.0
         println("将1000条数据插入es " + "use time:" + (useTime1 - useTime))
         startTime = System.currentTimeMillis
-
         arr.clear()
       }
       if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
-
-
     })
 
   }

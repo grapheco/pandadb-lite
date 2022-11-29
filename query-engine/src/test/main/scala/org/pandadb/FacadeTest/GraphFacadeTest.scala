@@ -21,8 +21,8 @@ object GraphFacadeTest {
 
   @BeforeClass
   def onStart(): Unit = {
-//    val file = new File(outputPath)
-//    if(file.exists()) FileUtils.deleteDirectory(file)
+    val file = new File(outputPath)
+    if(file.exists()) FileUtils.deleteDirectory(file)
   }
 }
 class GraphFacadeTest {
@@ -36,10 +36,9 @@ class GraphFacadeTest {
 
   @Test
   def test1(): Unit = {
-//    val db = GraphDatabaseBuilder.newEmbeddedDatabase(outputPath)
     db.cypher("Create(n:Person{name:'Bob'})")
     db.cypher("Match(n) WHERE n.name='Bob' Set n.age=30")
-    val result = db.cypher("Match(n) Where n.name=\"Bob\" return n.age as age").records()
+    val result = db.cypher("Match(n) Where n.name='Bob' return n.age as age").records()
     val age = result.toSeq.head("age").asInstanceOf[LynxInteger].value.toInt
     Assert.assertEquals(30, age)
   }

@@ -48,20 +48,18 @@ class ESClientAPI(ESHostName:String, port:Int) {
   }
   def createAlias(Index:String,alias:String): Unit ={
 
-    val request:IndicesAliasesRequest = new IndicesAliasesRequest();
+    val request:IndicesAliasesRequest = new IndicesAliasesRequest()
     val aliasAction:AliasActions =
       new AliasActions(AliasActions.Type.ADD)
         .index(Index)
         .alias(alias);
-    request.addAliasAction(aliasAction);
-    //    AcknowledgedResponse indicesAliasesResponse =
-    client.indices().updateAliases(request, RequestOptions.DEFAULT);
+    request.addAliasAction(aliasAction)
+    client.indices().updateAliases(request, RequestOptions.DEFAULT)
   }
   def dropIndex(indexName:String): Boolean ={
-    //    val request = new DeleteIndexRequest(indexName)
-    //    val deleteIndexResponse:AcknowledgedResponse = client.indices().delete(request, RequestOptions.DEFAULT)
-    //    deleteIndexResponse.isAcknowledged
-    true
+    val request = new DeleteIndexRequest(indexName)
+    val deleteIndexResponse = client.indices().delete(request, RequestOptions.DEFAULT)
+    deleteIndexResponse.isAcknowledged
   }
   def reindex(sourceIndex:String,destIndex:String): Unit ={
     val request:ReindexRequest = new ReindexRequest()
@@ -69,7 +67,6 @@ class ESClientAPI(ESHostName:String, port:Int) {
     request.setDestIndex(destIndex)
     val bulkResponse:BulkByScrollResponse = {
       client.reindex(request, RequestOptions.DEFAULT)
-      //      println(bulkResponse.)
     }
   }
   def reindexDropProperty(sourceIndex:String,destIndex:String,propertyName:String): Unit ={
