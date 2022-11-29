@@ -1,45 +1,50 @@
-package org.pandadb.FacadeTest
-
-import org.grapheco.pandadb.GraphDatabaseBuilder
-import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.graph.LynxNodeId
-import org.grapheco.pandadb.store.meta.Statistics
-import org.junit.{After, Assert, Test}
-
-class GraphFacadeStatisticsTest {
-
-  //change to your data-path
-  val _dbPath = "D:/database/pandadb/testImporter/test.db"
-
-  val graphDB: GraphFacade = GraphDatabaseBuilder.newEmbeddedDatabase(_dbPath)
-  val statistics: Statistics = graphDB.getStatistics
-
-  @After
-  def clean(): Unit = {
-    graphDB.close()
-  }
-
-  @Test
-  def setNodesLabels: Unit = {
-    graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star"))
-    Assert.assertEquals(1, statistics.getNodeLabelCountByName("star").get)
-  }
-
-  @Test
-  def setRelationshipsType: Unit = {
-    graphDB.setRelationshipsType(Iterator(LynxNodeId(1961)), "hasForward")
-    Assert.assertEquals(1, statistics.getRelationTypeCountByName("hasForward").get)
-  }
-
-  @Test
-  def removeNodeLabels(): Unit = {
-    graphDB.removeNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star"))
-    Assert.assertEquals(0, statistics.getNodeLabelCountByName("star").get)
-  }
-
-  @Test
-  def removeRelationshipsType(): Unit = {
-    graphDB.removeRelationshipType(Iterator(LynxNodeId(1961)), "hasForward")
-    Assert.assertEquals(0, statistics.getRelationTypeCountByName("hasForward").get)
-  }
-}
+//package org.pandadb.FacadeTest
+//
+//import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxRelationshipType}
+//import org.grapheco.pandadb.GraphDatabaseBuilder
+//import org.grapheco.pandadb.graph.LynxNodeId
+//import org.junit.{After, Assert, Test}
+//
+//class GraphFacadeStatisticsTest {
+//  val _dbPath = "/Users/airzihao/Desktop/testImporter/test.db"
+//
+//  val graphDB = GraphDatabaseBuilder.newEmbeddedDatabase(_dbPath)
+//
+///*
+// todo: @ty.
+//  Do not use an existing db. You could init a new db, manually insert a node in the @BeforeClass function.
+//  Then, execute the test cases on the db.
+//  */
+//  @After
+//  def clean(): Unit = {
+//    graphDB.close()
+//  }
+//
+//  @Test
+//  def setNodesLabels: Unit = {
+//    graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star"))
+//    val statistics = graphDB.getStatistics
+//    Assert.assertEquals(1, statistics.getNodeLabelCountByName("star"))
+//  }
+//
+//  @Test
+//  def setRelationshipsType: Unit = {
+//    graphDB.setRelationshipsType(Iterator(LynxNodeId(1961)), LynxRelationshipType("hasForward"))
+//    val statistics = graphDB.getStatistics
+//    Assert.assertEquals(1, statistics.getRelationTypeCountByName("hasForward"))
+//  }
+//
+//  @Test
+//  def removeNodeLabels(): Unit = {
+//    graphDB.removeNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
+//    var statistics = graphDB.getStatistics
+//    Assert.assertEquals(0, statistics.getNodeLabelCountByName("star"))
+//  }
+//
+//  @Test
+//  def removeRelationshipsType(): Unit = {
+//    graphDB.removeRelationshipsType(Iterator(LynxNodeId(1961)), LynxRelationshipType("hasForward"))
+//    val statistics = graphDB.getStatistics
+//    Assert.assertEquals(0, statistics.getRelationTypeCountByName("hasForward"))
+//  }
+//}
