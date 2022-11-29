@@ -19,27 +19,28 @@ class GraphFacadeStatisticsTest {
   def setNodesLabels: Unit = {
     graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
     val statistics = graphDB.getStatistics
-    Assert.assertEquals(1, statistics.getNodeLabelCountByName("star"))
+    Assert.assertEquals(1, statistics.getNodeLabelCountByName("star").get)
   }
 
   @Test
   def setRelationshipsType: Unit = {
     graphDB.setRelationshipsType(Iterator(LynxNodeId(1961)), LynxRelationshipType("hasForward"))
     val statistics = graphDB.getStatistics
-    Assert.assertEquals(1, statistics.getRelationTypeCountByName("hasForward"))
+    Assert.assertEquals(1, statistics.getRelationTypeCountByName("hasForward").get)
   }
 
   @Test
   def removeNodeLabels(): Unit = {
-    graphDB.removeNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
+    val nodes = graphDB.removeNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
+    nodes.foreach(println)
     var statistics = graphDB.getStatistics
-    Assert.assertEquals(0, statistics.getNodeLabelCountByName("star"))
+    Assert.assertEquals(0, statistics.getNodeLabelCountByName("star").get)
   }
 
   @Test
   def removeRelationshipsType(): Unit = {
     graphDB.removeRelationshipsType(Iterator(LynxNodeId(1961)), LynxRelationshipType("hasForward"))
     val statistics = graphDB.getStatistics
-    Assert.assertEquals(0, statistics.getRelationTypeCountByName("hasForward"))
+    Assert.assertEquals(0, statistics.getRelationTypeCountByName("hasForward").get)
   }
 }
