@@ -277,16 +277,19 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
 
 
-    override def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
-      id =>
-        val typeId = relTypeNameToId(typeName.value).get
-        val res = relationStore.relSetType(id.toLynxInteger.value, typeId)
-        if (!res.isEmpty) {
-          statistics.decreaseRelationLabelCount(res(0), 1)
-          statistics.increaseRelationTypeCount(typeId, 1)
-        }
-        relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-    }
+    override def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = {
+      val relationshipIdArray: Array[LynxId] = relationshipIds.toArray
+      relationshipIdArray.map {
+        id =>
+          val typeId = relTypeNameToId(typeName.value).get
+          val res = relationStore.relSetType(id.toLynxInteger.value, typeId)
+          if (!res.isEmpty) {
+            statistics.decreaseRelationLabelCount(res(0), 1)
+            statistics.increaseRelationTypeCount(typeId, 1)
+          }
+          relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
+      }
+    }.toIterator
 
     override def removeNodesProperties(nodeIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxNode]] = nodeIds.map {
       id =>
@@ -296,7 +299,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }
 
-    override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = nodeIds.map {
+    override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
+      val nodeIdsArray:Array[LynxId] = nodeIds.toArray
+      nodeIdsArray.map {
       id =>
         labels.foreach { label =>
           val labelId = nodeLabelNameToId(label.value).get
@@ -304,6 +309,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         }
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }
+    }.toIterator
 
     override def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
       id =>
@@ -313,16 +319,19 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
     }
 
-    override def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
-      id =>
-        val typeId = relTypeNameToId(typeName.value).get
-        val decreaseTypeCount = relationStore.relRemoveType(id.toLynxInteger.value, typeId)
-        if (0 != decreaseTypeCount) {
-          statistics.decreaseRelationLabelCount(typeId, decreaseTypeCount)
-          statistics.decreaseRelations(decreaseTypeCount)
-        }
-        relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-    }
+    override def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = {
+      val relationshipIdArray:Array[LynxId] = relationshipIds.toArray
+      relationshipIdArray.map {
+        id =>
+          val typeId = relTypeNameToId(typeName.value).get
+          val decreaseTypeCount = relationStore.relRemoveType(id.toLynxInteger.value, typeId)
+          if (0 != decreaseTypeCount) {
+            statistics.decreaseRelationLabelCount(typeId, decreaseTypeCount)
+            statistics.decreaseRelations(decreaseTypeCount)
+          }
+          relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
+      }
+    }.toIterator
 
     /**
      * Commit write tasks. It is called at the end of the statement.
@@ -347,39 +356,4 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   def getStatistics: Statistics = statistics
-
-
-  override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] =
-    this.write.setNodesLabels(nodeIds, labels.map(LynxNodeLabel))
-
-  def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
-    id =>
-      val typeId = relTypeNameToId(typeName.value).get
-      val res = relationStore.relSetType(id.toLynxInteger.value, typeId)
-      if (!res.isEmpty) {
-        statistics.decreaseRelationLabelCount(res(0), 1)
-        statistics.increaseRelationTypeCount(typeId, 1)
-      }
-      relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-  }
-
-  def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = nodeIds.map {
-    id =>
-      labels.foreach { label =>
-        val labelId = nodeLabelNameToId(label.value).get
-        statistics.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
-      }
-      nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-  }
-
-  def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
-    id =>
-      val typeId = relTypeNameToId(typeName.value).get
-      val decreaseTypeCount = relationStore.relRemoveType(id.toLynxInteger.value, typeId)
-      if (0 != decreaseTypeCount) {
-        statistics.decreaseRelationLabelCount(typeId, decreaseTypeCount)
-        statistics.decreaseRelations(decreaseTypeCount)
-      }
-      relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-  }
 }
