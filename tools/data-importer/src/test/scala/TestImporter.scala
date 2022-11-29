@@ -16,8 +16,8 @@ import java.io.File
  */
 class TestImporter {
 //  def getRootPath = System.getProperty("user.dir")
-//  val _dbPath = s"${getRootPath}/testImporter/test.db"
-  val _dbPath = "D:/database/pandadb/testImporter/test.db"
+  val _dbPath = s"/Users/airzihao/Desktop/testImporter/test.db"
+//  val _dbPath = "D:/database/pandadb/testImporter/test.db"
 
   var nodeStore: NodeStoreAPI = _
   var relationshipStore: RelationshipStoreAPI = _

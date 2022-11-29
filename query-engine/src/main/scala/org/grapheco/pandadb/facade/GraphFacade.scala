@@ -253,14 +253,18 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }
 
-
-    override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = nodeIds.map {
-      id =>
-        labels.foreach { label =>
-          val labelId = nodeLabelNameToId(label.value).get
-          statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(id.toLynxInteger.value, labelId))
+    override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
+      val nodeIDArray: Array[LynxId] = nodeIds.toArray
+      nodeIDArray.map(lynxNodeId =>
+        {
+          labels.foreach(lynxNodeLabel => {
+            val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
+            statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
+          }
+          )
+          nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
         }
-        nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
+      ).toIterator
     }
 
 
@@ -344,15 +348,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
   def getStatistics: Statistics = statistics
 
-  def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = nodeIds.map {
-    id =>
-      labels.foreach { label =>
-        val labelId = nodeLabelNameToId(label.value).get;
-        statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(id.toLynxInteger.value, labelId))
-      }
-      nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-  }
 
+  override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] =
+    this.write.setNodesLabels(nodeIds, labels.map(LynxNodeLabel))
 
   def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
     id =>

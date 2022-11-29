@@ -6,7 +6,7 @@ import org.grapheco.pandadb.graph.LynxNodeId
 import org.junit.{After, Assert, Test}
 
 class GraphFacadeStatisticsTest {
-  val _dbPath = "D:/database/pandadb/testImporter/test.db"
+  val _dbPath = "/Users/airzihao/Desktop/testImporter/test.db"
 
   val graphDB = GraphDatabaseBuilder.newEmbeddedDatabase(_dbPath)
 
@@ -17,7 +17,7 @@ class GraphFacadeStatisticsTest {
 
   @Test
   def setNodesLabels: Unit = {
-    graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
+    graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star"))
     val statistics = graphDB.getStatistics
     Assert.assertEquals(1, statistics.getNodeLabelCountByName("star").get)
   }
