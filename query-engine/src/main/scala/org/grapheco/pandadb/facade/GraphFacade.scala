@@ -323,4 +323,45 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   def getStatistics: Statistics = statistics
+
+  def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = nodeIds.map {
+    id =>
+      labels.foreach { label =>
+        val labelId = nodeLabelNameToId(label.value).get;
+        statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(id.toLynxInteger.value, labelId))
+      }
+      nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
+  }
+
+
+  def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
+    id =>
+      val typeId = relTypeNameToId(typeName.value).get
+      val res = relationStore.relSetType(id.toLynxInteger.value, typeId)
+      if (!res.isEmpty) {
+        statistics.decreaseRelationLabelCount(res(0), 1)
+        statistics.increaseRelationTypeCount(typeId, 1)
+      }
+      relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
+  }
+
+  def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = nodeIds.map {
+    id =>
+      labels.foreach { label =>
+        val labelId = nodeLabelNameToId(label.value).get
+        statistics.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
+      }
+      nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
+  }
+
+  def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = relationshipIds.map {
+    id =>
+      val typeId = relTypeNameToId(typeName.value).get
+      val decreaseTypeCount = relationStore.relRemoveType(id.toLynxInteger.value, typeId)
+      if (0 != decreaseTypeCount) {
+        statistics.decreaseRelationLabelCount(typeId, decreaseTypeCount)
+        statistics.decreaseRelations(decreaseTypeCount)
+      }
+      relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
+  }
 }

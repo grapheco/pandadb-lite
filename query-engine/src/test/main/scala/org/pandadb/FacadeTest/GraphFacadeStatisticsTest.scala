@@ -1,13 +1,8 @@
 package org.pandadb.FacadeTest
 
-import org.grapheco.lynx.types.property.LynxInteger
-import org.grapheco.lynx.types.structural.{LynxId, LynxNodeLabel}
+import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxRelationshipType}
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.graph.LynxNodeId
-import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
-import org.grapheco.pandadb.store.node.NodeStoreAPI
-import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorage
 import org.junit.{After, Assert, Test}
 
 class GraphFacadeStatisticsTest {
@@ -22,9 +17,29 @@ class GraphFacadeStatisticsTest {
 
   @Test
   def setNodesLabels: Unit = {
-    graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)),Array("star"))
+    graphDB.setNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
     val statistics = graphDB.getStatistics
-    Assert.assertEquals(1,statistics.getNodeLabelCountByName("star"))
+    Assert.assertEquals(1, statistics.getNodeLabelCountByName("star"))
   }
 
+  @Test
+  def setRelationshipsType: Unit = {
+    graphDB.setRelationshipsType(Iterator(LynxNodeId(1961)), LynxRelationshipType("hasForward"))
+    val statistics = graphDB.getStatistics
+    Assert.assertEquals(1, statistics.getRelationTypeCountByName("hasForward"))
+  }
+
+  @Test
+  def removeNodeLabels(): Unit = {
+    graphDB.removeNodesLabels(Iterator(LynxNodeId(219791209300010L)), Array("star").map(LynxNodeLabel))
+    var statistics = graphDB.getStatistics
+    Assert.assertEquals(0, statistics.getNodeLabelCountByName("star"))
+  }
+
+  @Test
+  def removeRelationshipsType(): Unit = {
+    graphDB.removeRelationshipsType(Iterator(LynxNodeId(1961)), LynxRelationshipType("hasForward"))
+    val statistics = graphDB.getStatistics
+    Assert.assertEquals(0, statistics.getRelationTypeCountByName("hasForward"))
+  }
 }
