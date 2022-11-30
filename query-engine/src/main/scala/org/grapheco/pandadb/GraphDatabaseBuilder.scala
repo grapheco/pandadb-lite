@@ -43,14 +43,25 @@ object GraphDatabaseBuilder extends StrictLogging {
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statistics = new Statistics(statisticsDB, nodeStore, relationStore)
     statistics.init()
-    new GraphFacade(
-      nodeStore,
-      relationStore,
-      statistics,
-      () => {},
-//      TODO: Get this arg from conf file.
-      new ESClientAPI("hostName",123)
-    )
+    var graphFacade:GraphFacade = null
+    if(PandaInstanceContext.keys.contains("esHostName")&&PandaInstanceContext.keys.contains("esPort")){
+      graphFacade = new GraphFacade(
+        nodeStore,
+        relationStore,
+        statistics,
+        () => {},
+        Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort()))
+      )
+    }else{
+      new GraphFacade(
+        nodeStore,
+        relationStore,
+        statistics,
+        () => {},
+      )
+    }
+    graphFacade
+
   }
 
   private def checkDir(dir: String): Unit = {
