@@ -33,6 +33,8 @@ class TestImporter {
     nodeStore.close()
     relationshipStore.close()
     statistics.close()
+    val f = new File(_dbPath)
+    if (f.exists()) FileUtils.deleteDirectory(f)
   }
 
 

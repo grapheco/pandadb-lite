@@ -22,7 +22,8 @@ import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 class PandaDBServer(bindPort: Int, dbPath: String) extends {
 
   private val _port: Int = bindPort
-  private val _rpcServer: Server = NettyServerBuilder.forPort(_port).addService(new QueryServiceImpl(dbPath)).build()
+  private val _queryServer = new QueryServiceImpl(dbPath)
+  private val _rpcServer: Server = NettyServerBuilder.forPort(_port).addService(_queryServer).build()
 
   def start(): Unit = {
     _rpcServer.start()
@@ -36,6 +37,7 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends {
 
   def shutdown: Boolean = {
     // ToDo: Ensure the server is shutdown properly.
+    _queryServer.db.close()
     _rpcServer.shutdown()
     true
   }

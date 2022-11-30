@@ -4,7 +4,7 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.pandadb.client.PandaClient
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
-import org.junit.{AfterClass, BeforeClass, Test}
+import org.junit.{After, AfterClass, BeforeClass, Test}
 
 import java.io.File
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -23,16 +23,13 @@ object ClientTest {
   val server: PandaDBServer = new PandaDBServer(testConnectionPort, dbPath)
   @BeforeClass
   def init(): Unit = {
-    val dbFile: File = new File(dbPath)
-    if(dbFile.exists()){
-      FileUtils.deleteDirectory(new File(dbPath))
-    }
     //start the server
     Future{server.start()}
   }
 
   @AfterClass
   def after(): Unit = {
+    server.shutdown
     val dbFile: File = new File(dbPath)
     if(dbFile.exists()) FileUtils.deleteDirectory(new File(dbPath))
   }
@@ -47,6 +44,11 @@ class ClientTest {
     client.query("create (a:DB{name: 'panda2'})-[:use]->(b:RocksDB2);")
     val iter: Iterator[Map[String, LynxValue]] = client.query("Match(n2) Return n2;")
     iter.foreach(next => println(next.mkString))
+  }
+
+  @After
+  def shutdown():Unit = {
+    client.shutdown()
   }
 
 }
