@@ -53,7 +53,7 @@ object GraphDatabaseBuilder extends StrictLogging {
         Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort()))
       )
     }else{
-      new GraphFacade(
+      graphFacade = new GraphFacade(
         nodeStore,
         relationStore,
         statistics,
