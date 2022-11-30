@@ -47,7 +47,7 @@ object PandaInstanceContext extends ContextMap {
     super.put("esPort",port)
   }
 
-  def getESPort(): Unit ={
+  def getESPort(): Int = {
     super.get[Int]("esPort")
   }
 }

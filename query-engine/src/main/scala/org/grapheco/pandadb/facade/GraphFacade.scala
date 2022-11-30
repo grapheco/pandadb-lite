@@ -23,7 +23,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
                   statistics: Statistics,
                   onClose: => Unit,
-                  esClientAPI: ESClientAPI
+                  esClientAPI: Option[ESClientAPI]=Option.empty
                  ) extends LazyLogging with GraphModel {
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -148,7 +148,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
 
   def getESPropertyIndexManager(): ESPropertyIndexManager = {
-    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI)
+    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI.orNull)
   }
 
   /*

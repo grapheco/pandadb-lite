@@ -260,6 +260,9 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   }
 
   override def hasIndex(label: String, propertyNames: Seq[String]): Boolean = {
+    if(esClientAPI==null){
+      return false
+    }
     for(propertyName <- propertyNames){
       val result = esClientAPI.hasIndexProperty(label,propertyName)
       if(result==false){

@@ -35,5 +35,10 @@ object PandaDBStarter extends LazyLogging {
 
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
+    if(props.containsKey("esHostName")&&props.containsKey("esPort")){
+      PandaInstanceContext.setESHostName(props.getProperty("esHostName"))
+      PandaInstanceContext.setESPort(props.getProperty("esPort").toInt)
+    }
   }
+
 }
