@@ -29,6 +29,7 @@
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>6.25.3</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
+        <cypherplus.version>0.1-SNAPSHOT-20220601</cypherplus.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -133,6 +134,11 @@
                 <groupId>org.grapheco</groupId>
                 <artifactId>lynx</artifactId>
                 <version>0.5</version>
+            </dependency>
+            <dependency>
+                <groupId>org.grapheco</groupId>
+                <artifactId>lynx-cypherplus</artifactId>
+                <version>${cypherplus.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
