@@ -1,8 +1,7 @@
 package org.grapheco.pandadb.blob
 
-import org.grapheco.lynx.cypherplus.{BlobWithId, MimeType}
 import org.grapheco.lynx.cypherplus.blob.BlobId
-import org.grapheco.pandadb.serializer.BlobSerializer
+import org.grapheco.lynx.cypherplus.{Blob, BlobWithId, MimeType}
 
 /**
  * @Author: Airzihao
@@ -25,7 +24,7 @@ case class BlobPointer(id: BlobId, mimeType: MimeType, length: Int) {
   def getIDBytes(): Array[Byte] = id.asByteArray()
   def getBytes(): Array[Byte] = BlobSerializer.encodeBlobPointer(this)
 
-//  def getBlob: BlobWithId = blobContentStore.get(this)
+  def getBlob(blobValueManager: BlobValueManager): BlobWithId = blobValueManager.getBlob(id)
 
   override def equals(obj: Any): Boolean = obj match {
     case pointer: BlobPointer => {

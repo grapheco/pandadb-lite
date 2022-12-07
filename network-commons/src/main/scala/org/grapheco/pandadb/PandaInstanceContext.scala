@@ -8,6 +8,8 @@ package org.grapheco.pandadb
  */
 object PandaInstanceContext extends ContextMap {
 
+  val blobIdGenerator = new SnowIdGenerator
+
   def setWorkerId(id: Short): Unit = {
     super.put("workerId", id)
   }
@@ -49,5 +51,37 @@ object PandaInstanceContext extends ContextMap {
 
   def getESPort(): Int = {
     super.get[Int]("esPort")
+  }
+
+  def setMinioEndPoint(minioEndPoint:String):Unit = {
+    super.put("minioEndPoint",minioEndPoint)
+  }
+
+  def getMinioEndPoint():String = {
+    super.get[String]("minioEndPoint")
+  }
+
+  def setMinioAccessKey(minioAccessKey:String):Unit = {
+    super.put("minioAccessKey",minioAccessKey)
+  }
+
+  def getMinioAccessKey(): String = {
+    super.get[String]("minioAccessKey")
+  }
+
+  def setMinioSecretKey(minioSecretKey: String): Unit = {
+    super.put("minioSecretKey", minioSecretKey)
+  }
+
+  def getMinioSecretKey(): String = {
+    super.get[String]("minioSecretKey")
+  }
+
+  def setMinioBucketName(minioBucketName: String): Unit = {
+    super.put("minioBucketName", minioBucketName)
+  }
+
+  def getMinioBucketName(): String = {
+    super.get[String]("minioBucketName")
   }
 }

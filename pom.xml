@@ -30,6 +30,8 @@
         <rocksdb.version>6.25.3</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
         <cypherplus.version>0.1-SNAPSHOT-20220601</cypherplus.version>
+        <minio.version>8.4.3</minio.version>
+        <yitter-idgenerator.version>1.0.6</yitter-idgenerator.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -139,6 +141,16 @@
                 <groupId>org.grapheco</groupId>
                 <artifactId>lynx-cypherplus</artifactId>
                 <version>${cypherplus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.minio</groupId>
+                <artifactId>minio</artifactId>
+                <version>${minio.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.yitter</groupId>
+                <artifactId>yitter-idgenerator</artifactId>
+                <version>${yitter-idgenerator.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -60,6 +60,8 @@ trait RelationStoreSPI {
 
   def addRelation(relation: StoredRelationshipWithProperty): Unit
 
+  def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any])
+
   def allRelations(withProperty: Boolean = false): Iterator[StoredRelationship]
 
   def findOutRelations(fromNodeId: Long): Iterator[StoredRelationship] = findOutRelations(fromNodeId, None)

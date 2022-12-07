@@ -17,6 +17,8 @@ trait NodeStoreSPI {
 
   def addNode(node: StoredNodeWithProperty): Unit
 
+  def addNode(nodeId: Long, labelIds: Array[Int], props: Map[Int, Any]): Unit
+
   def addLabel(labelName: String): Int;
 
   def addPropertyKey(keyName: String): Int;

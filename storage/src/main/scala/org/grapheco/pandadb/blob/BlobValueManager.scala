@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.blob
 
-import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.lynx.cypherplus.{Blob, BlobWithId}
+import org.grapheco.lynx.cypherplus.blob.BlobId
 
 /**
  * @Author: Airzihao
@@ -9,9 +10,13 @@ import org.grapheco.lynx.cypherplus.Blob
  * @Modified By:
  */
 trait BlobValueManager {
-  def putBlob(blobId: BlobId, blob:Blob): Boolean
+  def putBlob(blobId: BlobId, blob: Blob): Boolean
 
   def putBlobs(iterator: Iterator[(BlobId, Blob)]): Boolean
 
-  def getBlob(blobId: BlobId): Blob
+  def getBlob(blobId: BlobId): BlobWithId
+
+  def rmBlob(blobId: BlobId): Boolean
+
+  def rmBlobs(iterator: Iterator[BlobId]):Boolean
 }

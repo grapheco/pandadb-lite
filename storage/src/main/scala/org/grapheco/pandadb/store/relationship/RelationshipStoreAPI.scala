@@ -1,10 +1,15 @@
 package org.grapheco.pandadb.store.relationship
 
-import org.grapheco.pandadb.serializer.RelationshipSerializer
+import org.grapheco.lynx.cypherplus.blob.BlobId
+import org.grapheco.lynx.cypherplus.{Blob, BlobWithId}
+import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.blob.{BlobPointer, BlobPointerFactory, MinioClientFactory}
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 
+import scala.collection.immutable.Map
 import scala.collection.mutable
+import scala.collection.mutable.ArrayBuffer
 
 /**
  * @Author: Airzihao
@@ -29,6 +34,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   private val relationTypeNameStore = new RelationshipTypeNameStore(metaDB)
   private val propertyName = new PropertyNameStore(metaDB)
   private val relationIdGenerator = new IdGenerator(relationDB, 200)
+  private val blobStore = MinioClientFactory.getMinioBlobValueManager()
 
   val NONE_TYPE_ID: Int = 0
 
@@ -70,13 +76,50 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   override def relationSetProperty(relationId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
     relationStore.get(relationId).foreach {
       rel =>
-        relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> propertyValue))
+        propertyValue match {
+          case blobWithId: BlobWithId =>
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobPointer = BlobPointerFactory.fromBlob(blobWithId)
+            blobStore.get.putBlob(blobWithId.id, blobWithId)
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobPointer))
+          case blobImpl: Blob =>
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobWithId = Blob.setId(blobImpl, BlobId.fromPlainId(PandaInstanceContext.blobIdGenerator.nextId))
+            val blobPointer = BlobPointerFactory.fromBlob(blobWithId)
+            blobStore.get.putBlob(blobWithId.id, blobWithId)
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobPointer))
+          case blobWithIdArr: Array[BlobWithId] => {
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobPointerArr: ArrayBuffer[BlobPointer] = ArrayBuffer[BlobPointer]()
+            blobWithIdArr.foreach(x => blobPointerArr += BlobPointerFactory.fromBlob(x))
+            blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobPointerArr.toArray))
+          }
+          case blobImplArr: Array[Blob] => {
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobPointerArr: ArrayBuffer[BlobPointer] = ArrayBuffer[BlobPointer]()
+            val blobWithIdArr: ArrayBuffer[BlobWithId] = ArrayBuffer[BlobWithId]()
+            blobImplArr.foreach { x =>
+              val blobWithId = Blob.setId(x, BlobId.fromPlainId(PandaInstanceContext.blobIdGenerator.nextId))
+              blobWithIdArr += blobWithId
+              blobPointerArr += BlobPointerFactory.fromBlob(blobWithId)
+            }
+            blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobPointerArr.toArray))
+          }
+          case _ => relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> propertyValue))
+        }
     }
   }
 
   override def relationRemoveProperty(relationId: Long, propertyKeyId: Int): Any = {
     relationStore.get(relationId).foreach {
       rel =>
+        val propertyValue = rel.properties.get(propertyKeyId).get
+        propertyValue match {
+          case blobPointer: BlobPointer => blobStore.get.rmBlob(blobPointer.id)
+          case blobPointerArr: Array[BlobPointer] => blobStore.get.rmBlobs(blobPointerArr.map(v => v.id).toIterator)
+        }
         relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties - propertyKeyId)
     }
   }
@@ -105,9 +148,58 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     relationLabelStore.set(relation.typeId, relation.id)
   }
 
+  override def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
+    val propsWithoutBlob: Map[Int, Any] = props.map {
+      case (key, value) =>
+        value match {
+          case blobWithId: BlobWithId =>
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobPointer = BlobPointerFactory.fromBlob(blobWithId)
+            blobStore.get.putBlob(blobWithId.id, blobWithId)
+            (key, blobPointer)
+          case blobImpl: Blob =>
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobWithId = Blob.setId(blobImpl, BlobId.fromPlainId(PandaInstanceContext.blobIdGenerator.nextId))
+            val blobPointer = BlobPointerFactory.fromBlob(blobWithId)
+            blobStore.get.putBlob(blobWithId.id, blobWithId)
+            (key, blobPointer)
+          case blobWithIdArr: Array[BlobWithId] => {
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobPointerArr: ArrayBuffer[BlobPointer] = ArrayBuffer[BlobPointer]()
+            blobWithIdArr.foreach(x => blobPointerArr += BlobPointerFactory.fromBlob(x))
+            blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
+            (key,blobPointerArr.toArray)
+          }
+          case blobImplArr: Array[Blob] => {
+            if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
+            val blobPointerArr: ArrayBuffer[BlobPointer] = ArrayBuffer[BlobPointer]()
+            val blobWithIdArr: ArrayBuffer[BlobWithId] = ArrayBuffer[BlobWithId]()
+            blobImplArr.foreach { x =>
+              val blobWithId = Blob.setId(x, BlobId.fromPlainId(PandaInstanceContext.blobIdGenerator.nextId))
+              blobWithIdArr += blobWithId
+              blobPointerArr += BlobPointerFactory.fromBlob(blobWithId)
+            }
+            blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
+            (key,blobPointerArr.toArray)
+          }
+          case _ => (key, value)
+        }
+    }
+    addRelation(new StoredRelationshipWithProperty(relationshipId, fromId, toId, typeId, propsWithoutBlob))
+  }
+
   override def deleteRelation(id: Long): Unit = {
     relationStore.get(id).foreach {
       relation =>
+        val properties = relation.properties
+        if (properties.nonEmpty) {
+          properties.keys.foreach { key =>
+            properties(key) match {
+              case blobPointer: BlobPointer => blobStore.get.rmBlob(blobPointer.id)
+              case blobPointerArr: Array[BlobPointer] => blobStore.get.rmBlobs(blobPointerArr.map(_.id).toIterator)
+            }
+          }
+        }
         relationStore.delete(id)
         inRelationStore.delete(relation)
         outRelationStore.delete(relation)

@@ -2,10 +2,12 @@ package org.grapheco.pandadb.facade
 
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
+import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTriple, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
+import org.grapheco.pandadb.blob.{BlobPointer, MinioClientFactory}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
@@ -86,7 +88,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-    nodeStore.addNode(new StoredNodeWithProperty(nodeId, labelIds, props))
+    nodeStore.addNode(nodeId,labelIds,props)
     statistics.increaseNodeCount(1)
     labelIds.foreach(statistics.increaseNodeLabelCount(_, 1))
     nodeId
@@ -96,8 +98,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val rid = id.getOrElse(relationStore.newRelationId())
     val labelId = relationStore.addRelationType(label)
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
-    val rel = new StoredRelationshipWithProperty(rid, from, to, labelId, props)
-    relationStore.addRelation(rel)
+    relationStore.addRelation(rid,from,to,labelId,props)
     statistics.increaseRelationCount(1)
     statistics.increaseRelationTypeCount(labelId, 1)
     rid
@@ -107,7 +108,11 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     PandaNode(node.id,
       node.labelIds.map(mapLynxNodeLabel).toSeq,
       node.properties.toSeq.map {
-        case (keyId, value) => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
+        case (keyId, value) => value match {
+          case blobPointer: BlobPointer => (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobPointer.getBlob(MinioClientFactory.getMinioBlobValueManager().get)))
+          // fixme map Array[BlobPointer]
+          case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
+        }
       })
   }
 
@@ -116,7 +121,11 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       rel.from, rel.to,
       relationStore.getRelationTypeName(rel.typeId).map(LynxRelationshipType),
       rel.properties.toSeq.map {
-        case (keyId, value) => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
+        case (keyId, value) => value match {
+          case blobPointer: BlobPointer => (mapLynxPropKeyOfRelationships(keyId).value, LynxBlob(blobPointer.getBlob(MinioClientFactory.getMinioBlobValueManager().get)))
+          // fixme map Array[BlobPointer]
+          case _ => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
+        }
       })
   }
 
