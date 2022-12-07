@@ -14,7 +14,7 @@ trait BlobValueManager {
 
   def putBlobs(iterator: Iterator[(BlobId, Blob)]): Boolean
 
-  def getBlob(blobId: BlobId): BlobWithId
+  def getBlob(blobId: BlobId): Blob
 
   def rmBlob(blobId: BlobId): Boolean
 

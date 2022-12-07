@@ -24,7 +24,7 @@ case class BlobPointer(id: BlobId, mimeType: MimeType, length: Int) {
   def getIDBytes(): Array[Byte] = id.asByteArray()
   def getBytes(): Array[Byte] = BlobSerializer.encodeBlobPointer(this)
 
-  def getBlob(blobValueManager: BlobValueManager): BlobWithId = blobValueManager.getBlob(id)
+  def getBlob(blobValueManager: BlobValueManager): Blob = blobValueManager.getBlob(id)
 
   override def equals(obj: Any): Boolean = obj match {
     case pointer: BlobPointer => {

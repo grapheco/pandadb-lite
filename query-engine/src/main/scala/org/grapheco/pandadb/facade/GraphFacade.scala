@@ -6,6 +6,7 @@ import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTriple, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 import org.grapheco.pandadb.blob.{BlobPointer, MinioClientFactory}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
@@ -25,7 +26,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
                   statistics: Statistics,
                   onClose: => Unit,
-                  esClientAPI: Option[ESClientAPI]=Option.empty
+                  esClientAPI: Option[ESClientAPI] = Option.empty
                  ) extends LazyLogging with GraphModel {
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -88,7 +89,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-    nodeStore.addNode(nodeId,labelIds,props)
+    nodeStore.addNode(nodeId, labelIds, props)
     statistics.increaseNodeCount(1)
     labelIds.foreach(statistics.increaseNodeLabelCount(_, 1))
     nodeId
@@ -98,7 +99,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val rid = id.getOrElse(relationStore.newRelationId())
     val labelId = relationStore.addRelationType(label)
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
-    relationStore.addRelation(rid,from,to,labelId,props)
+    relationStore.addRelation(rid, from, to, labelId, props)
     statistics.increaseRelationCount(1)
     statistics.increaseRelationTypeCount(labelId, 1)
     rid
@@ -110,7 +111,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       node.properties.toSeq.map {
         case (keyId, value) => value match {
           case blobPointer: BlobPointer => (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobPointer.getBlob(MinioClientFactory.getMinioBlobValueManager().get)))
-          // fixme map Array[BlobPointer]
+          case blobPointerArr: Array[BlobPointer] => {
+            val blobs = blobPointerArr.map(pointer => LynxBlob(MinioClientFactory.getMinioBlobValueManager().get.getBlob(pointer.id)))
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobs.toList))
+          }
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
@@ -123,7 +127,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       rel.properties.toSeq.map {
         case (keyId, value) => value match {
           case blobPointer: BlobPointer => (mapLynxPropKeyOfRelationships(keyId).value, LynxBlob(blobPointer.getBlob(MinioClientFactory.getMinioBlobValueManager().get)))
-          // fixme map Array[BlobPointer]
+          case blobPointerArr: Array[BlobPointer] => {
+            val blobs = blobPointerArr.map(pointer => LynxBlob(MinioClientFactory.getMinioBlobValueManager().get.getBlob(pointer.id)))
+            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(blobs.toList))
+          }
           case _ => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
         }
       })
@@ -169,11 +176,11 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     //    2. Check whether the property is indexed.
     //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
     val label = nodeFilter.labels.head.value
-    val kvs = nodeFilter.properties.map(x=>(x._1.value,x._2.value))
+    val kvs = nodeFilter.properties.map(x => (x._1.value, x._2.value))
     var nodesIter: Iterator[LynxNode] = null
     if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
       nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
-    }else{
+    } else {
       nodesIter = nodes().filter(nodeFilter.matches)
     }
     nodesIter
@@ -189,7 +196,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     if (getESPropertyIndexManager.hasIndex(typeName, kvs.keys.toSeq)) {
       relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeName, kvs)
         .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-    }else{
+    } else {
       relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
     }
     relationshipsIter
@@ -261,15 +268,14 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
     override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
       val nodeIDArray: Array[LynxId] = nodeIds.toArray
-      nodeIDArray.map(lynxNodeId =>
-        {
-          labels.foreach(lynxNodeLabel => {
-            val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-            statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
-          }
-          )
-          nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
+      nodeIDArray.map(lynxNodeId => {
+        labels.foreach(lynxNodeLabel => {
+          val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
+          statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
         }
+        )
+        nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
+      }
       ).toIterator
     }
 
@@ -306,15 +312,15 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
 
     override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
-      val nodeIdsArray:Array[LynxId] = nodeIds.toArray
+      val nodeIdsArray: Array[LynxId] = nodeIds.toArray
       nodeIdsArray.map {
-      id =>
-        labels.foreach { label =>
-          val labelId = nodeLabelNameToId(label.value).get
-          statistics.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
-        }
-        nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-    }
+        id =>
+          labels.foreach { label =>
+            val labelId = nodeLabelNameToId(label.value).get
+            statistics.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
+          }
+          nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
+      }
     }.toIterator
 
     override def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
@@ -326,7 +332,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
 
     override def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = {
-      val relationshipIdArray:Array[LynxId] = relationshipIds.toArray
+      val relationshipIdArray: Array[LynxId] = relationshipIds.toArray
       relationshipIdArray.map {
         id =>
           val typeId = relTypeNameToId(typeName.value).get

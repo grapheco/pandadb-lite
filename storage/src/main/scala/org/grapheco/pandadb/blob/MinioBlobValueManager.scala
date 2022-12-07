@@ -55,7 +55,7 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
     true
   }
 
-  override def getBlob(blobId: BlobId): BlobWithId = {
+  override def getBlob(blobId: BlobId): Blob = {
     val is = minioClient.getObject(GetObjectArgs.builder().bucket(bucketName).`object`(blobId.id1.toString).build())
     val bytes = IOUtils.toByteArray(is)
     is.close()
@@ -73,7 +73,7 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
   override def rmBlobs(iterator: Iterator[BlobId]): Boolean = {
     val objects: ArrayBuffer[DeleteObject] = ArrayBuffer[DeleteObject]()
     iterator.foreach(x => objects += new DeleteObject(x.id1.toString))
-    val response = minioClient.removeObjects(RemoveObjectsArgs.builder().objects(objects.asJava).build())
+    val response = minioClient.removeObjects(RemoveObjectsArgs.builder().bucket(bucketName).objects(objects.asJava).build())
     response.forEach { r =>
       val deleteErr = r.get()
     }
