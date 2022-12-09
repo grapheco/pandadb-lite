@@ -374,9 +374,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
     override def numNodeByLabel(labelName: LynxNodeLabel): Long = statisticsImpl.getNodeLabelCountByName(labelName.value).getOrElse(0)
 
-    //fixme
-    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long =
-      nodes(NodeFilter(Seq(labelName), Map(propertyName -> value))).length
+    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = {
+      nodes(IndexedNodeFilter(Seq(labelName),Map(propertyName->value))).length
+    }
 
     override def numRelationship: Long = statisticsImpl.relationCount
 
