@@ -34,7 +34,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   private val relationTypeNameStore = new RelationshipTypeNameStore(metaDB)
   private val propertyName = new PropertyNameStore(metaDB)
   private val relationIdGenerator = new IdGenerator(relationDB, 200)
-  private val blobStore = MinioClientFactory.getMinioBlobValueManager()
+  lazy private val blobStore = MinioClientFactory.getMinioBlobValueManager()
 
   val NONE_TYPE_ID: Int = 0
 
@@ -168,7 +168,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
             val blobPointerArr: ArrayBuffer[BlobPointer] = ArrayBuffer[BlobPointer]()
             blobWithIdArr.foreach(x => blobPointerArr += BlobPointerFactory.fromBlob(x))
             blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
-            (key,blobPointerArr.toArray)
+            (key, blobPointerArr.toArray)
           }
           case blobImplArr: Array[Blob] => {
             if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
@@ -180,7 +180,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
               blobPointerArr += BlobPointerFactory.fromBlob(blobWithId)
             }
             blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
-            (key,blobPointerArr.toArray)
+            (key, blobPointerArr.toArray)
           }
           case _ => (key, value)
         }
@@ -197,6 +197,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
             properties(key) match {
               case blobPointer: BlobPointer => blobStore.get.rmBlob(blobPointer.id)
               case blobPointerArr: Array[BlobPointer] => blobStore.get.rmBlobs(blobPointerArr.map(_.id).toIterator)
+              case _=>
             }
           }
         }

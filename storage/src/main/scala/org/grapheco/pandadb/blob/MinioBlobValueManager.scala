@@ -17,7 +17,7 @@ object MinioClientFactory {
   private val accessKey: String = PandaInstanceContext.getMinioAccessKey()
   private val secretKey: String = PandaInstanceContext.getMinioSecretKey()
   private val bucketName: String = PandaInstanceContext.getMinioBucketName()
-  private lazy val minioClient: MinioClient = MinioClient.builder().endpoint(endPoint).credentials(accessKey, secretKey).build()
+  private val minioClient: MinioClient = MinioClient.builder().endpoint(endPoint).credentials(accessKey, secretKey).build()
 
   def getMinioBlobValueManager(): Option[MinioBlobValueManager] = {
     if (endPoint.nonEmpty && accessKey.nonEmpty && secretKey.nonEmpty && bucketName.nonEmpty) {

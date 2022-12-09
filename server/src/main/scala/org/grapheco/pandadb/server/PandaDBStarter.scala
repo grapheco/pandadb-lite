@@ -45,5 +45,6 @@ object PandaDBStarter extends LazyLogging {
       PandaInstanceContext.setMinioAccessKey(props.getProperty("minioAccessKey"))
       PandaInstanceContext.setMinioSecretKey(props.getProperty("minioSecretKey"))
       PandaInstanceContext.setMinioBucketName(props.getProperty("minioBucketName"))
+    }
   }
 }

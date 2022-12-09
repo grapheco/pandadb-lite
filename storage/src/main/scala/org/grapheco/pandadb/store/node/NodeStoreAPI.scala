@@ -36,7 +36,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   private val nodeLabelName = new NodeLabelNameStore(metaDB)
   private val propertyName = new PropertyNameStore(metaDB)
   private val idGenerator = new IdGenerator(nodeLabelDB, 200)
-  private val blobStore = MinioClientFactory.getMinioBlobValueManager()
+  lazy private val blobStore = MinioClientFactory.getMinioBlobValueManager()
 
   val NONE_LABEL_ID: Int = 0
 
@@ -183,6 +183,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
         propertyValue match {
           case blobPointer: BlobPointer => blobStore.get.rmBlob(blobPointer.id)
           case blobPointerArr: Array[BlobPointer] => blobStore.get.rmBlobs(blobPointerArr.map(v => v.id).toIterator)
+          case _=>
         }
         nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
       }
@@ -223,7 +224,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
             val blobPointerArr: ArrayBuffer[BlobPointer] = ArrayBuffer[BlobPointer]()
             blobWithIdArr.foreach(x => blobPointerArr += BlobPointerFactory.fromBlob(x))
             blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
-            (key,blobPointerArr.toArray)
+            (key, blobPointerArr.toArray)
           }
           case blobImplArr: Array[Blob] => {
             if (blobStore.isEmpty) throw new Exception("please configure minio params in pandadb.conf!")
@@ -235,7 +236,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
               blobPointerArr += BlobPointerFactory.fromBlob(blobWithId)
             }
             blobStore.get.putBlobs(blobWithIdArr.toIterator.map(v => (v.id, v)))
-            (key,blobPointerArr.toArray)
+            (key, blobPointerArr.toArray)
           }
           case _ => (key, value)
         }
@@ -338,7 +339,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
           properties(key) match {
             case blobPointer: BlobPointer => blobStore.get.rmBlob(blobPointer.id)
             case blobPointerArr: Array[BlobPointer] => blobStore.get.rmBlobs(blobPointerArr.map(_.id).toIterator)
-            case _=>
+            case _ =>
           }
         }
       }
