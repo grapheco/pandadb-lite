@@ -6,14 +6,16 @@ import org.elasticsearch.action.admin.indices.alias.IndicesAliasesRequest.AliasA
 import org.elasticsearch.action.admin.indices.delete.DeleteIndexRequest
 import org.elasticsearch.action.bulk.{BulkRequest, BulkResponse}
 import org.elasticsearch.action.index.IndexRequest
-import org.elasticsearch.action.search.{SearchRequest, SearchResponse}
+import org.elasticsearch.action.search.{SearchRequest, SearchResponse, SearchScrollRequest}
 import org.elasticsearch.client.core.AcknowledgedResponse
 import org.elasticsearch.client.indices.{CreateIndexRequest, GetIndexRequest}
 import org.elasticsearch.client.{RequestOptions, RestClient, RestHighLevelClient}
+import org.elasticsearch.common.unit.TimeValue
 import org.elasticsearch.common.xcontent.XContentType
 import org.elasticsearch.index.query.QueryBuilders
 import org.elasticsearch.index.reindex.{BulkByScrollResponse, ReindexRequest}
 import org.elasticsearch.script.Script
+import org.elasticsearch.search.Scroll
 import org.elasticsearch.search.builder.SearchSourceBuilder
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 
@@ -104,8 +106,8 @@ class ESClientAPI(ESHostName:String, port:Int) {
   }
 
 
-  def searchIdByProperty(label:String,properties: Map[String, Any]): Iterator[Long]  ={
-    val searchRequest:SearchRequest = new SearchRequest(label)
+  def searchIdByProperty(label:Seq[String],properties: Map[String, Any]): Iterator[Long]  ={
+    val searchRequest:SearchRequest = new SearchRequest(label:_*)
     val searchSourceBuilder:SearchSourceBuilder = new SearchSourceBuilder()
 
     val query = QueryBuilders
@@ -120,6 +122,40 @@ class ESClientAPI(ESHostName:String, port:Int) {
     searchRequest.source(searchSourceBuilder)
     val searchResponse:SearchResponse = client.search(searchRequest, RequestOptions.DEFAULT)
     searchResponse.getHits.getHits.map(x=>x.getId.toLong).toIterator
+  }
+
+  def searchScollIdByProperty(label:Seq[String],properties: Map[String, Any]): Iterator[Long]  ={
+
+    val scroll= new Scroll(TimeValue.timeValueMinutes(1L))
+    val searchRequest:SearchRequest = new SearchRequest(label:_*)
+    searchRequest.scroll(scroll)
+
+    val searchSourceBuilder: SearchSourceBuilder = new SearchSourceBuilder()
+
+    val query = QueryBuilders
+      .boolQuery()
+    println(properties)
+    for ((k, v) <- properties) {
+      println((k, v))
+      query.must(QueryBuilders.matchPhraseQuery(k, v))
+    }
+    searchSourceBuilder.query(query)
+
+    searchSourceBuilder.size(5000)
+    searchRequest.source(searchSourceBuilder)
+
+    var searchResponse: SearchResponse = client.search(searchRequest, RequestOptions.DEFAULT)
+    var searchHits = searchResponse.getHits.getHits
+    var scrollId = searchResponse.getScrollId()
+
+    while (searchHits!=null&&searchHits.length>0){
+      val scollReaquest = new SearchScrollRequest(scrollId)
+      scollReaquest.scroll(scroll)
+      searchResponse = client.search(searchRequest,RequestOptions.DEFAULT)
+      scrollId = searchResponse.getScrollId()
+      searchHits = searchResponse.getHits.getHits
+    }
+    searchHits.map(x=>x.getId.toLong).toIterator
   }
 
   def close(): Unit ={
