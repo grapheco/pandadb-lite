@@ -84,4 +84,19 @@ object PandaInstanceContext extends ContextMap {
   def getMinioBucketName(): String = {
     super.get[String]("minioBucketName")
   }
+
+  def getBlobESHostName(): String = {
+    super.get[String]("blobESHostName")
+  }
+
+  def setBlobESHostName(blobESHostName: String): Unit = {
+    super.put("blobESHostName", blobESHostName)
+  }
+  def getBlobESPort(): Int = {
+    super.get[Int]("blobESPort")
+  }
+
+  def setBlobESPort(blobESPort: Int): Unit = {
+    super.put("blobESPort", blobESPort)
+  }
 }

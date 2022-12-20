@@ -206,27 +206,6 @@ trait BaseSerializer {
         byteBuf.writeInt(len)
         boolArr.foreach(item => byteBuf.writeBoolean(item))
       }
-      case blobPointerArr:Array[BlobPointer] =>{
-        byteBuf.writeByte(SerializerDataType.ARRAY_BLOBPOINTER.id)
-        val len: Int = array.length
-        byteBuf.writeInt(len)
-        blobPointerArr.foreach(item=>byteBuf.writeBytes(item.getBytes()))
-      }
-      case blobImplArr:Array[Blob] =>{
-        byteBuf.writeByte(SerializerDataType.ARRAY_BLOBPOINTER.id)
-        val len: Int = array.length
-        byteBuf.writeInt(len)
-        blobImplArr.foreach { item =>
-          val blobWithId = Blob.setId(item, BlobId.fromPlainId(PandaInstanceContext.blobIdGenerator.nextId))
-          byteBuf.writeBytes(new BlobPointer(blobWithId).getBytes())
-        }
-      }
-      case blobWithIdArr:Array[BlobWithId] =>{
-        byteBuf.writeByte(SerializerDataType.ARRAY_BLOBPOINTER.id)
-        val len: Int = array.length
-        byteBuf.writeInt(len)
-        blobWithIdArr.foreach(item => byteBuf.writeBytes(new BlobPointer(item).getBytes()))
-      }
       case anyArr: Array[_] => {
         byteBuf.writeByte(SerializerDataType.ARRAY_ANY.id)
         val len: Int = array.length
@@ -253,7 +232,6 @@ trait BaseSerializer {
         case SerializerDataType.DATE => _decodeDate(byteBuf)
         case SerializerDataType.TEXT => _decodeText(byteBuf)
         case SerializerDataType.BLOBPOINTER=>BlobSerializer.decodeBlobPointer(byteBuf)
-        case SerializerDataType.ARRAY_BLOBPOINTER=>decodeArray[BlobPointer](byteBuf, SerializerDataType.ARRAY_BLOBPOINTER)
         case SerializerDataType.ARRAY_STRING => decodeArray[String](byteBuf, SerializerDataType.ARRAY_STRING)
         case SerializerDataType.ARRAY_INT => decodeArray[Int](byteBuf, SerializerDataType.ARRAY_INT)
         case SerializerDataType.ARRAY_LONG => decodeArray[Long](byteBuf, SerializerDataType.ARRAY_LONG)
@@ -281,7 +259,6 @@ trait BaseSerializer {
       case SerializerDataType.ARRAY_FLOAT => new Array[Float](length).map(_ => byteBuf.readFloat())
       case SerializerDataType.ARRAY_LONG => new Array[Long](length).map(_ => byteBuf.readLong())
       case SerializerDataType.ARRAY_BOOLEAN => new Array[Boolean](length).map(_ => byteBuf.readBoolean())
-      case SerializerDataType.ARRAY_BLOBPOINTER => new Array[BlobPointer](length).map(_ =>BlobSerializer.decodeBlobPointer(byteBuf))
       case SerializerDataType.ARRAY_ANY => new Array[Any](length).map(_ => _decodeAny(byteBuf))
     }
   }
@@ -358,16 +335,6 @@ trait BaseSerializer {
       }
       case blobPointer: BlobPointer => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-        byteBuf.writeBytes(blobPointer.getBytes())
-      }
-      case blob: BlobWithId => {
-        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-        byteBuf.writeBytes(new BlobPointer(blob).getBytes())
-      }
-      case blobImpl: Blob => {
-        val blobWithId = Blob.setId(blobImpl, BlobId.fromPlainId(PandaInstanceContext.blobIdGenerator.nextId))
-        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-        byteBuf.writeBytes(new BlobPointer(blobWithId).getBytes())
       }
       case array: Array[_] => encodeArray(array, byteBuf)
 

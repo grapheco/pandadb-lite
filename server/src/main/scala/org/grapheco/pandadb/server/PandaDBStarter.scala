@@ -40,11 +40,19 @@ object PandaDBStarter extends LazyLogging {
       PandaInstanceContext.setESPort(props.getProperty("esPort").toInt)
     }
     if (props.containsKey("minioEndPoint") && props.containsKey("minioAccessKey")
-      && props.containsKey("minioSecretKey") && props.containsKey("minioBucketName")) {
+      && props.containsKey("minioSecretKey")) {
       PandaInstanceContext.setMinioEndPoint(props.getProperty("minioEndPoint"))
       PandaInstanceContext.setMinioAccessKey(props.getProperty("minioAccessKey"))
       PandaInstanceContext.setMinioSecretKey(props.getProperty("minioSecretKey"))
       PandaInstanceContext.setMinioBucketName(props.getProperty("minioBucketName"))
+      PandaInstanceContext.setMinioBucketName {
+        if (props.containsKey("minioBucketName")) props.getProperty("minioBucketName")
+        else "default"
+      }
+    }
+    if(props.containsKey("blobESHostName") && props.containsKey("blobESPort")){
+      PandaInstanceContext.setBlobESHostName(props.getProperty("blobESHostName"))
+      PandaInstanceContext.setBlobESPort(props.getProperty("blobESPort").toInt)
     }
   }
 }

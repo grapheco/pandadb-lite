@@ -1,0 +1,34 @@
+package org.grapheco.pandadb.blob
+
+import com.google.common.io.BaseEncoding
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
+
+import java.security.MessageDigest
+import java.util.Locale
+
+/**
+ * @author ：tianyao
+ * @date ：Created in 2022/12/1510:44 AM
+ * @description：${description }
+ * @modified By：
+ * @version: $version$
+ */
+
+object BlobIdGenerator {
+
+  def generateBlobId(blob: Blob): BlobId = {
+    val sha256: MessageDigest = MessageDigest.getInstance("SHA-256")
+    sha256.update(blob.toBytes())
+    BlobId(BaseEncoding.base16.encode(sha256.digest).toLowerCase(Locale.US))
+  }
+}
+
+//actually a string value
+case class BlobId(id1: String) {
+
+}
+
+case class BlobPointer() {
+  def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): Iterator[Blob] = DispatchClient.getBlobs(nodeOrRelationId, propertyKeyId)
+}

@@ -8,7 +8,7 @@ import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTripl
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
-import org.grapheco.pandadb.blob.{BlobPointer, MinioClientFactory}
+import org.grapheco.pandadb.blob.{BlobPointer, DispatchClient, MinioClientFactory}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
@@ -110,11 +110,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       node.labelIds.map(mapLynxNodeLabel).toSeq,
       node.properties.toSeq.map {
         case (keyId, value) => value match {
-          case blobPointer: BlobPointer => (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobPointer.getBlob(MinioClientFactory.getMinioBlobValueManager().get)))
-          case blobPointerArr: Array[BlobPointer] => {
-            val blobs = blobPointerArr.map(pointer => LynxBlob(MinioClientFactory.getMinioBlobValueManager().get.getBlob(pointer.id)))
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobs.toList))
-          }
+          case blobPointer: BlobPointer =>
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobPointer.getBlobs(node.id, keyId).map(blob=>LynxBlob(blob)).toList))
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
@@ -126,11 +123,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       relationStore.getRelationTypeName(rel.typeId).map(LynxRelationshipType),
       rel.properties.toSeq.map {
         case (keyId, value) => value match {
-          case blobPointer: BlobPointer => (mapLynxPropKeyOfRelationships(keyId).value, LynxBlob(blobPointer.getBlob(MinioClientFactory.getMinioBlobValueManager().get)))
-          case blobPointerArr: Array[BlobPointer] => {
-            val blobs = blobPointerArr.map(pointer => LynxBlob(MinioClientFactory.getMinioBlobValueManager().get.getBlob(pointer.id)))
-            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(blobs.toList))
-          }
+          case blobPointer: BlobPointer =>
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobPointer.getBlobs(rel.id, keyId).map(blob=>LynxBlob(blob)).toList))
           case _ => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
         }
       })
