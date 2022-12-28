@@ -4,7 +4,7 @@ import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
 import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.physical._
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, PathTriple, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._
@@ -169,10 +169,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     //    1. extract the filter conditions from the nodeFilter
     //    2. Check whether the property is indexed.
     //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
-    val label = nodeFilter.labels.head.value
+    val label = nodeFilter.labels.map(x=>x.value)
     val kvs = nodeFilter.properties.map(x => (x._1.value, x._2.value))
     var nodesIter: Iterator[LynxNode] = null
-    if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
+    if (getESPropertyIndexManager.hasIndex(label.head, kvs.keys.toSeq)) {
       nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
     } else {
       nodesIter = nodes().filter(nodeFilter.matches)
@@ -188,7 +188,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
     var relationshipsIter: Iterator[PathTriple] = null
     if (getESPropertyIndexManager.hasIndex(typeName, kvs.keys.toSeq)) {
-      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeName, kvs)
+      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(Seq(typeName), kvs)
         .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
     } else {
       relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
