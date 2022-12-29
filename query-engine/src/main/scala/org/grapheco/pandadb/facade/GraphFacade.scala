@@ -4,7 +4,7 @@ import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
 import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.physical._
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, PathTriple, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTriple, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._
@@ -165,14 +165,14 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   * Filter the nodes.
   * Returns: An iterator of filtered nodes.
   * */
-  def nodes(nodeFilter: IndexedNodeFilter): Iterator[LynxNode] = {
+  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
     //    1. extract the filter conditions from the nodeFilter
     //    2. Check whether the property is indexed.
     //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
-    val label = nodeFilter.labels.map(x=>x.value)
+    val label = nodeFilter.labels.map(x => x.value)
     val kvs = nodeFilter.properties.map(x => (x._1.value, x._2.value))
     var nodesIter: Iterator[LynxNode] = null
-    if (getESPropertyIndexManager.hasIndex(label.head, kvs.keys.toSeq)) {
+    if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
       nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
     } else {
       nodesIter = nodes().filter(nodeFilter.matches)
@@ -181,20 +181,19 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
 
-  def relationships(relationshipFilter: IndexedRelationshipFilter): Iterator[PathTriple] = {
+  override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
     //    same as nodes(filter)
-    val typeName = relationshipFilter.rType.value
+    val typeNames = relationshipFilter.types.map(x => x.value)
     val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
 
     var relationshipsIter: Iterator[PathTriple] = null
-    if (getESPropertyIndexManager.hasIndex(typeName, kvs.keys.toSeq)) {
-      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(Seq(typeName), kvs)
+    if (getESPropertyIndexManager.hasIndex(typeNames, kvs.keys.toSeq)) {
+      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeNames, kvs)
         .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
     } else {
       relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
     }
-    relationshipsIter
-  }
+    relationshipsIter  }
 
   /**
    * Return all relationships as PathTriple.
@@ -369,7 +368,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     override def numNodeByLabel(labelName: LynxNodeLabel): Long = statisticsImpl.getNodeLabelCountByName(labelName.value).getOrElse(0)
 
     override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = {
-      nodes(IndexedNodeFilter(Seq(labelName), Map(propertyName -> value))).length
+      nodes(NodeFilter(Seq(labelName), Map(propertyName -> value))).length
     }
 
     override def numRelationship: Long = statisticsImpl.relationCount

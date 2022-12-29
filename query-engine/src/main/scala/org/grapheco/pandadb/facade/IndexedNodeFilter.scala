@@ -19,47 +19,47 @@ trait IndexedFilter {
 case class IndexedNodeFilter(labels: Seq[LynxNodeLabel], properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter{
   override def matches(node: LynxNode): Boolean = labels.forall(node.labels.contains) &&
     properties.forall { case (propertyName, value) => node.property(propertyName).exists(value.equals) }
-  val label = labels.head.value
+  val labelValues = labels.map(x=>x.value)
   val kvs = properties.map(x=>(x._1.value,x._2.value))
   def filteredNodesId(esPropertyIndexManager:ESPropertyIndexManager): Iterator[Long] = {
     var nodeIds:Iterator[Long] = null
-    if(esPropertyIndexManager.hasIndex(label,kvs.keys.toSeq)){
-      nodeIds = esPropertyIndexManager.searchNodeIdsByIndex(label,kvs)
+    if(esPropertyIndexManager.hasIndex(labelValues,kvs.keys.toSeq)){
+      nodeIds = esPropertyIndexManager.searchNodeIdsByIndex(labelValues,kvs)
     }
     nodeIds
   }
   def filteredNodes(esPropertyIndexManager:ESPropertyIndexManager): Iterator[StoredNodeWithProperty] = {
     var nodes:Iterator[StoredNodeWithProperty] = null
-    if(esPropertyIndexManager.hasIndex(label,kvs.keys.toSeq)){
-      nodes = esPropertyIndexManager.searchNodesByIndex(label,kvs)
+    if(esPropertyIndexManager.hasIndex(labelValues,kvs.keys.toSeq)){
+      nodes = esPropertyIndexManager.searchNodesByIndex(labelValues,kvs)
     }
     nodes
   }
 }
 
-case class IndexedRelationshipFilter(rType: LynxRelationshipType, properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter {
+case class IndexedRelationshipFilter(rType: Seq[LynxRelationshipType], properties: Map[LynxPropertyKey, LynxValue]) extends IndexedFilter {
    def matches(relationship: LynxRelationship): Boolean = ((rType, relationship.relationType) match {
     case (Seq(), _) => true
     case (_, None) => false
     case (_, Some(typeName)) => rType==typeName
   }) && properties.forall { case (propertyName, value) => relationship.property(propertyName).exists(value.equals) }
 
-  val typeName = rType.value
+  val typeNames = rType.map(x=>x.value)
   val kvs = properties.map(x=>(x._1.value,x._2.value))
 
   def filteredRelationshipsId(esPropertyIndexManager:ESPropertyIndexManager): Iterator[Long] = {
     var relaIds:Iterator[Long] = null
 
-    if(esPropertyIndexManager.hasIndex(typeName,kvs.keys.toSeq)){
-      relaIds = esPropertyIndexManager.searchNodeIdsByIndex(typeName,kvs)
+    if(esPropertyIndexManager.hasIndex(typeNames,kvs.keys.toSeq)){
+      relaIds = esPropertyIndexManager.searchNodeIdsByIndex(typeNames,kvs)
     }
     relaIds
   }
   def filteredRelationships(esPropertyIndexManager:ESPropertyIndexManager): Iterator[StoredRelationshipWithProperty] = {
 
     var relationships:Iterator[StoredRelationshipWithProperty] = null
-    if(esPropertyIndexManager.hasIndex(typeName,kvs.keys.toSeq)){
-      relationships = esPropertyIndexManager.searchRelationshipsByIndex(typeName,kvs)
+    if(esPropertyIndexManager.hasIndex(typeNames,kvs.keys.toSeq)){
+      relationships = esPropertyIndexManager.searchRelationshipsByIndex(typeNames,kvs)
     }
     relationships
   }
