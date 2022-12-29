@@ -14,6 +14,7 @@ import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.index.ESPropertyIndexManager
 import org.junit.{After, Test}
 
+import java.lang.Thread.sleep
 import java.text.DecimalFormat
 import scala.util.Success
 import scala.io.Source
@@ -141,8 +142,8 @@ class ESPropertyIndexManagerTest {
 
   @Test
   def testNodeIndexBuildTimeAsync(): Unit = {
-    val label = "comment"
-    val propertyName = "locationIP"
+    val label = "person"
+    val propertyName = "firstName"
     val request: BulkRequest = new BulkRequest()
     var responses: BulkResponse = null
     val labelId = nodeStore.getLabelId(label).get
@@ -151,23 +152,34 @@ class ESPropertyIndexManagerTest {
     var count = 0
     val arr_node = new Array[StoredNodeWithProperty](10000)
     var import_num = 0
+    @volatile
+    var import_num_request = 0
+    var request_num = 0
     val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
       override def onResponse(response: BulkResponse): Unit = {
+        import java.text.SimpleDateFormat
+        import java.util.Date
+        val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
+        val date = new Date(System.currentTimeMillis)
         import_num += 1000
-        println("共计导入" + import_num + "条数据")
+        val import_num_request_l = import_num_request + 1000
+        println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+        import_num_request += 1000
       }
+
       override def onFailure(e: Exception): Unit = {
         println(e.getMessage)
       }
     }
     var indexRequest: IndexRequest = null
     var updateRequest: UpdateRequest = null
+    var startTime = System.currentTimeMillis
     nodes.foreach(node => {
       arr_node(count) = node
       count += 1
       if (count == 10000) {
-        for(item <- 0 to 9){
-          for(i <- item*1000 to item*1000+999){
+        for (item <- 0 to 9) {
+          for (i <- item * 1000 to item * 1000 + 999) {
             val jsonMap = new java.util.HashMap[String, Object]()
             jsonMap.put(propertyName, arr_node(i).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
             indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(i).id.toString).source(jsonMap)
@@ -176,7 +188,19 @@ class ESPropertyIndexManagerTest {
             request.add(updateRequest)
           }
           client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+          request_num += 1000
           request.requests().clear()
+          while (request_num == 500000 && import_num_request < 500000) {
+            sleep(1000)
+          }
+          if (import_num_request == 500000 && request_num == 500000) {
+            import_num_request = 0
+            request_num = 0
+            val endTime = System.currentTimeMillis
+            val useTime = (endTime - startTime) / 1000.0
+            println("导入5000000数据耗时：" + useTime)
+            startTime = System.currentTimeMillis
+          }
         }
         count = 0
       }
@@ -194,7 +218,6 @@ class ESPropertyIndexManagerTest {
     if (request.numberOfActions() != 0) {
       responses = client.bulk(request, RequestOptions.DEFAULT)
     }
-
     !responses.hasFailures
   }
 
@@ -261,8 +284,7 @@ class ESPropertyIndexManagerTest {
 
   @Test
   def testRelationshipBuildAsync(): Unit = {
-
-    val typeName = "hasCreator"
+    val typeName = "knows"
     val propertyName = "creationDate"
     val request: BulkRequest = new BulkRequest()
     var responses: BulkResponse = null
@@ -274,16 +296,29 @@ class ESPropertyIndexManagerTest {
     var count = 0
     val arr_relaId = new Array[StoredRelationshipWithProperty](10000)
     var import_num = 0
+
+    @volatile
+    var import_num_request = 0
+    var request_num = 0
+
     val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
       override def onResponse(response: BulkResponse): Unit = {
+        import java.text.SimpleDateFormat
+        import java.util.Date
+        val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
+        val date = new Date(System.currentTimeMillis)
         import_num += 1000
-        println("共计导入" + import_num + "条数据")
+        val import_num_request_l = import_num_request + 1000
+        println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+        import_num_request += 1000
       }
+
       override def onFailure(e: Exception): Unit = {
         println(e.getMessage)
       }
     }
 
+    var startTime = System.currentTimeMillis
     relationIds.foreach(relationId => {
       val relation = relationStore.getRelationById(relationId).get
       arr_relaId(count) = relation
@@ -298,9 +333,24 @@ class ESPropertyIndexManagerTest {
             updateRequest.upsert(indexRequest)
             request.add(updateRequest)
           }
-          client.bulkAsync(request,RequestOptions.DEFAULT,listener)
+          client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+
+          request_num += 1000
           request.requests().clear()
+          while (request_num == 500000 && import_num_request < 500000) {
+            sleep(1000)
+          }
+          if (import_num_request == 500000 && request_num == 500000) {
+            import_num_request = 0
+            request_num = 0
+            val endTime = System.currentTimeMillis
+            val useTime = (endTime - startTime) / 1000.0
+            println("导入5000000数据耗时：" + useTime)
+            startTime = System.currentTimeMillis
+          }
         }
+
+
         count = 0
       }
     })
@@ -318,18 +368,6 @@ class ESPropertyIndexManagerTest {
     !responses.hasFailures
   }
 
-  def m1(): Unit = {
-    val fu = esPropertyIndexManager.buildRelationIndex("workAt", "workFrom")
-    fu.onComplete {
-      case Success(r) => {
-        println(r)
-        println("完成")
-        esPropertyIndexManager.close()
-      }
-      //      case Success(r) => println(s"the result is ${r}")
-      case _ => println("some Exception")
-    }
-  }
   @Test
   def getRelationship(): Unit ={
     val relationshipId = relationStore.getRelationTypeId("workAt")
