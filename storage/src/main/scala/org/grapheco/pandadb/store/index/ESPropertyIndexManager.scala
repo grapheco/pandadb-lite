@@ -23,7 +23,7 @@ import scala.concurrent.Future
 class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationStoreSPI, esClientAPI:ESClientAPI) extends PropertyIndexManager {
   // pls: Connect to the es cluster and impl the following functions.
 
-  private val client = esClientAPI.client
+  private val client = if(esClientAPI==null) null else esClientAPI.client
   def close(): Unit ={
     esClientAPI.close()
   }
@@ -259,14 +259,16 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
     }
   }
 
-  override def hasIndex(label: String, propertyNames: Seq[String]): Boolean = {
+  override def hasIndex(labels: Seq[String], propertyNames: Seq[String]): Boolean = {
     if(esClientAPI==null){
       return false
     }
-    for(propertyName <- propertyNames){
-      val result = esClientAPI.hasIndexProperty(label,propertyName)
-      if(result==false){
-        return false
+    for(label <- labels){
+      for (propertyName <- propertyNames) {
+        val result = esClientAPI.hasIndexProperty(label, propertyName)
+        if (result == false) {
+          return false
+        }
       }
     }
     true
