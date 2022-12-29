@@ -254,7 +254,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("导入5000000数据耗时：" + useTime)
+              println("导入500000数据耗时：" + useTime)
               startTime = System.currentTimeMillis
             }
           }
@@ -343,12 +343,10 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("导入5000000数据耗时：" + useTime)
+              println("导入500000数据耗时：" + useTime)
               startTime = System.currentTimeMillis
             }
           }
-
-
           count = 0
         }
       })
