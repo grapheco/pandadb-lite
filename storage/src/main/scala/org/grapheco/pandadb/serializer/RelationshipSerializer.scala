@@ -41,6 +41,7 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     val toID: Long = _bytebuf.readLong()
     val typeID: Int = _bytebuf.readInt()
     _bytebuf.clear()
+    _bytebuf.release()
     new StoredRelationshipWithProperty(relationshipId, fromID, toID, typeID, bytes)
   }
 
@@ -51,6 +52,7 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     _bytebuf.readerIndex(28)
     val properties: Map[Int, Any] = BaseSerializer.decodePropMap(_bytebuf)
     _bytebuf.clear()
+    _bytebuf.release()
     properties
   }
 
@@ -95,6 +97,7 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     val typeId = _bytebuf.readInt()
     val node2Id = _bytebuf.readLong()
     _bytebuf.clear()
+    _bytebuf.release()
     (node1Id, typeId, node2Id)
   }
 
@@ -117,6 +120,7 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     val typeId = _bytebuf.readInt()
     val relationshipId = _bytebuf.readLong()
     _bytebuf.clear()
+    _bytebuf.release()
     (typeId, relationshipId)
   }
 
