@@ -72,6 +72,7 @@ object NodeSerializer extends AbstractNodeSerializer {
     val labelIDsTypeFlag = SerializerDataType(_byteBuf.readByte().toInt)
     val labelIDs: Array[Int] = BaseSerializer.decodeArray(_byteBuf, labelIDsTypeFlag).asInstanceOf[Array[Int]]
     _byteBuf.clear()
+    _byteBuf.release()
     new StoredNodeWithProperty(id, labelIDs, bytes)
   }
 
@@ -100,6 +101,7 @@ object NodeSerializer extends AbstractNodeSerializer {
     val labelId = _byteBuf.readInt()
     val nodeId = _byteBuf.readLong()
     _byteBuf.clear()
+    _byteBuf.release()
     (nodeId, labelId)
   }
 

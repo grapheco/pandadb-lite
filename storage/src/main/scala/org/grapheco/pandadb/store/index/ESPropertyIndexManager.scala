@@ -9,6 +9,7 @@ import org.elasticsearch.client.RequestOptions
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.store.relationship.{RelationStoreSPI, StoredRelationshipWithProperty}
 
+import java.lang.Thread.sleep
 import java.util
 import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -23,7 +24,7 @@ import scala.concurrent.Future
 class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationStoreSPI, esClientAPI:ESClientAPI) extends PropertyIndexManager {
   // pls: Connect to the es cluster and impl the following functions.
 
-  private val client = esClientAPI.client
+  private val client = if(esClientAPI==null) null else esClientAPI.client
   def close(): Unit ={
     esClientAPI.close()
   }
@@ -37,19 +38,30 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       val nodes = nodeStore.getNodesByLabel(labelId)
       val propertyId = nodeStore.getPropertyKeyId(propertyName).get
       var count = 0
-      val arr_node = new ArrayBuffer[StoredNodeWithProperty]()
+      val arr_node = new Array[StoredNodeWithProperty](10000)
       var import_num = 0
+      @volatile
+      var import_num_request = 0
+      var request_num = 0
       val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
         override def onResponse(response: BulkResponse): Unit = {
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
+          val date = new Date(System.currentTimeMillis)
           import_num += 1000
-          println("共计导入" + import_num + "条数据")
+          val import_num_request_l = import_num_request + 1000
+          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          import_num_request += 1000
         }
+
         override def onFailure(e: Exception): Unit = {
           println(e.getMessage)
         }
       }
       var indexRequest: IndexRequest = null
       var updateRequest: UpdateRequest = null
+      var startTime = System.currentTimeMillis
       nodes.foreach(node => {
         arr_node(count) = node
         count += 1
@@ -64,7 +76,19 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request.add(updateRequest)
             }
             client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+            request_num += 1000
             request.requests().clear()
+            while (request_num == 500000 && import_num_request < 500000) {
+              sleep(1000)
+            }
+            if (import_num_request == 500000 && request_num == 500000) {
+              import_num_request = 0
+              request_num = 0
+              val endTime = System.currentTimeMillis
+              val useTime = (endTime - startTime) / 1000.0
+              println("导入5000000数据耗时：" + useTime)
+              startTime = System.currentTimeMillis
+            }
           }
           count = 0
         }
@@ -72,11 +96,13 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       for (item <- 0 to count - 1) {
         val jsonMap = new java.util.HashMap[String, Object]()
         jsonMap.put(propertyName, arr_node(item).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+
         indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(item).id.toString).source(jsonMap)
         updateRequest = new UpdateRequest().index(label.toLowerCase()).id(arr_node(item).id.toString)
           .doc(jsonMap).upsert(indexRequest)
         request.add(updateRequest)
       }
+
       if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
@@ -87,18 +113,27 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
 
   override def buildNodeIndex(labelId: Int, propertyId: Int): Future[Boolean] = {
     Future{
-      val request: BulkRequest = new BulkRequest()
-      var responses: BulkResponse = null
       val label = nodeStore.getLabelName(labelId).get
       val propertyName = nodeStore.getPropertyKeyName(propertyId).get
+      val request: BulkRequest = new BulkRequest()
+      var responses: BulkResponse = null
       val nodes = nodeStore.getNodesByLabel(labelId)
       var count = 0
-      val arr_node = new ArrayBuffer[StoredNodeWithProperty]()
+      val arr_node = new Array[StoredNodeWithProperty](10000)
       var import_num = 0
+      @volatile
+      var import_num_request = 0
+      var request_num = 0
       val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
         override def onResponse(response: BulkResponse): Unit = {
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
+          val date = new Date(System.currentTimeMillis)
           import_num += 1000
-          println("共计导入" + import_num + "条数据")
+          val import_num_request_l = import_num_request + 1000
+          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          import_num_request += 1000
         }
 
         override def onFailure(e: Exception): Unit = {
@@ -107,6 +142,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       }
       var indexRequest: IndexRequest = null
       var updateRequest: UpdateRequest = null
+      var startTime = System.currentTimeMillis
       nodes.foreach(node => {
         arr_node(count) = node
         count += 1
@@ -121,7 +157,19 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request.add(updateRequest)
             }
             client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+            request_num += 1000
             request.requests().clear()
+            while (request_num == 500000 && import_num_request < 500000) {
+              sleep(1000)
+            }
+            if (import_num_request == 500000 && request_num == 500000) {
+              import_num_request = 0
+              request_num = 0
+              val endTime = System.currentTimeMillis
+              val useTime = (endTime - startTime) / 1000.0
+              println("导入5000000数据耗时：" + useTime)
+              startTime = System.currentTimeMillis
+            }
           }
           count = 0
         }
@@ -129,17 +177,18 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       for (item <- 0 to count - 1) {
         val jsonMap = new java.util.HashMap[String, Object]()
         jsonMap.put(propertyName, arr_node(item).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
+
         indexRequest = new IndexRequest().index(label.toLowerCase()).id(arr_node(item).id.toString).source(jsonMap)
         updateRequest = new UpdateRequest().index(label.toLowerCase()).id(arr_node(item).id.toString)
           .doc(jsonMap).upsert(indexRequest)
         request.add(updateRequest)
       }
+
       if (request.numberOfActions() != 0) {
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
       !responses.hasFailures
     }
-
   }
 
   override def buildRelationIndex(typeName: String, propertyName: String): Future[Boolean] ={
@@ -155,10 +204,21 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       var count = 0
       val arr_relaId = new Array[StoredRelationshipWithProperty](10000)
       var import_num = 0
+
+      @volatile
+      var import_num_request = 0
+      var request_num = 0
+
       val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
         override def onResponse(response: BulkResponse): Unit = {
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
+          val date = new Date(System.currentTimeMillis)
           import_num += 1000
-          println("共计导入" + import_num + "条数据")
+          val import_num_request_l = import_num_request + 1000
+          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          import_num_request += 1000
         }
 
         override def onFailure(e: Exception): Unit = {
@@ -166,6 +226,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
         }
       }
 
+      var startTime = System.currentTimeMillis
       relationIds.foreach(relationId => {
         val relation = relationshipStore.getRelationById(relationId).get
         arr_relaId(count) = relation
@@ -181,8 +242,24 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request.add(updateRequest)
             }
             client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+
+            request_num += 1000
             request.requests().clear()
+            while (request_num == 500000 && import_num_request < 500000) {
+
+              sleep(1000)
+            }
+            if (import_num_request == 500000 && request_num == 500000) {
+              import_num_request = 0
+              request_num = 0
+              val endTime = System.currentTimeMillis
+              val useTime = (endTime - startTime) / 1000.0
+              println("导入500000数据耗时：" + useTime)
+              startTime = System.currentTimeMillis
+            }
           }
+
+
           count = 0
         }
       })
@@ -203,20 +280,34 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
 
   override def buildRelationIndex(typeId: Int,propertyId: Int): Future[Boolean] = {
     Future{
+
+
       val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
 
       val typeName = relationshipStore.getRelationTypeName(typeId).get
-      val relationIds = relationshipStore.getRelationIdsByRelationType(typeId)
       val propertyName = relationshipStore.getPropertyKeyName(propertyId).get
+      val relationIds = relationshipStore.getRelationIdsByRelationType(typeId)
+
 
       var count = 0
       val arr_relaId = new Array[StoredRelationshipWithProperty](10000)
       var import_num = 0
+
+      @volatile
+      var import_num_request = 0
+      var request_num = 0
+
       val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
         override def onResponse(response: BulkResponse): Unit = {
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
+          val date = new Date(System.currentTimeMillis)
           import_num += 1000
-          println("共计导入" + import_num + "条数据")
+          val import_num_request_l = import_num_request + 1000
+          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          import_num_request += 1000
         }
 
         override def onFailure(e: Exception): Unit = {
@@ -224,6 +315,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
         }
       }
 
+      var startTime = System.currentTimeMillis
       relationIds.foreach(relationId => {
         val relation = relationshipStore.getRelationById(relationId).get
         arr_relaId(count) = relation
@@ -239,7 +331,21 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request.add(updateRequest)
             }
             client.bulkAsync(request, RequestOptions.DEFAULT, listener)
+
+            request_num += 1000
             request.requests().clear()
+            while (request_num == 500000 && import_num_request < 500000) {
+
+              sleep(1000)
+            }
+            if (import_num_request == 500000 && request_num == 500000) {
+              import_num_request = 0
+              request_num = 0
+              val endTime = System.currentTimeMillis
+              val useTime = (endTime - startTime) / 1000.0
+              println("导入500000数据耗时：" + useTime)
+              startTime = System.currentTimeMillis
+            }
           }
           count = 0
         }
@@ -256,17 +362,20 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
         responses = client.bulk(request, RequestOptions.DEFAULT)
       }
       !responses.hasFailures
+
     }
   }
 
-  override def hasIndex(label: String, propertyNames: Seq[String]): Boolean = {
+  override def hasIndex(labels: Seq[String], propertyNames: Seq[String]): Boolean = {
     if(esClientAPI==null){
       return false
     }
-    for(propertyName <- propertyNames){
-      val result = esClientAPI.hasIndexProperty(label,propertyName)
-      if(result==false){
-        return false
+    for(label <- labels){
+      for (propertyName <- propertyNames) {
+        val result = esClientAPI.hasIndexProperty(label, propertyName)
+        if (result == false) {
+          return false
+        }
       }
     }
     true
