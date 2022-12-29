@@ -1,5 +1,7 @@
 package org.grapheco.pandadb.importer
 
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, DispatchClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 import org.rocksdb.{WriteBatch, WriteOptions}
 
@@ -7,6 +9,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.convert.ImplicitConversions._
 import scala.collection.mutable
+import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, Future}
@@ -75,6 +78,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
 
   val innerFileRelCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estEdgeCount: Long = estLineCount
+  lazy private val blobStore = DispatchClient
 
   override protected def _importTask(taskId: Int): Boolean = {
     val innerTaskRelCountByType: mutable.HashMap[Int, Long] = new mutable.HashMap[Int, Long]()
@@ -91,6 +95,27 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
         batchData.foreach(line => {
           val lineArr = line.getAsArray
           val relation = _wrapEdge(lineArr)
+          val blobIds = new ArrayBuffer[(Int, Array[BlobId])]()
+          val blobs = new ArrayBuffer[(BlobId, Blob)]()
+          relation._5.foreach {
+            case (propId, propValue) =>
+              propValue match {
+                case blobImpl: Blob => {
+                  val blobId = BlobIdGenerator.generateBlobId(blobImpl)
+                  blobIds.append((propId, Array(blobId)))
+                  blobs.append((blobId, blobImpl))
+                }
+                case blobImplArr: Array[Blob] => {
+                  blobIds.append((propId, blobImplArr.map(blob => BlobIdGenerator.generateBlobId(blob))))
+                  blobImplArr.foreach(blob => blobs.append((BlobIdGenerator.generateBlobId(blob), blob)))
+                }
+                case _=>
+              }
+          }
+          if (blobIds.nonEmpty) {
+            blobStore.esClientAPI.saveBlobIdsWithIds(relation._1, blobIds.toArray)
+            blobStore.putBlobs(relation._1, blobs.toIterator)
+          }
           val serializedRel = serializer.encodeRelationship(relation._1, relation._2, relation._3, relation._4, relation._5)
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
           storeBatch.put(RelationshipSerializer.encodeRelationshipKey(relation._1), serializedRel)

@@ -1,5 +1,7 @@
 package org.grapheco.pandadb.importer
 
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, DispatchClient}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.rocksdb.{WriteBatch, WriteOptions}
 
@@ -7,6 +9,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.convert.ImplicitConversions._
 import scala.collection.mutable
+import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, Future}
@@ -63,6 +66,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   val innerFileNodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estNodeCount = globalArgs.estNodeCount
   val NONE_LABEL_ID = -1
+  lazy private val blobStore = DispatchClient
 
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
@@ -80,6 +84,27 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
       batchData.foreach(line => {
         val lineArr = line.getAsArray
         val node = _wrapNode(lineArr)
+        val blobIds = new ArrayBuffer[(Int, Array[BlobId])]()
+        val blobs = new ArrayBuffer[(BlobId, Blob)]()
+        node._3.foreach{
+          case (propId,propValue)=>
+            propValue match {
+              case blobImpl: Blob => {
+                val blobId = BlobIdGenerator.generateBlobId(blobImpl)
+                blobIds.append((propId, Array(blobId)))
+                blobs.append((blobId, blobImpl))
+              }
+              case blobImplArr: Array[Blob] => {
+                blobIds.append((propId, blobImplArr.map(blob => BlobIdGenerator.generateBlobId(blob))))
+                blobImplArr.foreach(blob => blobs.append((BlobIdGenerator.generateBlobId(blob), blob)))
+              }
+              case _=>
+            }
+        }
+        if (blobIds.nonEmpty) {
+          blobStore.esClientAPI.saveBlobIdsWithIds(node._1, blobIds.toArray)
+          blobStore.putBlobs(node._1, blobs.toIterator)
+        }
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
         val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, node._3)
         node._2.foreach(labelId => _countMapAdd(innerTaskNodeCountByLabel, labelId, 1L))

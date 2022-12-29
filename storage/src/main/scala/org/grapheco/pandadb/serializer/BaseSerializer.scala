@@ -206,6 +206,9 @@ trait BaseSerializer {
         byteBuf.writeInt(len)
         boolArr.foreach(item => byteBuf.writeBoolean(item))
       }
+      case blobArr:Array[Blob]=>{
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+      }
       case anyArr: Array[_] => {
         byteBuf.writeByte(SerializerDataType.ARRAY_ANY.id)
         val len: Int = array.length
@@ -334,6 +337,9 @@ trait BaseSerializer {
         _encodeString(date.toString, byteBuf)
       }
       case blobPointer: BlobPointer => {
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+      }
+      case blob:Blob=>{
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
       }
       case array: Array[_] => encodeArray(array, byteBuf)

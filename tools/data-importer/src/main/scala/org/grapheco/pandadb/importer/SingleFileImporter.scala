@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import com.typesafe.scalalogging.LazyLogging
+import org.grapheco.lynx.cypherplus.Blob
 
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
@@ -15,7 +16,7 @@ import scala.concurrent.{Await, Future}
  * @Date: Created at 9:35 2021/1/15
  * @Modified By:
  */
-trait SingleFileImporter extends LazyLogging{
+trait SingleFileImporter extends LazyLogging {
   val csvFile: File
   val idIndex: Int
   val labelIndex: Int
@@ -42,27 +43,41 @@ trait SingleFileImporter extends LazyLogging{
           case "boolean" => lineArr(index).toBoolean
           case "double" => lineArr(index).toDouble
           case "string" => lineArr(index).replace("\"", "")
-          case "long[]" => lineArr(index).trim.replace("[","")
-            .replace("]","")
+          case "blob" =>
+            val blobAddress = lineArr(index).trim
+            val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
+            if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
+            else Blob.fromFile(new File(blobAddress))
+          case "blob[]"=> lineArr(index).trim.replace("[", "")
+            .replace("]", "")
+            .split(cmd.arrayDelimeter)
+            .map{item =>
+              val blobAddress = item.trim
+              val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
+              if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
+              else Blob.fromFile(new File(blobAddress))
+            }
+          case "long[]" => lineArr(index).trim.replace("[", "")
+            .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toLong).toArray[Any]
-          case "int[]" => lineArr(index).trim.replace("[","")
-            .replace("]","")
+          case "int[]" => lineArr(index).trim.replace("[", "")
+            .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toInt)
             .toArray[Any]
-          case "string[]" => lineArr(index).replace("[","")
-            .replace("]","")
+          case "string[]" => lineArr(index).replace("[", "")
+            .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(f => f.trim)
             .toArray[Any]
-          case "boolean[]" => lineArr(index).trim.replace("[","")
-            .replace("]","")
+          case "boolean[]" => lineArr(index).trim.replace("[", "")
+            .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toBoolean)
             .toArray[Any]
-          case "double[]" => lineArr(index).trim.replace("[","")
-            .replace("]","")
+          case "double[]" => lineArr(index).trim.replace("[", "")
+            .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toDouble)
             .toArray[Any]
@@ -82,14 +97,18 @@ trait SingleFileImporter extends LazyLogging{
 
   def importData(): Unit = {
     val taskId: AtomicInteger = new AtomicInteger(0)
-    val taskArray: Array[Future[Boolean]] = new Array[Int](taskCount).map(item => Future{_importTask(taskId.getAndIncrement())})
-    taskArray.foreach(task => {Await.result(task, Duration.Inf)})
+    val taskArray: Array[Future[Boolean]] = new Array[Int](taskCount).map(item => Future {
+      _importTask(taskId.getAndIncrement())
+    })
+    taskArray.foreach(task => {
+      Await.result(task, Duration.Inf)
+    })
     _commitInnerFileStatToGlobal()
   }
 
   protected def _countMapAdd(countMap: mutable.Map[Int, Long], key: Int, addBy: Long): Long = {
-    this.synchronized{
-      if(countMap.contains(key)){
+    this.synchronized {
+      if (countMap.contains(key)) {
         val countBeforeAdd: Long = countMap.getOrElse(key, 0.toLong)
         val countAfterAdd: Long = countBeforeAdd + addBy
         countMap.put(key, countAfterAdd)

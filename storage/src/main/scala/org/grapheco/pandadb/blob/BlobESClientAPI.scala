@@ -17,7 +17,7 @@ import scala.collection.JavaConverters.mapAsScalaMapConverter
 class BlobESClientAPI(ESHostName: String, port: Int) extends ESClientAPI(ESHostName, port) {
 
   def serializeId(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): String = {
-    (((nodeOrRelationId & 0xfffffffffL) << 32) | propertyKeyId) + ""
+    ((((nodeOrRelationId & 0xfffffffffL) << 32) | propertyKeyId)) .toString
   }
 
   def deserializeId(id: String): Long = {

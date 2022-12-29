@@ -4,7 +4,7 @@ import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
 import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.physical._
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, PathTriple, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel,WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._

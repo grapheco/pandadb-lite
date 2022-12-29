@@ -34,16 +34,15 @@ object MinioClientFactory {
     else None
   }
 
-  def getMinioBlobValueManagerArr(): Array[BlobValueManager] = {
+  def getMinioBlobValueManagerArr(): Map[String, BlobValueManager] = {
     val endPointArr = endPoint.split(",")
-    val minioClients = new ArrayBuffer[MinioBlobValueManager]()
-    endPointArr.foreach(address => minioClients.append(MinioBlobValueManager(
-      MinioClient.builder().endpoint(address).credentials(accessKey, secretKey).build(), bucketName)))
-    val client = minioClients(0).minioClient
-    if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())) {
-      client.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build())
+    val map = endPointArr.map(address => (address, MinioBlobValueManager(
+      MinioClient.builder().endpoint(address).credentials(accessKey, secretKey).build(), bucketName))).toMap
+    map.foreach { x =>
+      val client = x._2.minioClient
+      if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())) client.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build())
     }
-    minioClients.toArray
+    map
   }
 
 }
