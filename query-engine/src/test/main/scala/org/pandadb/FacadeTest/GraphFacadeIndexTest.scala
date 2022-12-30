@@ -1,6 +1,7 @@
 package org.pandadb.FacadeTest
 
-import org.grapheco.pandadb.GraphDatabaseBuilder
+import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
+import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.facade.IndexedNodeFilter
 import org.grapheco.lynx.types.structural._
 import org.grapheco.lynx.types.property.LynxString
@@ -17,11 +18,9 @@ object GraphFacadeIndexTest{
 
   @BeforeClass
   def onStart(): Unit = {
+    PandaInstanceContext.setESHostName("10.0.82.141")
+    PandaInstanceContext.setESPort(9200)
     db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
-  }
-  @After
-  def onStop(): Unit ={
-    db.close()
   }
 }
 
@@ -36,17 +35,21 @@ class GraphFacadeIndexTest {
   def testNodeIndex(): Unit ={
     //985ms
     val labels = Array("comment").map(x => new LynxNodeLabel(x))
-    val map_properties = Map(LynxPropertyKey("locationIP") -> LynxString("199.103.123.8"))
-    val nodeIndexFilter = IndexedNodeFilter(labels.toSeq, map_properties)
-    GraphFacadeIndexTest.db.nodes(nodeIndexFilter).foreach(println)
-  }
+    val map_properties = Map(LynxPropertyKey("locationIP") -> LynxString("117.104.248.211"))
+    val nodeIndexFilter = NodeFilter(labels.toSeq, map_properties)
+    GraphFacadeIndexTest.db.nodes(nodeIndexFilter).foreach(println)  }
   @Test
   def testRelationIndex(): Unit ={
     //933ms
-    val relaType = LynxRelationshipType("hascreator")
-    val d = LocalDate.of(2011,8,30)
+    val relaTypes = Array("hascreator").map(x => LynxRelationshipType(x))
+    val d = LocalDate.of(2011, 8, 30)
     val map_properties = Map(LynxPropertyKey("creationDate") -> LynxDate(d))
-    val indexRelationFilter = new IndexedRelationshipFilter(relaType,map_properties)
+    val indexRelationFilter = RelationshipFilter(relaTypes, map_properties)
     GraphFacadeIndexTest.db.relationships(indexRelationFilter).foreach(println)
+  }
+
+  @After
+  def onStop(): Unit = {
+    GraphFacadeIndexTest.db.close()
   }
 }
