@@ -2,7 +2,7 @@
 
 ## Build Docker Image
 ```bash
-docker build -t pandadb-server:0.4 ${DockerFilePath}
+docker build -t pandadb-server:0.4.5 ${DockerFilePath}
 ```
 
 ## build Container
@@ -13,7 +13,7 @@ docker exec -it ${containerId}  sh
 
 ## install PandaDB server
 ```bash
-java -cp pandadb-server-all-in-one-0.4.jar org.grapheco.pandadb.server.PandaDBStarter  pandadb.properties &
+java -cp pandadb-server-all-in-one-0.4.5.jar org.grapheco.pandadb.server.PandaDBStarter  pandadb.properties &
 ```
 
 
