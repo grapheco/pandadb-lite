@@ -2,7 +2,7 @@
 
 ## Build Docker Image
 ```bash
-docker build -t pandadb-server:0.41 ${DockerFilePath}
+docker build -t pandadb-server:0.4 ${DockerFilePath}
 ```
 
 ## build Container
