@@ -7,7 +7,7 @@ docker build -t pandadb-server:0.4 ${DockerFilePath}
 
 ## build Container
 ```bash
-docker run -itd -p 7600:7600 -v ${pandadbDataPath}:${the data Panth set in pandadb.properties} pandadb-server:0.4 sh
+docker run -itd -p 7600:7600 -v ${pandadbDataPath}:${the data panth set in pandadb.properties} pandadb-server:0.4 sh
 docker exec -it ${containerId}  sh
 ```
 
