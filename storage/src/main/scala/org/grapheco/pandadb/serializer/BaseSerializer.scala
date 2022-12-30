@@ -83,6 +83,7 @@ object BaseSerializer extends BaseSerializer {
     _bytebuf.readerIndex(readIndex)
     val long = _bytebuf.readLong()
     _bytebuf.clear()
+    _bytebuf.release()
     long
   }
 
@@ -98,6 +99,7 @@ object BaseSerializer extends BaseSerializer {
     _bytebuf.readerIndex(readIndex)
     val int = _bytebuf.readInt()
     _bytebuf.clear()
+    _bytebuf.release()
     int
   }
 
@@ -346,6 +348,7 @@ trait BaseSerializer {
     val dst = new Array[Byte](byteBuf.writerIndex())
     byteBuf.readBytes(dst)
     byteBuf.clear()
+    byteBuf.release()
     dst
   }
 
