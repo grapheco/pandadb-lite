@@ -1,5 +1,6 @@
 package org.grapheco.pandadb.importer
 
+import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.{PandaDBException, PandaInstanceContext}
 
 import java.io.{File, FileReader}
@@ -11,7 +12,7 @@ import java.util.Properties
  * @Date: Created at 11:41 2021/1/14
  * @Modified By:
  */
-case class ImportCmd(args: Array[String]) {
+case class ImportCmd(args: Array[String]) extends LazyLogging{
   val funcName: String = args(0)
   val initConfig: Unit = {
     val confPath = _getArgByName("conf")
@@ -127,7 +128,6 @@ case class ImportCmd(args: Array[String]) {
   private def _initContext(configFile: File) = {
     val props: Properties = new Properties()
     props.load(new FileReader(configFile))
-
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
     if (props.containsKey("esHostName") && props.containsKey("esPort")) {
@@ -137,6 +137,7 @@ case class ImportCmd(args: Array[String]) {
     if (props.containsKey("minioEndPoint") && props.containsKey("minioAccessKey")
       && props.containsKey("minioSecretKey")) {
       PandaInstanceContext.setMinioEndPoint(props.getProperty("minioEndPoint"))
+      logger.info(s"minioEndPoint:${PandaInstanceContext.getMinioEndPoint()}")
       PandaInstanceContext.setMinioAccessKey(props.getProperty("minioAccessKey"))
       PandaInstanceContext.setMinioSecretKey(props.getProperty("minioSecretKey"))
       PandaInstanceContext.setMinioBucketName(props.getProperty("minioBucketName"))
