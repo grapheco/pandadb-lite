@@ -221,15 +221,17 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def deleteNode(nodeId: Long): Unit = {
     val labelIds = nodeLabelStore.getAll(nodeId)
-    val node = nodeStore.get(nodeId, labelIds(0))
-    labelIds.foreach { labelId =>
-      nodeStore.delete(nodeId, labelId)
-    }
-    nodeLabelStore.delete(nodeId)
-    if (node.isDefined) {
-      val blobs = node.get.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (nodeId, key))
-      if (blobs.nonEmpty) {
-        blobStore.rmBlobs(blobs.toIterator)
+    if(labelIds.nonEmpty) {
+      val node = nodeStore.get(nodeId, labelIds(0))
+      labelIds.foreach { labelId =>
+        nodeStore.delete(nodeId, labelId)
+      }
+      nodeLabelStore.delete(nodeId)
+      if (node.isDefined) {
+        val blobs = node.get.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (nodeId, key))
+        if (blobs.nonEmpty) {
+          blobStore.rmBlobs(blobs.toIterator)
+        }
       }
     }
   }
