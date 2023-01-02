@@ -28,7 +28,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   def close(): Unit ={
     esClientAPI.close()
   }
-//TODO 构建索引batchSize可配置
+  //TODO 构建索引batchSize可配置
   override def buildNodeIndex(label: String, propertyName: String): Future[Boolean] = {
 
     Future{

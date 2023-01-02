@@ -7,7 +7,7 @@
     <groupId>org.grapheco</groupId>
     <artifactId>PandaDB-Embedded</artifactId>
     <packaging>pom</packaging>
-    <version>0.4</version>
+    <version>0.4.5</version>
     <modules>
         <module>query-engine</module>
         <module>network-commons</module>

@@ -2,6 +2,7 @@ package org.grapheco.pandadb.blob
 
 import com.google.common.io.BaseEncoding
 import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 
 import java.security.MessageDigest
@@ -18,9 +19,10 @@ import java.util.Locale
 object BlobIdGenerator {
 
   def generateBlobId(blob: Blob): BlobId = {
-    val sha256: MessageDigest = MessageDigest.getInstance("SHA-256")
-    sha256.update(blob.toBytes())
-    BlobId(BaseEncoding.base16.encode(sha256.digest).toLowerCase(Locale.US))
+//    val sha256: MessageDigest = MessageDigest.getInstance("SHA-256")
+//    sha256.update(blob.toBytes())
+//    BlobId(BaseEncoding.base16.encode(sha256.digest).toLowerCase(Locale.US))
+    BlobId(PandaInstanceContext.blobIdGenerator.nextId.toString)
   }
 }
 
