@@ -174,15 +174,20 @@ call_main_class() {
   check_java
   build_classpath
   EXTRA_JVM_ARGUMENTS="-Dfile.encoding=UTF-8"
+  CONSOLE_LOG="${NEO4J_LOGS}/pandadb.log"
   class_name=$1
   shift
 
   export NEO4J_HOME NEO4J_CONF
-
-  exec "${JAVA_CMD}" ${JAVA_OPTS:--XX:+UseParallelGC} ${JAVA_MEMORY_OPTS_XMS-} ${JAVA_MEMORY_OPTS_XMX-} \
-    -cp "${CLASSPATH}" \
-    ${EXTRA_JVM_ARGUMENTS:-} \
-    $class_name "$@"
+  command_line=("${JAVA_CMD}" ${JAVA_OPTS:--XX:+UseParallelGC} ${JAVA_MEMORY_OPTS_XMS-} ${JAVA_MEMORY_OPTS_XMX-} \
+                     -cp "${CLASSPATH}" \
+                     ${EXTRA_JVM_ARGUMENTS:-} \
+                     $class_name "$@" "--conf=$NEO4J_CONF/pandadb.conf")
+  nohup "${command_line[@]}" >>"${CONSOLE_LOG}" 2>&1 &
+#  exec "${JAVA_CMD}" ${JAVA_OPTS:--XX:+UseParallelGC} ${JAVA_MEMORY_OPTS_XMS-} ${JAVA_MEMORY_OPTS_XMX-} \
+#    -cp "${CLASSPATH}" \
+#    ${EXTRA_JVM_ARGUMENTS:-} \
+#    $class_name "$@" "--conf=$NEO4J_CONF/pandadb.conf"
 }
 
 _find_java_cmd() {

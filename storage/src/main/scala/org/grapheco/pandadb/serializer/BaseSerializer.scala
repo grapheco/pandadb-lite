@@ -1,6 +1,8 @@
 package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.blob.{BlobPointer, BlobSerializer}
 
 import java.io.ByteArrayOutputStream
 import java.time.format.DateTimeFormatter
@@ -202,6 +204,9 @@ trait BaseSerializer {
         byteBuf.writeInt(len)
         boolArr.foreach(item => byteBuf.writeBoolean(item))
       }
+      case blobArr: Array[Blob] => {
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+      }
       case anyArr: Array[_] => {
         byteBuf.writeByte(SerializerDataType.ARRAY_ANY.id)
         val len: Int = array.length
@@ -227,6 +232,7 @@ trait BaseSerializer {
         case SerializerDataType.BOOLEAN => byteBuf.readBoolean()
         case SerializerDataType.DATE => _decodeDate(byteBuf)
         case SerializerDataType.TEXT => _decodeText(byteBuf)
+        case SerializerDataType.BLOBPOINTER => BlobSerializer.decodeBlobPointer(byteBuf)
         case SerializerDataType.ARRAY_STRING => decodeArray[String](byteBuf, SerializerDataType.ARRAY_STRING)
         case SerializerDataType.ARRAY_INT => decodeArray[Int](byteBuf, SerializerDataType.ARRAY_INT)
         case SerializerDataType.ARRAY_LONG => decodeArray[Long](byteBuf, SerializerDataType.ARRAY_LONG)
@@ -241,7 +247,7 @@ trait BaseSerializer {
     propsMap
   }
 
-  def decodeArray[T](byteBuf: ByteBuf, propType: SerializerDataType.Value): Array[_] = {
+    def decodeArray[T](byteBuf: ByteBuf, propType: SerializerDataType.Value): Array[_] = {
     val length = byteBuf.readInt()
     propType match {
       case SerializerDataType.ARRAY_STRING => new Array[String](length).map(_ => {
@@ -327,6 +333,12 @@ trait BaseSerializer {
         byteBuf.writeByte(SerializerDataType.DATE.id.toByte)
 
         _encodeString(date.toString, byteBuf)
+      }
+      case blobPointer: BlobPointer => {
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+      }
+      case blob: Blob => {
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
       }
       case array: Array[_] => encodeArray(array, byteBuf)
 
