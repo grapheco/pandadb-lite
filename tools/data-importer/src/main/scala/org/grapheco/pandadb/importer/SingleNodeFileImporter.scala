@@ -3,6 +3,7 @@ package org.grapheco.pandadb.importer
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, DispatchClient}
 import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
 
 import java.io.File
@@ -84,26 +85,22 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
       batchData.foreach(line => {
         val lineArr = line.getAsArray
         val node = _wrapNode(lineArr)
-        val blobIds = new ArrayBuffer[(Int, Array[BlobId])]()
-        val blobs = new ArrayBuffer[(BlobId, Blob)]()
+        val blobs = new mutable.ArrayBuffer[(PropertyId,Array[(BlobId, Blob)])]()
         node._3.foreach{
           case (propId,propValue)=>
             propValue match {
               case blobImpl: Blob => {
                 val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-                blobIds.append((propId, Array(blobId)))
-                blobs.append((blobId, blobImpl))
+                blobs.append((propId,Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
               }
               case blobImplArr: Array[Blob] => {
-                blobIds.append((propId, blobImplArr.map(blob => BlobIdGenerator.generateBlobId(blob))))
-                blobImplArr.foreach(blob => blobs.append((BlobIdGenerator.generateBlobId(blob), blob)))
+                blobs.append((propId,blobImplArr.map(blob=>(BlobIdGenerator.generateBlobId(blob),blob))))
               }
               case _=>
             }
         }
-        if (blobIds.nonEmpty) {
-          blobStore.esClientAPI.saveBlobIdsWithIds(node._1, blobIds.toArray)
-          blobStore.putBlobs(node._1, blobs.toIterator)
+        if (blobs.nonEmpty) {
+          blobStore.putBlobs(node._1, blobs.toArray)
         }
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
         val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, node._3)

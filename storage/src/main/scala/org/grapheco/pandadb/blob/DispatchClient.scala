@@ -1,37 +1,50 @@
 package org.grapheco.pandadb.blob
 
+import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId}
 
+import java.text.SimpleDateFormat
 import java.util
+import java.util.Date
 import java.util.concurrent.CompletableFuture
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.Future
+import scala.concurrent.duration.Duration
+import scala.concurrent.{Await, Future}
 
-object DispatchClient {
+object DispatchClient extends LazyLogging {
+
   private val blobValueManagerArr: Map[String, BlobValueManager] = MinioClientFactory.getMinioBlobValueManagerArr()
   val esClientAPI: BlobESClientAPI = new BlobESClientAPI(PandaInstanceContext.getBlobESHostName(), PandaInstanceContext.getBlobESPort())
   private val num: Int = blobValueManagerArr.size
 
-  private val VIRTUAL_COPIES = 1024
+  private val VIRTUAL_COPIES = 524288
 
   private val virtualNodes: util.TreeMap[Long, String] = {
     val map = new util.TreeMap[Long, String]()
     blobValueManagerArr.foreach { physicalNode =>
       val address = physicalNode._1
       for (idx <- 0 until VIRTUAL_COPIES) {
-        val hash = FNVHash(address + "#" + idx)
+        val hash = FNVHash(address + "&&VN" + idx)
         map.put(hash, address)
       }
     }
     map
   }
 
-  def putBlobs(nodeOrRelationId: NodeId, blobs: Iterator[(BlobId, Blob)]): Boolean = {
+  def time: String = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date)
 
-    blobValueManagerArr(getObjectPosition(nodeOrRelationId)).putBlobs(blobs)
-
+  def putBlobs(nodeOrRelationId: NodeId, blobs: Array[(PropertyId, Array[(BlobId, Blob)])]): Boolean = {
+    esClientAPI.saveBlobIdsWithIds(nodeOrRelationId, blobs.map(blob => (blob._1, blob._2.map(x => x._1))))
+    val taskArray: Array[Future[Boolean]] = blobs.map(blob => (esClientAPI.serializeId(nodeOrRelationId, blob._1), blob._2.toIterator)).map(blob => Future {
+      logger.info(s"blobs imported.docId:${blob._1} $time")
+      blobValueManagerArr(getServer(blob._1)).putBlobs(blob._2)
+    })
+    taskArray.foreach(task => {
+      Await.result(task, Duration.Inf)
+    })
+    true
   }
 
   def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: Int): Iterator[Blob] = {
@@ -39,14 +52,16 @@ object DispatchClient {
       .supplyAsync(() =>
         esClientAPI.getBlobIds(nodeOrRelationId, propertyKeyId))
       .thenCompose(blobIds =>
-        CompletableFuture.supplyAsync(() => blobValueManagerArr(getObjectPosition(nodeOrRelationId)).getBlobs(blobIds.iterator)))
+        CompletableFuture.supplyAsync(() => blobValueManagerArr(getServer(esClientAPI.serializeId(nodeOrRelationId, propertyKeyId))).getBlobs(blobIds.iterator)))
       .get()
   }
 
   def rmBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): CompletableFuture[Boolean] = {
-    CompletableFuture
+    val result = CompletableFuture
       .supplyAsync(() => esClientAPI.getBlobIds(nodeOrRelationId, propertyKeyId))
-      .thenCompose(blobIds => CompletableFuture.supplyAsync(() => blobValueManagerArr(getObjectPosition(nodeOrRelationId)).rmBlobs(blobIds.iterator)))
+      .thenCompose(blobIds => CompletableFuture.supplyAsync(() => blobValueManagerArr(getServer(esClientAPI.serializeId(nodeOrRelationId, propertyKeyId))).rmBlobs(blobIds.iterator)))
+    esClientAPI.deleteBlobIds(nodeOrRelationId, propertyKeyId)
+    result
   }
 
   /**
@@ -55,13 +70,15 @@ object DispatchClient {
    * @return
    */
   def rmBlobs(iterator: Iterator[(NodeId, PropertyId)]): CompletableFuture[Void] = {
-    CompletableFuture
+    val result = CompletableFuture
       .supplyAsync(() => esClientAPI.getBlobIdsByIds(iterator))
-      .thenCompose(iterator => CompletableFuture.runAsync(() => iterator.foreach(v => blobValueManagerArr(getObjectPosition(v._1)).rmBlobs(v._2.iterator))))
+      .thenCompose(iterator => CompletableFuture.runAsync(() => iterator.foreach(v => blobValueManagerArr(getServer(v._1)).rmBlobs(v._2.iterator))))
+    esClientAPI.deleteBlobIdsWithIds(iterator)
+    result
   }
 
-  def getObjectPosition(nodeOrRelationId: Long): String = {
-    val hash = FNVHash(nodeOrRelationId.toString)
+  def getServer(docId: String): String = {
+    val hash = FNVHash(docId)
     val tailMap = virtualNodes.tailMap(hash)
     val key = if (tailMap.isEmpty) virtualNodes.firstKey
     else tailMap.firstKey
@@ -92,7 +109,7 @@ object DispatchClient {
 
   def addPhysicalNode(nodeIp: String): Unit = {
     for (idx <- 0 until VIRTUAL_COPIES) {
-      val hash = FNVHash(nodeIp + "#" + idx)
+      val hash = FNVHash(nodeIp + "&&VN" + idx)
       virtualNodes.put(hash, nodeIp)
     }
   }

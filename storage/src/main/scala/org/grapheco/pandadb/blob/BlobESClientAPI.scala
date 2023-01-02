@@ -32,17 +32,17 @@ class BlobESClientAPI(ESHostName: String, port: Int) extends ESClientAPI(ESHostN
     response.getSource.get("blobId").asInstanceOf[String].split(",").map(BlobId)
   }
 
-  def getBlobIdsByIds(iterator: Iterator[(NodeId, PropertyId)], indexName: String = "blobPointer"): Iterator[(Long, Array[BlobId])] = {
+  def getBlobIdsByIds(iterator: Iterator[(NodeId, PropertyId)], indexName: String = "blobPointer"): Iterator[(String, Array[BlobId])] = {
     val request = new MultiGetRequest()
     iterator.foreach(v => request.add(new MultiGetRequest.Item(indexName.toLowerCase(), serializeId(v._1, v._2))))
     val responses = client.mget(request, RequestOptions.DEFAULT)
-    val blobMap = new util.HashMap[Long, Array[BlobId]]()
+    val blobMap = new util.HashMap[String, Array[BlobId]]()
     responses.getResponses.foreach(response => {
       val getResponse = response.getResponse
-      val nodeOrRelationId = deserializeId(getResponse.getId)
+      val docId = getResponse.getId
       val blobs = getResponse.getSource.get("blobId").asInstanceOf[String].split(",").map(BlobId)
-      if (blobMap.get(nodeOrRelationId).isEmpty) blobMap.put(nodeOrRelationId, blobs)
-      else blobMap.put(nodeOrRelationId, blobMap.get(nodeOrRelationId) ++ blobs)
+      if (blobMap.get(docId).isEmpty) blobMap.put(docId, blobs)
+      else blobMap.put(docId, blobMap.get(docId) ++ blobs)
     })
     blobMap.asScala.iterator
   }
