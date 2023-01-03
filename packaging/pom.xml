@@ -5,7 +5,7 @@
     <parent>
         <artifactId>PandaDB-Embedded</artifactId>
         <groupId>org.grapheco</groupId>
-        <version>0.4</version>
+        <version>0.4.5</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
