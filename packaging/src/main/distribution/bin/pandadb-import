@@ -182,7 +182,7 @@ call_main_class() {
   command_line=("${JAVA_CMD}" ${JAVA_OPTS:--XX:+UseParallelGC} ${JAVA_MEMORY_OPTS_XMS-} ${JAVA_MEMORY_OPTS_XMX-} \
                      -cp "${CLASSPATH}" \
                      ${EXTRA_JVM_ARGUMENTS:-} \
-                     $class_name "$@" "--conf=$NEO4J_CONF/pandadb.conf")
+                     $class_name "$@" "--conf=${NEO4J_CONF}/pandadb.conf")
   nohup "${command_line[@]}" >>"${CONSOLE_LOG}" 2>&1 &
 #  exec "${JAVA_CMD}" ${JAVA_OPTS:--XX:+UseParallelGC} ${JAVA_MEMORY_OPTS_XMS-} ${JAVA_MEMORY_OPTS_XMX-} \
 #    -cp "${CLASSPATH}" \
