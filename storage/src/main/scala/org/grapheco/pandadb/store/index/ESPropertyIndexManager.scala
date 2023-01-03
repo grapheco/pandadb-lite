@@ -28,7 +28,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   def close(): Unit ={
     esClientAPI.close()
   }
-  //TODO 构建索引batchSize可配置
+  //TODO build Index batchSize Configurable
   override def buildNodeIndex(label: String, propertyName: String): Future[Boolean] = {
 
     Future{
@@ -51,7 +51,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
           val date = new Date(System.currentTimeMillis)
           import_num += 1000
           val import_num_request_l = import_num_request + 1000
-          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          println(formatter.format(date) + " total import" + import_num + "data items" + " batch import" + import_num_request_l + "data items")
           import_num_request += 1000
         }
 
@@ -86,7 +86,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("导入5000000数据耗时：" + useTime)
+              println("Time consuming of import 5000000 data items :" + useTime)
               startTime = System.currentTimeMillis
             }
           }
@@ -132,7 +132,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
           val date = new Date(System.currentTimeMillis)
           import_num += 1000
           val import_num_request_l = import_num_request + 1000
-          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          println(formatter.format(date) + " total import" + import_num + "data items" + " batch import" + import_num_request_l + "data items")
           import_num_request += 1000
         }
 
@@ -167,7 +167,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("导入5000000数据耗时：" + useTime)
+              println("Time consuming of import 5000000 data items :" + useTime)
               startTime = System.currentTimeMillis
             }
           }
@@ -217,7 +217,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
           val date = new Date(System.currentTimeMillis)
           import_num += 1000
           val import_num_request_l = import_num_request + 1000
-          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          println(formatter.format(date) + " total import" + import_num + "data items" + " batch import" + import_num_request_l + "data items")
           import_num_request += 1000
         }
 
@@ -254,7 +254,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("导入500000数据耗时：" + useTime)
+              println("Time consuming of import 5000000 data items :" + useTime)
               startTime = System.currentTimeMillis
             }
           }
@@ -304,7 +304,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
           val date = new Date(System.currentTimeMillis)
           import_num += 1000
           val import_num_request_l = import_num_request + 1000
-          println(formatter.format(date) + " 共计导入" + import_num + "条数据" + " 批次导入" + import_num_request_l + "条数据")
+          println(formatter.format(date) + " total import" + import_num + "data items" + " batch import" + import_num_request_l + "data items")
           import_num_request += 1000
         }
 
@@ -341,7 +341,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("导入500000数据耗时：" + useTime)
+              println("Time consuming of import 5000000 data items :" + useTime)
               startTime = System.currentTimeMillis
             }
           }
