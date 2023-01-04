@@ -59,6 +59,7 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
         .contentType(blob.mimeType.text)
         .build()
     )
+    bais.close()
     true
   }
 

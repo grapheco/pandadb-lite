@@ -3,21 +3,24 @@ package org.grapheco.pandadb.blob
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId}
+import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 
 import java.text.SimpleDateFormat
 import java.util
 import java.util.Date
-import java.util.concurrent.CompletableFuture
+import java.util.concurrent.{CompletableFuture, Executors}
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
-import scala.concurrent.{Await, Future}
+import scala.concurrent.{Await, ExecutionContext, ExecutionContextExecutorService, Future}
 
 object DispatchClient extends LazyLogging {
 
   private val blobValueManagerArr: Map[String, BlobValueManager] = MinioClientFactory.getMinioBlobValueManagerArr()
   val esClientAPI: BlobESClientAPI = new BlobESClientAPI(PandaInstanceContext.getBlobESHostName(), PandaInstanceContext.getBlobESPort())
   private val num: Int = blobValueManagerArr.size
+
+  implicit lazy val ec: ExecutionContextExecutorService =
+    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
 
   private val VIRTUAL_COPIES = 524288
 
