@@ -19,8 +19,8 @@ object DispatchClient extends LazyLogging {
   val esClientAPI: BlobESClientAPI = new BlobESClientAPI(PandaInstanceContext.getBlobESHostName(), PandaInstanceContext.getBlobESPort())
   private val num: Int = blobValueManagerArr.size
 
-  implicit lazy val ec: ExecutionContextExecutorService =
-    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
+//  implicit lazy val ec: ExecutionContextExecutorService =
+//    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
 
   private val VIRTUAL_COPIES = 524288
 
@@ -41,7 +41,7 @@ object DispatchClient extends LazyLogging {
   def putBlobs(nodeOrRelationId: NodeId, blobs: Array[(PropertyId, Array[(BlobId, Blob)])]): Boolean = {
     esClientAPI.saveBlobIdsWithIds(nodeOrRelationId, blobs.map(blob => (blob._1, blob._2.map(x => x._1))))
     val taskArray: Array[Future[Boolean]] = blobs.map(blob => (esClientAPI.serializeId(nodeOrRelationId, blob._1), blob._2.toIterator)).map(blob => Future {
-      logger.info(s"blobs imported.docId:${blob._1} $time")
+//      logger.info(s"blobs imported.docId:${blob._1} $time")
       blobValueManagerArr(getServer(blob._1)).putBlobs(blob._2)
     })
     taskArray.foreach(task => {

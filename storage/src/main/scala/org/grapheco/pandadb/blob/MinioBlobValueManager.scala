@@ -6,7 +6,8 @@ import _root_.org.grapheco.pandadb.{PandaDBException, PandaInstanceContext}
 import io.minio._
 import io.minio.messages.DeleteObject
 
-import java.io.ByteArrayInputStream
+import java.io.{ByteArrayInputStream, InputStream}
+import java.time.ZonedDateTime
 import scala.collection.JavaConverters.asJavaIterableConverter
 import scala.collection.mutable.ArrayBuffer
 
@@ -64,7 +65,14 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
   }
 
   override def putBlobs(iterator: Iterator[(BlobId, Blob)]): Boolean = {
-    iterator.foreach(item => putBlob(item._1, item._2))
+    val inputstreamArr = new ArrayBuffer[InputStream]()
+    val objects: Iterator[SnowballObject] = iterator.map(v => {
+      val stream = new ByteArrayInputStream(v._2.toBytes())
+      inputstreamArr.append(stream)
+      new SnowballObject(v._1.id1, stream,stream.available(),ZonedDateTime.now())
+    })
+    minioClient.uploadSnowballObjects(UploadSnowballObjectsArgs.builder().bucket(bucketName).objects(objects.toIterable.asJava).build())
+    inputstreamArr.foreach(_.close())
     true
   }
 
