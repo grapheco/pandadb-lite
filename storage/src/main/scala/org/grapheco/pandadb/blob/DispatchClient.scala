@@ -19,8 +19,9 @@ object DispatchClient extends LazyLogging {
   val esClientAPI: BlobESClientAPI = new BlobESClientAPI(PandaInstanceContext.getBlobESHostName(), PandaInstanceContext.getBlobESPort())
   private val num: Int = blobValueManagerArr.size
 
-//  implicit lazy val ec: ExecutionContextExecutorService =
-//    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
+  val coreNum = Runtime.getRuntime().availableProcessors()
+  implicit lazy val ec: ExecutionContextExecutorService =
+    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(coreNum))
 
   private val VIRTUAL_COPIES = 524288
 
@@ -43,6 +44,22 @@ object DispatchClient extends LazyLogging {
     val taskArray: Array[Future[Boolean]] = blobs.map(blob => (esClientAPI.serializeId(nodeOrRelationId, blob._1), blob._2.toIterator)).map(blob => Future {
 //      logger.info(s"blobs imported.docId:${blob._1} $time")
       blobValueManagerArr(getServer(blob._1)).putBlobs(blob._2)
+    })
+    taskArray.foreach(task => {
+      Await.result(task, Duration.Inf)
+    })
+    true
+  }
+
+  def putBlobs(iterator: Array[(NodeId,Array[(PropertyId, Array[Blob])])]): Boolean = {
+    val taskArray:Array[Future[Boolean]] = iterator.map(datasource => {
+      val nodeOrRelationId = datasource._1
+      val bigBlob = BigBlob(nodeOrRelationId, datasource._2)
+      Future {
+        logger.info(s"blobs imported.nodeId:${nodeOrRelationId} $time")
+        esClientAPI.saveNodeBlobInfo(bigBlob)
+        blobValueManagerArr(getServerNew(nodeOrRelationId)).putBlob(bigBlob)
+      }
     })
     taskArray.foreach(task => {
       Await.result(task, Duration.Inf)
@@ -82,6 +99,14 @@ object DispatchClient extends LazyLogging {
 
   def getServer(docId: String): String = {
     val hash = FNVHash(docId)
+    val tailMap = virtualNodes.tailMap(hash)
+    val key = if (tailMap.isEmpty) virtualNodes.firstKey
+    else tailMap.firstKey
+    virtualNodes.get(key)
+  }
+
+  def getServerNew(nodeOrRelationId: NodeId): String = {
+    val hash = FNVHash(nodeOrRelationId.toString)
     val tailMap = virtualNodes.tailMap(hash)
     val key = if (tailMap.isEmpty) virtualNodes.firstKey
     else tailMap.firstKey

@@ -11,6 +11,8 @@ import org.grapheco.lynx.cypherplus.Blob
 trait BlobValueManager {
   def putBlob(blobId: BlobId, blob: Blob): Boolean
 
+  def putBlob(bigBlob: BigBlob):Boolean
+
   def putBlobs(iterator: Iterator[(BlobId, Blob)]): Boolean
 
   def getBlob(blobId: BlobId): Blob

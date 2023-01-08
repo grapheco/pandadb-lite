@@ -23,4 +23,20 @@ case class NodeGenerator() {
         ,(BlobId(pandaInstanceContext.blobIdGenerator.nextId.toString), Blob.fromFile(file)))))
     (pandaInstanceContext.blobIdGenerator.nextId, blobs)
   }
+
+  def generateNodeNew(file:File):(NodeId,Array[(PropertyId,Array[Blob])]) = {
+    val blobs = Array(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+      .map(x => (x, Array(Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+        , Blob.fromFile(file)
+      )))
+    (pandaInstanceContext.blobIdGenerator.nextId, blobs)
+  }
 }

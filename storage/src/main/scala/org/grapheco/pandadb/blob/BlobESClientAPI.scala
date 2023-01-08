@@ -74,6 +74,30 @@ class BlobESClientAPI(ESHostName: String, port: Int) extends ESClientAPI(ESHostN
     client.bulk(request, RequestOptions.DEFAULT)
   }
 
+  def saveNodeBlobInfo(bigBlob: BigBlob, indexName: String = "blobPointer"): Unit = {
+    val offsetInfo = bigBlob.getOffset()
+    val nodeOrRelationId = offsetInfo._1
+    val contents = offsetInfo._2.map(kvs => {
+      val id = serializeId(nodeOrRelationId, kvs._1)
+      val jsonMap = new util.HashMap[String, Object]()
+      jsonMap.put("blobId", bigBlob.blobId)
+      jsonMap.put("offset",kvs._2)
+      (id, jsonMap)
+    })
+    val request: BulkRequest = new BulkRequest()
+    contents.foreach(content => {
+      val indexRequest = new IndexRequest().index(indexName.toLowerCase()).id(content._1).source(content._2)
+      val updateRequest = new UpdateRequest().index(indexName.toLowerCase()).id(content._1)
+        .doc(content._2).upsert(indexRequest)
+      request.add(updateRequest)
+    })
+    try {
+      client.bulk(request, RequestOptions.DEFAULT)
+    } catch {
+      case exception: Exception => request.requests().forEach(re=>re.id())
+    }
+  }
+
   def deleteBlobIds(nodeOrRelationId: NodeId, propertyKeyId: PropertyId, indexName: String = "blobPointer"): Unit = {
     val deleteRequest = new DeleteRequest().index(indexName.toLowerCase()).id(serializeId(nodeOrRelationId, propertyKeyId))
     val listener = new ActionListener[DeleteResponse]() {

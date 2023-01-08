@@ -64,6 +64,19 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
     true
   }
 
+  override def putBlob(bigBlob: BigBlob): Boolean = {
+    val stream = bigBlob.getStream()
+    minioClient.putObject(
+      PutObjectArgs.builder()
+        .bucket(bucketName)
+        .`object`(bigBlob.blobId)
+        .stream(stream,stream.available(),-1)
+        .build()
+    )
+    stream.close()
+    true
+  }
+
   override def putBlobs(iterator: Iterator[(BlobId, Blob)]): Boolean = {
     val inputstreamArr = new ArrayBuffer[InputStream]()
     val objects: Iterator[SnowballObject] = iterator.map(v => {
