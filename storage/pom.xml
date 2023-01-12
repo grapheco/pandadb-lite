@@ -159,7 +159,7 @@
                     <archive>
                         <manifest>
                             <!--这里指定要运行的main类-->
-                            <mainClass>org.grapheco.pandadb.BlobTest</mainClass>
+                            <mainClass>org.grapheco.pandadb.BlobSingleMinioTest</mainClass>
                         </manifest>
                     </archive>
                     <descriptorRefs>

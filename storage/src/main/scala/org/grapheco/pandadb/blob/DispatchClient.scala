@@ -21,7 +21,7 @@ object DispatchClient extends LazyLogging {
 
   val coreNum = Runtime.getRuntime().availableProcessors()
   implicit lazy val ec: ExecutionContextExecutorService =
-    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(coreNum))
+    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(8))
 
   private val VIRTUAL_COPIES = 524288
 
@@ -35,6 +35,10 @@ object DispatchClient extends LazyLogging {
       }
     }
     map
+  }
+
+  def showCoreNum(): Unit = {
+    logger.info(s"core num ${coreNum}")
   }
 
   def time: String = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date)
@@ -56,7 +60,7 @@ object DispatchClient extends LazyLogging {
       val nodeOrRelationId = datasource._1
       val bigBlob = BigBlob(nodeOrRelationId, datasource._2)
       Future {
-        logger.info(s"blobs imported.nodeId:${nodeOrRelationId} $time")
+//        logger.info(s"blobs imported.nodeId:${nodeOrRelationId} $time")
         esClientAPI.saveNodeBlobInfo(bigBlob)
         blobValueManagerArr(getServerNew(nodeOrRelationId)).putBlob(bigBlob)
       }
@@ -75,6 +79,10 @@ object DispatchClient extends LazyLogging {
         CompletableFuture.supplyAsync(() => blobValueManagerArr(getServer(esClientAPI.serializeId(nodeOrRelationId, propertyKeyId))).getBlobs(blobIds.iterator)))
       .get()
   }
+
+//  def getBlobsNew(nodeOrRelationId:NodeId,propertyKeyId:PropertyId):Iterator[Blob] = {
+//
+//  }
 
   def rmBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): CompletableFuture[Boolean] = {
     val result = CompletableFuture
@@ -144,7 +152,7 @@ object DispatchClient extends LazyLogging {
 
   def removePhysicalNode(nodeIp: String): Unit = {
     for (idx <- 0 until VIRTUAL_COPIES) {
-      val hash = FNVHash(nodeIp + "#" + idx)
+      val hash = FNVHash(nodeIp + "&&VN" + idx)
       virtualNodes.remove(hash)
     }
   }

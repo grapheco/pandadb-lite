@@ -41,6 +41,7 @@ object BlobTest extends LazyLogging{
     PandaInstanceContext.setBlobESPort(9200)
 
     val dispatchClient = DispatchClient
+    dispatchClient.showCoreNum()
     //    val statisticOut = new FileOutputStream(new File(s"${TestUtils.getModuleRootPath}/src/test/testInput/1.txt"))
     val startTime = System.currentTimeMillis()
     //    var flag = false
