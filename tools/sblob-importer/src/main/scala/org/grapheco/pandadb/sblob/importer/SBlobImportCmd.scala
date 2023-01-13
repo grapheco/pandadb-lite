@@ -9,7 +9,7 @@ import org.grapheco.pandadb.store.meta.TypeManager.NodeId
  * @Date: Created at 11:41 2021/1/14
  * @Modified By:
  */
-case class SBLOBImportCmd(args: Array[String]) {
+case class SBlobImportCmd(args: Array[String]) {
 
   val serverSeq: Int = _getArgByName("server-seq").toInt
   val totalServerNum:Int = _getArgByName("server-num","5").toInt

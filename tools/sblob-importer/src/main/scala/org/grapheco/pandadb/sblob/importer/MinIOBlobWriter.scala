@@ -8,7 +8,7 @@ import java.util.concurrent.Executors
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, ExecutionContext, ExecutionContextExecutorService, Future}
 
-case class MinIOBLOBWriter(minioClient: MinioClient, bucketName: String) {
+case class MinIOBlobWriter(minioClient: MinioClient, bucketName: String) {
 
   val coreNum = Runtime.getRuntime().availableProcessors()
   implicit lazy val ec: ExecutionContextExecutorService =

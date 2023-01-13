@@ -9,7 +9,7 @@ import org.grapheco.pandadb.store.meta.TypeManager.{KeyType, LabelId, PropertyId
  * @Date: Created at 10:31 上午 2023/01/13
  * @Modified By:
  */
-object SBLOBMetaDataSerializer{
+object SBlobMetaDataSerializer{
   private val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
 
   def encodeSBLOBMetaData(metaData: Map[String, Array[Int]]): Array[Byte] = {
