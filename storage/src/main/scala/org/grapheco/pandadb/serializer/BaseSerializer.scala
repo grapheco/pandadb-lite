@@ -3,11 +3,14 @@ package org.grapheco.pandadb.serializer
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobPointer, BlobSerializer}
+import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, decodeStringWithFlag, encodeString}
 
 import java.io.ByteArrayOutputStream
 import java.time.format.DateTimeFormatter
 import java.time.{LocalDate, ZoneId}
 import java.util.Date
+import scala.collection.immutable.Map
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -15,6 +18,7 @@ import java.util.Date
  * @Modified By:
  */
 object BaseSerializer extends BaseSerializer {
+
   val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
 
   def encodeString(string: String): Array[Byte] = {
@@ -247,7 +251,7 @@ trait BaseSerializer {
     propsMap
   }
 
-    def decodeArray[T](byteBuf: ByteBuf, propType: SerializerDataType.Value): Array[_] = {
+  def decodeArray[T](byteBuf: ByteBuf, propType: SerializerDataType.Value): Array[_] = {
     val length = byteBuf.readInt()
     propType match {
       case SerializerDataType.ARRAY_STRING => new Array[String](length).map(_ => {
@@ -291,7 +295,7 @@ trait BaseSerializer {
   }
 
   protected def _decodeAny[_](byteBuf: ByteBuf): Any = {
-    val typeFlag =  SerializerDataType(byteBuf.readByte().toInt)
+    val typeFlag = SerializerDataType(byteBuf.readByte().toInt)
     typeFlag match {
       case SerializerDataType.INT => byteBuf.readInt()
       case SerializerDataType.LONG => byteBuf.readLong()
@@ -345,6 +349,28 @@ trait BaseSerializer {
       case _ => _encodeString(value.asInstanceOf[String], byteBuf)
     }
     byteBuf
+  }
+
+  def encodeSBLOBMetaData(metaData: Map[String, Array[Int]], byteBuf: ByteBuf): Unit = {
+    val propNum: Int = metaData.size
+    byteBuf.writeByte(propNum)
+    metaData.foreach(kv => _writeSBLOBMetaDataKV(kv._1, kv._2, byteBuf))
+  }
+
+  protected def _writeSBLOBMetaDataKV(key: String, value: Array[Int], byteBuf: ByteBuf): Unit = {
+    _encodeString(key, byteBuf)
+    encodeArray(value, byteBuf)
+  }
+
+  def decodeSBLOBMetaData(byteBuf: ByteBuf): Map[String, Array[Int]] = {
+    val mapNum: Int = byteBuf.readByte().toInt
+    val metaData: Map[String, Array[Int]] = new Array[Int](mapNum).map(item => {
+      val key: String = _decodeStringWithFlag(byteBuf)
+      byteBuf.readByte() // drop the ARRAY_INT Flag
+      val value:Array[Int] = decodeArray(byteBuf, SerializerDataType.ARRAY_INT).asInstanceOf[Array[Int]]
+      key -> value
+    }).toMap
+    metaData
   }
 
   def releaseBuf(byteBuf: ByteBuf): Array[Byte] = {

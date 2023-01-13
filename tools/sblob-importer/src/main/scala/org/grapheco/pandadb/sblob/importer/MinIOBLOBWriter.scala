@@ -1,17 +1,17 @@
-package org.grapheco.pandadb
+package org.grapheco.pandadb.sblob.importer
 
 import io.minio.{MinioClient, PutObjectArgs}
-import org.grapheco.pandadb.MinioTypeManager.ObjectName
+import org.grapheco.pandadb.sblob.importer.MinioTypeManager.ObjectName
 
 import java.io.InputStream
 import java.util.concurrent.Executors
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, ExecutionContext, ExecutionContextExecutorService, Future}
 
-case class MinIOBlobWriter(minioClient: MinioClient, bucketName: String) {
+case class MinIOBLOBWriter(minioClient: MinioClient, bucketName: String) {
 
   val coreNum = Runtime.getRuntime().availableProcessors()
-  implicit val ec: ExecutionContextExecutorService =
+  implicit lazy val ec: ExecutionContextExecutorService =
     ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(coreNum / 4))
 
   def putBlobs(iterator: Iterator[(ObjectName, InputStream)]): Boolean = {
