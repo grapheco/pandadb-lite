@@ -10,19 +10,25 @@ import scala.collection.mutable.ArrayBuffer
 
 case class BigBlob(nodeOrRelationId:Long,blobsWithProperty:Array[(PropertyId, Array[Blob])]){
 
+  // The bigblobID should equals to the node Id
   val blobId:String = PandaInstanceContext.blobIdGenerator.nextId.toString
-  val blobArray = {
+  val blobArray: Array[Blob] = {
     val blob = new ArrayBuffer[Blob]()
-    blobsWithProperty.map(x=>x._2).foreach(blob.appendAll(_))
+    blobsWithProperty.map(x => x._2).foreach(blob.appendAll(_))
     blob.toArray
+
+    // This will performs better
+    blobsWithProperty.map(_._2).flatten
   }
 
+//  How do you want to use this function?
   def getStream():InputStream = {
     val bigBytes = new ArrayBuffer[Byte]()
     blobArray.map(blob => blob.toBytes()).foreach(bigBytes.appendAll(_))
     new ByteArrayInputStream(bigBytes.toArray)
   }
 
+//  What does this function mean?
   def getOffset():(NodeId,Array[(PropertyId,Array[String])]) = {
     var offset = 0L
     val value = blobsWithProperty.map(blob => {

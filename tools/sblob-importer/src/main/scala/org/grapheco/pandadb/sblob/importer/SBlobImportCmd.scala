@@ -30,6 +30,7 @@ case class SBlobImportCmd(args: Array[String]) {
   val blobSize: Int = {
     val blobSize = _getArgByName("blob-size")
     if(blobSize=="")0
+//      ADD a new Unit: B.
     else if(blobUnit=="KB")blobSize.toInt
     else if(blobUnit=="MB")blobSize.toInt*1024
     else throw new PandaDBException("one blob size cannot over 1024MB!!")

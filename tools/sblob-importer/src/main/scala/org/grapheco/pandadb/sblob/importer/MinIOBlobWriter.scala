@@ -14,6 +14,7 @@ case class MinIOBlobWriter(minioClient: MinioClient, bucketName: String) {
   implicit lazy val ec: ExecutionContextExecutorService =
     ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(coreNum / 4))
 
+//  This function is not used.
   def putBlobs(iterator: Iterator[(ObjectName, InputStream)]): Boolean = {
     iterator.map(kvs => {
       val stream = kvs._2

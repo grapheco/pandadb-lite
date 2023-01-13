@@ -5,6 +5,7 @@ import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util
 import java.util.Date

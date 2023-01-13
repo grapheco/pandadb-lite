@@ -54,7 +54,6 @@ object SBlobImporter {
     releaseResource
   }
 
-
   def releaseResource: Unit = {
     ec.shutdown()
   }
