@@ -5,9 +5,9 @@ import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.SBlobPointer
 import org.grapheco.pandadb.sblob.importer.SBLOBGenerator
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
-import org.junit.Test
+import org.junit.{Assert, Test}
 
-import java.io.{BufferedOutputStream, File, FileInputStream, FileOutputStream, InputStream}
+import java.io.{BufferedOutputStream, ByteArrayInputStream, File, FileInputStream, FileOutputStream, InputStream}
 
 
 /**
@@ -22,32 +22,37 @@ class SBlobGeneratorTest {
   @Test
   def test():Unit = {
     val is0 = new SBLOBGenerator().initSBlob(1000, 1024)
+    val is0ByteArr = IOUtils.toByteArray(is0)
+    val stream = new ByteArrayInputStream(is0ByteArr)
     val client = MinioClient.builder().endpoint("http://10.0.82.148:9001").credentials("myminioadmin","myminioadmin").build()
 //    println(is0.available())
-    client.putObject(PutObjectArgs.builder().bucket("test-1w-1kb-bucket").`object`("0").stream(is0,is0.available(),-1).build())
+    client.putObject(PutObjectArgs.builder().bucket("test-1w-1kb-bucket").`object`("0").stream(stream,stream.available(),-1).build())
+
     val is = client.getObject(GetObjectArgs.builder().`object`("0").bucket("test-1w-1kb-bucket").build())
 //    println(IOUtils.toByteArray(is).length)
-    val metaDataLengthBytes: Array[Byte] = new Array[Byte](4)
-    is.read(metaDataLengthBytes)
-    val _bytebuf: ByteBuf = allocator.directBuffer()
-    _bytebuf.writeBytes(metaDataLengthBytes)
-    val metaDataLength: Int = _bytebuf.readInt()
-    println(metaDataLength)
-    _bytebuf.release()
-    val metaDataBytes: Array[Byte] = new Array[Byte](metaDataLength)
-    is.read(metaDataBytes)
-    val stringToTuple = SBlobMetaDataSerializer.decodeSBLOBMetaData(metaDataBytes)
-    println(stringToTuple.size)
-    stringToTuple
-      .foreach{
-      case (propName, (offset, length)) =>
-        println(s"propName:${propName},offset:${offset},length:${length}")
-    }
+    Assert.assertArrayEquals(is0ByteArr,IOUtils.toByteArray(is))
 
-    is.skip(1021952)
-    val blobBytes: Array[Byte] = new Array[Byte](1024)
-    is.read(blobBytes)
-    blobBytes.foreach(x=>println(x.toInt))
+//    val metaDataLengthBytes: Array[Byte] = new Array[Byte](4)
+//    is.read(metaDataLengthBytes)
+//    val _bytebuf: ByteBuf = allocator.directBuffer()
+//    _bytebuf.writeBytes(metaDataLengthBytes)
+//    val metaDataLength: Int = _bytebuf.readInt()
+//    println(metaDataLength)
+//    _bytebuf.release()
+//    val metaDataBytes: Array[Byte] = new Array[Byte](metaDataLength)
+//    is.read(metaDataBytes)
+//    val stringToTuple = SBlobMetaDataSerializer.decodeSBLOBMetaData(metaDataBytes)
+//    println(stringToTuple.size)
+//    stringToTuple
+//      .foreach{
+//      case (propName, (offset, length)) =>
+//        println(s"propName:${propName},offset:${offset},length:${length}")
+//    }
+//
+//    is.skip(1021952)
+//    val blobBytes: Array[Byte] = new Array[Byte](1024)
+//    is.read(blobBytes)
+//    blobBytes.foreach(x=>println(x.toInt))
     is.close()
     is0.close()
   }
