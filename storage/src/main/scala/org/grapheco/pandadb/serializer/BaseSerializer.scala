@@ -351,31 +351,6 @@ trait BaseSerializer {
     byteBuf
   }
 
-//  We had better move this function to SBLOBMetaDataSerializer
-  def encodeSBLOBMetaData(metaData: Map[String, Array[Int]], byteBuf: ByteBuf): Unit = {
-    val propNum: Int = metaData.size
-    //a byte is not enough.
-    byteBuf.writeByte(propNum)
-    metaData.foreach(kv => _writeSBLOBMetaDataKV(kv._1, kv._2, byteBuf))
-  }
-
-  protected def _writeSBLOBMetaDataKV(key: String, value: Array[Int], byteBuf: ByteBuf): Unit = {
-    _encodeString(key, byteBuf)
-    encodeArray(value, byteBuf)
-  }
-
-  def decodeSBLOBMetaData(byteBuf: ByteBuf): Map[String, Array[Int]] = {
-    // todo: readInt
-    val mapNum: Int = byteBuf.readByte().toInt
-    val metaData: Map[String, Array[Int]] = new Array[Int](mapNum).map(item => {
-      val key: String = _decodeStringWithFlag(byteBuf)
-      byteBuf.readByte() // drop the ARRAY_INT Flag
-      val value:Array[Int] = decodeArray(byteBuf, SerializerDataType.ARRAY_INT).asInstanceOf[Array[Int]]
-      key -> value
-    }).toMap
-    metaData
-  }
-
   def releaseBuf(byteBuf: ByteBuf): Array[Byte] = {
     val dst = new Array[Byte](byteBuf.writerIndex())
     byteBuf.readBytes(dst)

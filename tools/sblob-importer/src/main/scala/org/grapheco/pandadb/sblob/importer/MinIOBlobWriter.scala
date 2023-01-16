@@ -1,38 +1,22 @@
 package org.grapheco.pandadb.sblob.importer
 
-import io.minio.{MinioClient, PutObjectArgs}
+import io.minio.{BucketExistsArgs, MakeBucketArgs, MinioClient, PutObjectArgs}
 import org.grapheco.pandadb.sblob.importer.MinioTypeManager.ObjectName
 
 import java.io.InputStream
-import java.util.concurrent.Executors
-import scala.concurrent.duration.Duration
-import scala.concurrent.{Await, ExecutionContext, ExecutionContextExecutorService, Future}
 
-case class MinIOBlobWriter(minioClient: MinioClient, bucketName: String) {
+case class MinIOBlobWriter(sBlobImportCmd: SBlobImportCmd, bucketName: String) {
 
-  val coreNum = Runtime.getRuntime().availableProcessors()
-  implicit lazy val ec: ExecutionContextExecutorService =
-    ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(coreNum / 4))
-
-//  This function is not used.
-  def putBlobs(iterator: Iterator[(ObjectName, InputStream)]): Boolean = {
-    iterator.map(kvs => {
-      val stream = kvs._2
-      Future {
-        minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).`object`(kvs._1).stream(stream, stream.available(), -1).build())
-        stream.close()
-      }
-    }).foreach(Await.result(_,Duration.Inf))
-    true
+  private val minioClient: MinioClient = {
+    val client :MinioClient = MinioClient.builder().endpoint(sBlobImportCmd.endPoint).credentials(sBlobImportCmd.accessKey, sBlobImportCmd.secretKey).build()
+    if (!minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build()))
+      minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build())
+    client
   }
 
-  def putBlob(objectName: ObjectName,stream: InputStream):Boolean = {
+  def putBlob(objectName: ObjectName, stream: InputStream): Boolean = {
     minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).`object`(objectName).stream(stream, stream.available(), -1).build())
     stream.close()
     true
-  }
-
-  def releaseResource():Unit = {
-    ec.shutdown()
   }
 }

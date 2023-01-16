@@ -35,15 +35,14 @@ object MinioClientFactory {
     else None
   }
 
-  def getMinioBlobValueManagerArr(): Map[String, BlobValueManager] = {
+  def getMinioBlobValueManagerArr(): Array[MinioBlobValueManager] = {
     val endPointArr = endPoint.split(",")
-    val map = endPointArr.map(address => (address, MinioBlobValueManager(
-      MinioClient.builder().endpoint(address).credentials(accessKey, secretKey).build(), bucketName))).toMap
-    map.foreach { x =>
-      val client = x._2.minioClient
-      if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())) client.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build())
+    val minioClientArr = endPointArr.map(address => MinioBlobValueManager(
+      MinioClient.builder().endpoint(address).credentials(accessKey, secretKey).build(), bucketName))
+    minioClientArr.foreach { client =>
+      if (!client.minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())) client.minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build())
     }
-    map
+    minioClientArr
   }
 
 }
@@ -61,19 +60,6 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
         .build()
     )
     bais.close()
-    true
-  }
-
-  override def putBlob(bigBlob: BigBlob): Boolean = {
-    val stream = bigBlob.getStream()
-    minioClient.putObject(
-      PutObjectArgs.builder()
-        .bucket(bucketName)
-        .`object`(bigBlob.blobId)
-        .stream(stream,stream.available(),-1)
-        .build()
-    )
-    stream.close()
     true
   }
 
@@ -95,6 +81,9 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
     is.close()
     val blob = Blob.fromBytes(bytes)
     blob
+  }
+  override def getStream(objectName: String): InputStream = {
+    minioClient.getObject(GetObjectArgs.builder().bucket(bucketName).`object`(objectName).build())
   }
 
   override def getBlobs(blobIds: Iterator[BlobId]): Iterator[Blob] = {

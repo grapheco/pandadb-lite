@@ -2,6 +2,8 @@ package org.grapheco.pandadb.blob
 
 import org.grapheco.lynx.cypherplus.Blob
 
+import java.io.InputStream
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -11,11 +13,11 @@ import org.grapheco.lynx.cypherplus.Blob
 trait BlobValueManager {
   def putBlob(blobId: BlobId, blob: Blob): Boolean
 
-  def putBlob(bigBlob: BigBlob):Boolean
-
   def putBlobs(iterator: Iterator[(BlobId, Blob)]): Boolean
 
   def getBlob(blobId: BlobId): Blob
+
+  def getStream(objectName:String):InputStream
 
   def getBlobs(iterator: Iterator[BlobId]):Iterator[Blob]
 

@@ -25,14 +25,15 @@ case class SBlobImportCmd(args: Array[String]) {
     if (flag.equals("false")) false
     else true
   }
-  val blobUnit: String = _getArgByName("blob-unit", "KB").toUpperCase()
+  val innerBlobUnit: String = _getArgByName("blob-unit", "B").toUpperCase()
 
-  val blobSize: Int = {
+  //convert to xx Byte
+  val innerBlobSize: Int = {
     val blobSize = _getArgByName("blob-size")
     if(blobSize=="")0
-//      ADD a new Unit: B.
-    else if(blobUnit=="KB")blobSize.toInt
-    else if(blobUnit=="MB")blobSize.toInt*1024
+    else if(innerBlobUnit=="B")blobSize.toInt
+    else if(innerBlobUnit=="KB")blobSize.toInt*1024
+    else if(innerBlobUnit=="MB")blobSize.toInt*1024*1024
     else throw new PandaDBException("one blob size cannot over 1024MB!!")
   }
   val dataPath: String = _getArgByName("data-path")

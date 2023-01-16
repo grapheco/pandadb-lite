@@ -1,0 +1,76 @@
+package org.grapheco.pandadb.blob
+
+import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.blob.DispatchClient.blobValueManagerArr
+import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
+import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
+
+import java.io.InputStream
+
+/**
+ * @Author: echeco
+ * @Description: TODO
+ * @Date: 2023/1/15 17:26
+ * @Modified By:
+ */
+object MinioCoordinateBlobClient extends CoordinateBlobClient {
+
+  private val blobValueManagerArr: Array[MinioBlobValueManager] = MinioClientFactory.getMinioBlobValueManagerArr()
+  private val num: Int = blobValueManagerArr.size
+  private val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
+
+  /*
+  * 1. _getSBlobMetaMap
+  * 2. iterator[(offset, length)] = map.keys().filter(key.startWith(property-id)).map(_ => map(_))
+  * 3. iterator.map(_getBlobByOffsetAndLength)
+  * */
+  override def getBlob(nodeId: NodeId, propertyName: String): Iterator[Blob] = {
+    val is:InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
+    val blobs:Iterator[Blob] = _getSBlobMetaMap(is).filter(_._1.startsWith(propertyName)).map {
+      case (propName, (offset, length)) =>
+        _getBlobByOffsetAndLength(offset, length, is)
+    }.toIterator
+    is.close()
+    blobs
+  }
+
+  override def getBlob(nodeId: NodeId, propertyName: String, serialNum: Int): Blob = {
+    val is: InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
+    val blobs: Iterator[Blob] = _getSBlobMetaMap(is).filter(_._1.startsWith(s"${propertyName}-${serialNum}")).map {
+      case (propName, (offset, length)) =>
+        _getBlobByOffsetAndLength(offset, length, is)
+    }.toIterator
+    is.close()
+    blobs.next()
+  }
+
+  /*
+    * 1. Get the corresponding BlobServer Client
+    * 2. Get the *stream* of SBlob, according to the nodeId
+    * 3. Decode the metamap from the stream
+    * */
+  override protected def _getSBlobMetaMap(is: InputStream): Map[String, (Long,Int)] = {
+    val metaDataLengthBytes: Array[Byte] = new Array[Byte](4)
+    is.read(metaDataLengthBytes)
+    val _bytebuf: ByteBuf = allocator.directBuffer()
+    _bytebuf.writeBytes(metaDataLengthBytes)
+    val metaDataLength:Int = _bytebuf.readInt()
+    _bytebuf.release()
+    val metaDataBytes:Array[Byte] = new Array[Byte](metaDataLength)
+    is.read(metaDataBytes)
+    SBlobMetaDataSerializer.decodeSBLOBMetaData(metaDataBytes)
+  }
+  //  Warning: Caution the reader index of the inputstream.
+  override protected def _getBlobByOffsetAndLength(offset: Long, length: Int, is: InputStream): Blob = {
+    is.skip(offset)
+    val blobBytes: Array[Byte] = new Array[Byte](length)
+    is.read(blobBytes)
+    val blob = Blob.fromBytes(blobBytes)
+    blob
+  }
+
+  protected def getServer(nodeOrRelationId: NodeId): Int = {
+    (nodeOrRelationId % num).toInt
+  }
+}

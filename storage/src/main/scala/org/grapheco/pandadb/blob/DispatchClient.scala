@@ -1,23 +1,17 @@
 package org.grapheco.pandadb.blob
 
 import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
+import org.grapheco.pandadb.store.meta.TypeManager.NodeId
 
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util
 import java.util.Date
-import java.util.concurrent.{CompletableFuture, Executors}
-import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.duration.Duration
-import scala.concurrent.{Await, ExecutionContext, ExecutionContextExecutorService, Future}
+import java.util.concurrent.Executors
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutorService}
 
 object DispatchClient extends LazyLogging {
 
-  private val blobValueManagerArr: Map[String, BlobValueManager] = MinioClientFactory.getMinioBlobValueManagerArr()
-  val esClientAPI: BlobESClientAPI = new BlobESClientAPI(PandaInstanceContext.getBlobESHostName(), PandaInstanceContext.getBlobESPort())
+  private val blobValueManagerArr: Array[MinioBlobValueManager] = MinioClientFactory.getMinioBlobValueManagerArr()
   private val num: Int = blobValueManagerArr.size
 
   val coreNum = Runtime.getRuntime().availableProcessors()
@@ -29,7 +23,7 @@ object DispatchClient extends LazyLogging {
   private val virtualNodes: util.TreeMap[Long, String] = {
     val map = new util.TreeMap[Long, String]()
     blobValueManagerArr.foreach { physicalNode =>
-      val address = physicalNode._1
+      val address = ""
       for (idx <- 0 until VIRTUAL_COPIES) {
         val hash = FNVHash(address + "&&VN" + idx)
         map.put(hash, address)
@@ -43,68 +37,6 @@ object DispatchClient extends LazyLogging {
   }
 
   def time: String = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date)
-
-  def putBlobs(nodeOrRelationId: NodeId, blobs: Array[(PropertyId, Array[(BlobId, Blob)])]): Boolean = {
-    esClientAPI.saveBlobIdsWithIds(nodeOrRelationId, blobs.map(blob => (blob._1, blob._2.map(x => x._1))))
-    val taskArray: Array[Future[Boolean]] = blobs.map(blob => (esClientAPI.serializeId(nodeOrRelationId, blob._1), blob._2.toIterator)).map(blob => Future {
-//      logger.info(s"blobs imported.docId:${blob._1} $time")
-      blobValueManagerArr(getServer(blob._1)).putBlobs(blob._2)
-    })
-    taskArray.foreach(task => {
-      Await.result(task, Duration.Inf)
-    })
-    true
-  }
-
-  def putBlobs(iterator: Array[(NodeId,Array[(PropertyId, Array[Blob])])]): Boolean = {
-    val taskArray:Array[Future[Boolean]] = iterator.map(datasource => {
-      val nodeOrRelationId = datasource._1
-      val bigBlob = BigBlob(nodeOrRelationId, datasource._2)
-      Future {
-//        logger.info(s"blobs imported.nodeId:${nodeOrRelationId} $time")
-        esClientAPI.saveNodeBlobInfo(bigBlob)
-        blobValueManagerArr(getServerNew(nodeOrRelationId)).putBlob(bigBlob)
-      }
-    })
-    taskArray.foreach(task => {
-      Await.result(task, Duration.Inf)
-    })
-    true
-  }
-
-  def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: Int): Iterator[Blob] = {
-    CompletableFuture
-      .supplyAsync(() =>
-        esClientAPI.getBlobIds(nodeOrRelationId, propertyKeyId))
-      .thenCompose(blobIds =>
-        CompletableFuture.supplyAsync(() => blobValueManagerArr(getServer(esClientAPI.serializeId(nodeOrRelationId, propertyKeyId))).getBlobs(blobIds.iterator)))
-      .get()
-  }
-
-//  def getBlobsNew(nodeOrRelationId:NodeId,propertyKeyId:PropertyId):Iterator[Blob] = {
-//
-//  }
-
-  def rmBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): CompletableFuture[Boolean] = {
-    val result = CompletableFuture
-      .supplyAsync(() => esClientAPI.getBlobIds(nodeOrRelationId, propertyKeyId))
-      .thenCompose(blobIds => CompletableFuture.supplyAsync(() => blobValueManagerArr(getServer(esClientAPI.serializeId(nodeOrRelationId, propertyKeyId))).rmBlobs(blobIds.iterator)))
-    esClientAPI.deleteBlobIds(nodeOrRelationId, propertyKeyId)
-    result
-  }
-
-  /**
-   *
-   * @param iterator
-   * @return
-   */
-  def rmBlobs(iterator: Iterator[(NodeId, PropertyId)]): CompletableFuture[Void] = {
-    val result = CompletableFuture
-      .supplyAsync(() => esClientAPI.getBlobIdsByIds(iterator))
-      .thenCompose(iterator => CompletableFuture.runAsync(() => iterator.foreach(v => blobValueManagerArr(getServer(v._1)).rmBlobs(v._2.iterator))))
-    esClientAPI.deleteBlobIdsWithIds(iterator)
-    result
-  }
 
   def getServer(docId: String): String = {
     val hash = FNVHash(docId)
