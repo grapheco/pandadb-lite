@@ -1,10 +1,8 @@
 package org.grapheco.pandadb.importerforsblob
 
-import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, DispatchClient}
+import org.grapheco.pandadb.blob.MinioCoordinateBlobClient
 import org.grapheco.pandadb.importer.{GlobalArgs, ImportCmd, ImporterFileReader, PDBMetaData}
 import org.grapheco.pandadb.serializer.NodeSerializer
-import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
 
 import java.io.File
@@ -34,16 +32,16 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   }
   override val labelIndex: Int = headLine.indexWhere(item => item.contains(":LABEL"))
   override val estLineCount: Long = estLineCount(csvFile)
-  override val taskCount: Int = globalArgs.coreNum/4
+  override val taskCount: Int = globalArgs.coreNum / 4
 
   override val propHeadMap: Map[Int, (Int, String)] = {
     headLine.zipWithIndex.map(item => {
-      if(item._2 == idIndex || item._2 == labelIndex){
-        if(item._1.split(":")(0).length == 0) {
+      if (item._2 == idIndex || item._2 == labelIndex) {
+        if (item._1.split(":")(0).length == 0) {
           (-1, (-1, ""))
         } else {
           val pair = item._1.split(":")
-          if(pair(0)=="") throw new Exception(s"Missed property name in column ${item._2}.")
+          if (pair(0) == "") throw new Exception(s"Missed property name in column ${item._2}.")
           val propId = PDBMetaData.getPropId(pair(0))
           val propType = "string"
           (item._2, (propId, propType))
@@ -67,7 +65,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   val innerFileNodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estNodeCount = globalArgs.estNodeCount
   val NONE_LABEL_ID = -1
-  lazy private val blobStore = DispatchClient
+  lazy private val blobStore = MinioCoordinateBlobClient
 
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
@@ -88,26 +86,34 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
         val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, node._3)
         node._2.foreach(labelId => _countMapAdd(innerTaskNodeCountByLabel, labelId, 1L))
-        keys.foreach(pair =>{
+        keys.foreach(pair => {
           nodeBatch.put(pair._1, serializedNodeValue)
           labelBatch.put(pair._2, Array.emptyByteArray)
         })
 
       })
-      val f1: Future[Unit] = Future{nodeDB.write(writeOptions, nodeBatch)}
-      val f2: Future[Unit] = Future{nodeLabelDB.write(writeOptions, labelBatch)}
+      val f1: Future[Unit] = Future {
+        nodeDB.write(writeOptions, nodeBatch)
+      }
+      val f2: Future[Unit] = Future {
+        nodeLabelDB.write(writeOptions, labelBatch)
+      }
       Await.result(f1, Duration.Inf)
       Await.result(f2, Duration.Inf)
 
       nodeBatch.clear()
       labelBatch.clear()
       globalArgs.importerStatics.nodeCountAddBy(batchData.length)
-      globalArgs.importerStatics.nodePropCountAddBy(batchData.length*propHeadMap.size)
+      globalArgs.importerStatics.nodePropCountAddBy(batchData.length * propHeadMap.size)
     }
 
     innerTaskNodeCountByLabel.foreach(kv => _countMapAdd(innerFileNodeCountByLabel, kv._1, kv._2))
-    val f1: Future[Unit] = Future{nodeDB.flush()}
-    val f2: Future[Unit] = Future{nodeLabelDB.flush()}
+    val f1: Future[Unit] = Future {
+      nodeDB.flush()
+    }
+    val f2: Future[Unit] = Future {
+      nodeLabelDB.flush()
+    }
     Await.result(f1, Duration.Inf)
     Await.result(f2, Duration.Inf)
     true
@@ -116,10 +122,10 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any]) = {
     val id = lineArr(idIndex).toLong
     val labels: Array[String] = {
-      if (labelIndex == -1){
+      if (labelIndex == -1) {
         new Array[String](0)
       }
-      else{
+      else {
         lineArr(labelIndex).split(importCmd.arrayDelimeter)
       }
     }
@@ -134,7 +140,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   }
 
   private def _getNodeKeys(id: Long, labelIds: Array[Int]): Array[(Array[Byte], Array[Byte])] = {
-    if(labelIds.isEmpty) {
+    if (labelIds.isEmpty) {
       val nodeKey = NodeSerializer.encodeNodeKey(id, NONE_LABEL_ID)
       val labelKey = NodeSerializer.encodeNodeLabelKey(id, NONE_LABEL_ID)
       Array((nodeKey, labelKey))

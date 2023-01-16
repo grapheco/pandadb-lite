@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, DispatchClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
@@ -10,17 +10,16 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.convert.ImplicitConversions._
 import scala.collection.mutable
-import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, Future}
 
 /**
-  * @Author: Airzihao
-  * @Description:
-  * @Date: Created in 21:18 2021/1/15
-  * @Modified By:
-  */
+ * @Author: Airzihao
+ * @Description:
+ * @Date: Created in 21:18 2021/1/15
+ * @Modified By:
+ */
 class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
 
   override val csvFile: File = file
@@ -38,19 +37,19 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
     columnId
   }
   override val estLineCount: Long = estLineCount(csvFile)
-  override val taskCount: Int = globalArgs.coreNum/4
+  override val taskCount: Int = globalArgs.coreNum / 4
 
   val fromIdIndex: Int = headLine.indexWhere(item => item.contains(":START_ID"))
   val toIdIndex: Int = headLine.indexWhere(item => item.contains(":END_ID"))
 
   override val propHeadMap: Map[Int, (Int, String)] = {
     headLine.zipWithIndex.map(item => {
-      if(item._2 == idIndex || item._2 == labelIndex || item._2 == fromIdIndex || item._2 == toIdIndex){
-        if(item._1.split(":")(0).length == 0 || item._1.split(":")(0) == "REL_ID") {
+      if (item._2 == idIndex || item._2 == labelIndex || item._2 == fromIdIndex || item._2 == toIdIndex) {
+        if (item._1.split(":")(0).length == 0 || item._1.split(":")(0) == "REL_ID") {
           (-1, (-1, ""))
         } else {
           val pair = item._1.split(":")
-          if(pair(0)=="") throw new Exception(s"Missed property name in column ${item._2}.")
+          if (pair(0) == "") throw new Exception(s"Missed property name in column ${item._2}.")
           val propId = PDBMetaData.getPropId(pair(0))
           val propType = "string"
           (item._2, (propId, propType))
@@ -79,7 +78,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
 
   val innerFileRelCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estEdgeCount: Long = estLineCount
-  lazy private val blobStore = DispatchClient
+  lazy private val blobStore = MinioCoordinateBlobClient
 
   override protected def _importTask(taskId: Int): Boolean = {
     val innerTaskRelCountByType: mutable.HashMap[Int, Long] = new mutable.HashMap[Int, Long]()
@@ -92,26 +91,26 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
 
     while (importerFileReader.notFinished) {
       val batchData = importerFileReader.getLines
-      if(batchData.nonEmpty) {
+      if (batchData.nonEmpty) {
         batchData.foreach(line => {
           val lineArr = line.getAsArray
           val relation = _wrapEdge(lineArr)
-          val blobs = new mutable.ArrayBuffer[(PropertyId,Array[(BlobId, Blob)])]()
+          val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
           relation._5.foreach {
             case (propId, propValue) =>
               propValue match {
                 case blobImpl: Blob => {
                   val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-                  blobs.append((propId,Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
+                  blobs.append((propId, Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
                 }
                 case blobImplArr: Array[Blob] => {
-                  blobs.append((propId,blobImplArr.map(blob=>(BlobIdGenerator.generateBlobId(blob),blob))))
+                  blobs.append((propId, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
                 }
-                case _=>
+                case _ =>
               }
           }
           if (blobs.nonEmpty) {
-//            blobStore.putBlobs(relation._1, blobs.toArray)
+            //            blobStore.putBlobs(relation._1, blobs.toArray)
           }
           val serializedRel = serializer.encodeRelationship(relation._1, relation._2, relation._3, relation._4, relation._5)
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
@@ -121,10 +120,18 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
           labelBatch.put(RelationshipSerializer.encodeRelationshipTypeKey(relation._4, relation._1), Array.emptyByteArray)
 
         })
-        val f1: Future[Unit] = Future{relationDB.write(writeOptions, storeBatch)}
-        val f2: Future[Unit] = Future{inRelationDB.write(writeOptions, inBatch)}
-        val f3: Future[Unit] = Future{outRelationDB.write(writeOptions, outBatch)}
-        val f4: Future[Unit] = Future{relationTypeDB.write(writeOptions,labelBatch)}
+        val f1: Future[Unit] = Future {
+          relationDB.write(writeOptions, storeBatch)
+        }
+        val f2: Future[Unit] = Future {
+          inRelationDB.write(writeOptions, inBatch)
+        }
+        val f3: Future[Unit] = Future {
+          outRelationDB.write(writeOptions, outBatch)
+        }
+        val f4: Future[Unit] = Future {
+          relationTypeDB.write(writeOptions, labelBatch)
+        }
         Await.result(f1, Duration.Inf)
         Await.result(f2, Duration.Inf)
         Await.result(f3, Duration.Inf)
@@ -135,15 +142,23 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
         outBatch.clear()
         labelBatch.clear()
         globalArgs.importerStatics.relCountAddBy(batchData.length)
-        globalArgs.importerStatics.relPropCountAddBy(batchData.length*propHeadMap.size)
+        globalArgs.importerStatics.relPropCountAddBy(batchData.length * propHeadMap.size)
       }
     }
 
     innerTaskRelCountByType.foreach(kv => _countMapAdd(innerFileRelCountByType, kv._1, kv._2))
-    val f1: Future[Unit] = Future{relationDB.flush()}
-    val f2: Future[Unit] = Future{inRelationDB.flush()}
-    val f3: Future[Unit] = Future{outRelationDB.flush()}
-    val f4: Future[Unit] = Future{relationTypeDB.flush()}
+    val f1: Future[Unit] = Future {
+      relationDB.flush()
+    }
+    val f2: Future[Unit] = Future {
+      inRelationDB.flush()
+    }
+    val f3: Future[Unit] = Future {
+      outRelationDB.flush()
+    }
+    val f4: Future[Unit] = Future {
+      relationTypeDB.flush()
+    }
     Await.result(f1, Duration.Inf)
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)

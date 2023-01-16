@@ -128,7 +128,15 @@ trait BaseSerializer {
     byteBuf.writeBytes(contentInBytes)
     byteBuf
   }
+  protected def _encodeInt(int:Int,byteBuf: ByteBuf):ByteBuf = {
+    byteBuf.writeInt(int)
+    byteBuf
+  }
 
+  protected def _encodeLong(long: Long,byteBuf: ByteBuf):ByteBuf = {
+    byteBuf.writeLong(long)
+    byteBuf
+  }
   protected def _encodeDate(date: Date, byteBuf: ByteBuf): ByteBuf = {
     byteBuf.writeByte(SerializerDataType.DATE.id.toByte)
     _encodeString(date.toString, byteBuf)

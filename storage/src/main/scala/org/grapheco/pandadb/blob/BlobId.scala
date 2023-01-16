@@ -28,7 +28,7 @@ case class BlobId(id1: String) {
 }
 
 case class BlobPointer() {
-    def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): Iterator[Blob] = DispatchClient.getBlobs(nodeOrRelationId, propertyKeyId)
+    def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): Iterator[Blob] = ???
 
 }
 

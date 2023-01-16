@@ -15,7 +15,7 @@ class SBlobMetaDataSerializerTest {
     val decodeResult0: Map[String, (Long,Int)] = SBlobMetaDataSerializer.decodeSBLOBMetaData(bytes0.slice(4, bytes0.length))
     Assert.assertEquals(sBLOBMetaData("prop1-1")._1,decodeResult0("prop1-1")._1)
     Assert.assertEquals(sBLOBMetaData("prop1-1")._2,decodeResult0("prop1-1")._2)
-    Assert.assertEquals(sBLOBMetaData("prop1-2")._1,decodeResult0("prop1-1")._1)
-    Assert.assertEquals(sBLOBMetaData("prop1-2")._2,decodeResult0("prop1-1")._2)
+    Assert.assertEquals(sBLOBMetaData("prop1-2")._1,decodeResult0("prop1-2")._1)
+    Assert.assertEquals(sBLOBMetaData("prop1-2")._2,decodeResult0("prop1-2")._2)
   }
 }

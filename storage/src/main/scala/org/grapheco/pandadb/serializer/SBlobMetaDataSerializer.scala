@@ -36,8 +36,8 @@ object SBlobMetaDataSerializer extends BaseSerializer {
 
   protected def _writeSBLOBMetaDataKV(key: String, value: (Long,Int), byteBuf: ByteBuf): Unit = {
     _encodeString(key, byteBuf)
-    BaseSerializer.encodeLong(value._1)
-    BaseSerializer.encodeInt(value._2)
+    _encodeLong(value._1,byteBuf)
+    _encodeInt(value._2,byteBuf)
   }
 
   protected def _decodeSBLOBMetaData(byteBuf: ByteBuf): Map[String, (Long,Int)] = {

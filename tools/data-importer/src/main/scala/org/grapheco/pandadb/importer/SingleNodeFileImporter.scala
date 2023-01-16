@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, DispatchClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
@@ -10,7 +10,6 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.convert.ImplicitConversions._
 import scala.collection.mutable
-import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, Future}
@@ -67,7 +66,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   val innerFileNodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estNodeCount = globalArgs.estNodeCount
   val NONE_LABEL_ID = -1
-  lazy private val blobStore = DispatchClient
+  lazy private val blobStore = MinioCoordinateBlobClient
 
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
