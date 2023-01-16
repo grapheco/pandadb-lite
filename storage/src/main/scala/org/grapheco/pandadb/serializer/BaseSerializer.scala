@@ -2,7 +2,7 @@ package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobPointer, BlobSerializer}
+import org.grapheco.pandadb.blob.{BlobPointer, BlobSerializer, SBlobPointer}
 import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, decodeStringWithFlag, encodeString}
 
 import java.io.ByteArrayOutputStream
@@ -337,6 +337,9 @@ trait BaseSerializer {
         byteBuf.writeByte(SerializerDataType.DATE.id.toByte)
 
         _encodeString(date.toString, byteBuf)
+      }
+      case sBlobPointer: SBlobPointer =>{
+        byteBuf.writeByte(SerializerDataType.SBLOBPOINTER.id.toByte)
       }
       case blobPointer: BlobPointer => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)

@@ -100,7 +100,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
             }
         }
         if (blobs.nonEmpty) {
-          blobStore.putBlobs(node._1, blobs.toArray)
+//          blobStore.putBlobs(node._1, blobs.toArray)
         }
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
         val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, node._3)

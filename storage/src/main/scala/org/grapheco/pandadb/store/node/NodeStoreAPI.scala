@@ -127,7 +127,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       case _ =>
     }
     if (blobs.nonEmpty) {
-      blobStore.putBlobs(nodeId, blobs.toArray)
+//      blobStore.putBlobs(nodeId, blobs.toArray)
     }
     getNodeById(nodeId)
       .foreach { node => {
@@ -169,7 +169,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       }
       }
     if (blobPropertyKeyId(0) != 0) {
-      blobStore.rmBlobs(nodeId, blobPropertyKeyId(0))
+//      blobStore.rmBlobs(nodeId, blobPropertyKeyId(0))
     }
   }
 
@@ -203,7 +203,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
         }
     }
     if (blobs.nonEmpty) {
-      blobStore.putBlobs(nodeId, blobs.toArray)
+//      blobStore.putBlobs(nodeId, blobs.toArray)
     }
     addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithoutBlob))
   }
@@ -230,7 +230,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       if (node.isDefined) {
         val blobs = node.get.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (nodeId, key))
         if (blobs.nonEmpty) {
-          blobStore.rmBlobs(blobs.toIterator)
+//          blobStore.rmBlobs(blobs.toIterator)
         }
       }
     }
@@ -319,7 +319,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       }
     })
     if (blobBuffer.nonEmpty) {
-      blobStore.rmBlobs(blobBuffer.toIterator)
+//      blobStore.rmBlobs(blobBuffer.toIterator)
     }
   }
 }

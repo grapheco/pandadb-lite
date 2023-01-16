@@ -1,7 +1,8 @@
 package org.grapheco.pandadb.blob
 
 import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.store.meta.TypeManager.NodeId
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 
 import java.text.SimpleDateFormat
 import java.util
@@ -37,6 +38,8 @@ object DispatchClient extends LazyLogging {
   }
 
   def time: String = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date)
+
+  def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): Iterator[Blob] = ???
 
   def getServer(docId: String): String = {
     val hash = FNVHash(docId)

@@ -82,7 +82,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
       case _ =>
     }
     if (blobs.nonEmpty) {
-      blobStore.putBlobs(relationId, blobs.toArray)
+//      blobStore.putBlobs(relationId, blobs.toArray)
     }
     relationStore.get(relationId).foreach {
       rel =>
@@ -109,7 +109,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
         relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties - propertyKeyId)
     }
     if (blobPropertyKeyId(0) != 0) {
-      blobStore.rmBlobs(relationId, blobPropertyKeyId(0))
+//      blobStore.rmBlobs(relationId, blobPropertyKeyId(0))
     }
   }
 
@@ -155,7 +155,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
         }
     }
     if (blobs.nonEmpty) {
-      blobStore.putBlobs(relationshipId, blobs.toArray)
+//      blobStore.putBlobs(relationshipId, blobs.toArray)
     }
     addRelation(new StoredRelationshipWithProperty(relationshipId, fromId, toId, typeId, propsWithoutBlob))
   }
@@ -167,7 +167,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
         if (properties.nonEmpty) {
           val blobs = properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (id, key))
           if (blobs.nonEmpty) {
-            blobStore.rmBlobs(blobs.toIterator)
+//            blobStore.rmBlobs(blobs.toIterator)
           }
         }
         relationStore.delete(id)

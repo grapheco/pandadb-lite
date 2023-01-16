@@ -8,7 +8,7 @@ import org.grapheco.lynx.runner._
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._
-import org.grapheco.pandadb.blob.BlobPointer
+import org.grapheco.pandadb.blob.{BlobPointer, SBlobPointer}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
@@ -110,8 +110,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       node.labelIds.map(mapLynxNodeLabel).toSeq,
       node.properties.toSeq.map {
         case (keyId, value) => value match {
+          case sBlobPointer: SBlobPointer=>
+            (mapLynxPropKeyOfNodes(keyId).value,LynxList(sBlobPointer.getBlob(node.id, nodeStore.getPropertyKeyName(keyId).get).map(LynxBlob).toList))
           case blobPointer: BlobPointer =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobPointer.getBlobs(node.id, keyId).map(blob => LynxBlob(blob)).toList))
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobPointer.getBlobs(node.id, keyId).map(LynxBlob).toList))
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
@@ -123,8 +125,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       relationStore.getRelationTypeName(rel.typeId).map(LynxRelationshipType),
       rel.properties.toSeq.map {
         case (keyId, value) => value match {
+          case sBlobPointer: SBlobPointer =>
+            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(sBlobPointer.getBlob(rel.id, relationStore.getPropertyKeyName(keyId).get).map(LynxBlob).toList))
           case blobPointer: BlobPointer =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobPointer.getBlobs(rel.id, keyId).map(blob => LynxBlob(blob)).toList))
+            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(blobPointer.getBlobs(rel.id, keyId).map(LynxBlob).toList))
           case _ => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
         }
       })

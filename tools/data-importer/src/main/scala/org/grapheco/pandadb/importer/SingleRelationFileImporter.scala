@@ -111,7 +111,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
               }
           }
           if (blobs.nonEmpty) {
-            blobStore.putBlobs(relation._1, blobs.toArray)
+//            blobStore.putBlobs(relation._1, blobs.toArray)
           }
           val serializedRel = serializer.encodeRelationship(relation._1, relation._2, relation._3, relation._4, relation._5)
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
