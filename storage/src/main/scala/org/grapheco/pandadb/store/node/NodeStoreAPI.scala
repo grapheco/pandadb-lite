@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.node
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, DispatchClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, NodeLabelNameStore, PropertyNameStore}
@@ -33,7 +33,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   private val nodeLabelName = new NodeLabelNameStore(metaDB)
   private val propertyName = new PropertyNameStore(metaDB)
   private val idGenerator = new IdGenerator(nodeLabelDB, 200)
-  lazy private val blobStore = DispatchClient
+  lazy private val blobStore = MinioCoordinateBlobClient
 
   val NONE_LABEL_ID: Int = 0
 
@@ -118,16 +118,16 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def nodeSetProperty(nodeId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
-    val blobs = new mutable.ArrayBuffer[(PropertyId,Array[(BlobId, Blob)])]()
+    val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
     propertyValue match {
       case blobImpl: Blob =>
-        blobs.append((propertyKeyId,Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
+        blobs.append((propertyKeyId, Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
       case blobImplArr: Array[Blob] =>
-        blobs.append((propertyKeyId,blobImplArr.map(blob=>(BlobIdGenerator.generateBlobId(blob),blob))))
+        blobs.append((propertyKeyId, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
       case _ =>
     }
     if (blobs.nonEmpty) {
-//      blobStore.putBlobs(nodeId, blobs.toArray)
+      //      blobStore.putBlobs(nodeId, blobs.toArray)
     }
     getNodeById(nodeId)
       .foreach { node => {
@@ -169,7 +169,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       }
       }
     if (blobPropertyKeyId(0) != 0) {
-//      blobStore.rmBlobs(nodeId, blobPropertyKeyId(0))
+      //      blobStore.rmBlobs(nodeId, blobPropertyKeyId(0))
     }
   }
 
@@ -185,25 +185,25 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def addNode(nodeId: NodeId, labelIds: Array[Int], props: Map[Int, Any]): Unit = {
-    val blobs = new mutable.ArrayBuffer[(PropertyId,Array[(BlobId, Blob)])]()
+    val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
     val propsWithoutBlob: Map[Int, Any] = props.map {
       case (key, value) =>
         value match {
           case blobImpl: Blob => {
             val blobPointer: BlobPointer = BlobPointer()
             val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-            blobs.append((key,Array((blobId, blobImpl))))
+            blobs.append((key, Array((blobId, blobImpl))))
             (key, blobPointer)
           }
           case blobImplArr: Array[Blob] => {
-            blobs.append((key,blobImplArr.map(blob=>(BlobIdGenerator.generateBlobId(blob),blob))))
+            blobs.append((key, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
             (key, BlobPointer())
           }
           case _ => (key, value)
         }
     }
     if (blobs.nonEmpty) {
-//      blobStore.putBlobs(nodeId, blobs.toArray)
+      //      blobStore.putBlobs(nodeId, blobs.toArray)
     }
     addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithoutBlob))
   }
@@ -221,7 +221,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   override def deleteNode(nodeId: Long): Unit = {
     val labelIds = nodeLabelStore.getAll(nodeId)
-    if(labelIds.nonEmpty) {
+    if (labelIds.nonEmpty) {
       val node = nodeStore.get(nodeId, labelIds(0))
       labelIds.foreach { labelId =>
         nodeStore.delete(nodeId, labelId)
@@ -230,7 +230,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       if (node.isDefined) {
         val blobs = node.get.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (nodeId, key))
         if (blobs.nonEmpty) {
-//          blobStore.rmBlobs(blobs.toIterator)
+          //          blobStore.rmBlobs(blobs.toIterator)
         }
       }
     }
@@ -319,7 +319,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       }
     })
     if (blobBuffer.nonEmpty) {
-//      blobStore.rmBlobs(blobBuffer.toIterator)
+      //      blobStore.rmBlobs(blobBuffer.toIterator)
     }
   }
 }
