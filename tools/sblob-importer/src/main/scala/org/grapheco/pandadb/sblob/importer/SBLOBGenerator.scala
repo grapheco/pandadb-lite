@@ -17,7 +17,7 @@ class SBLOBGenerator {
 
     val innerBlobNameAndLength: Iterator[(String, Int)] = new Array[Int](innerBlobNum).zipWithIndex.map {
       case (item, index) => {
-        (s"pro${index / 10}-${index % 10}", innerBlobSize)
+        (s"prop${index / 10}-${index % 10}", innerBlobSize)
       }
     }.toIterator
     new ByteArrayInputStream(generateSBlob(innerBlobNameAndLength))
@@ -25,8 +25,9 @@ class SBLOBGenerator {
 
   //  Iterator(prop[i]-[j],4*1024)
   def generateSBlob(innerBlobNameAndLength: Iterator[(String, Int)]): Array[Byte] = {
+    val innerBlobNameAndLengthList = innerBlobNameAndLength.toList
     var offset: Long = 0L
-    val nameAndLengthAndOffset: Map[String, (Long, Int)] = innerBlobNameAndLength.map {
+    val nameAndLengthAndOffset: Map[String, (Long, Int)] = innerBlobNameAndLengthList.map {
       case (name, length) => {
         val result = (name, (offset, length))
         offset += length
@@ -34,11 +35,12 @@ class SBLOBGenerator {
       }
     }.toMap
 
-    val blobContent: Array[Byte] = innerBlobNameAndLength.map {
-      case (name, length) => new Array[Byte](length).map(_ => Random.nextInt().toByte)
+    val blobContent: Array[Byte] = innerBlobNameAndLengthList.map {
+      case (name, length) => {
+        new Array[Byte](length).map(_ => Random.nextInt().toByte)}
     }.toArray.flatten
-
-    SBlobMetaDataSerializer.encodeSBLOBMetaData(nameAndLengthAndOffset) ++ blobContent
+    val metadata = SBlobMetaDataSerializer.encodeSBLOBMetaData(nameAndLengthAndOffset)
+    metadata ++ blobContent
   }
 
 }

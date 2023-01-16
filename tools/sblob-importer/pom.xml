@@ -107,7 +107,7 @@
                     <archive>
                         <manifest>
                             <!--这里指定要运行的main类-->
-                            <mainClass>SBLOBImporter</mainClass>
+                            <mainClass>org.grapheco.pandadb.sblob.importer.SBlobImporter</mainClass>
                         </manifest>
                     </archive>
                     <descriptorRefs>
