@@ -1,6 +1,7 @@
 import io.minio.{GetObjectArgs, MinioClient, PutObjectArgs}
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.apache.commons.io.IOUtils
+import org.apache.commons.io.output.ByteArrayOutputStream
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.SBlobPointer
 import org.grapheco.pandadb.sblob.importer.SBLOBGenerator
@@ -40,26 +41,43 @@ class SBlobGeneratorTest {
       generatedIsForValidation.read(lengthBytes)
       val _bytebuf1: ByteBuf = allocator.directBuffer()
       _bytebuf1.writeBytes(lengthBytes)
-      _bytebuf1.readInt()
+      val length:Int = _bytebuf1.readInt()
+      _bytebuf1.release()
+      length
     }
     val expectedMetaDataMapInBytes:Array[Byte] = {
-      val bytes: Array[Byte] = new Array[Byte](expectedMetaDataLength)
-      generatedIsForValidation.read(bytes)
-//      SBlobMetaDataSerializer.decodeSBLOBMetaData(bytes)
-      bytes
+      val dataBytes = new Array[Byte](expectedMetaDataLength)
+      generatedIsForValidation.read(dataBytes)
+      dataBytes
     }
 
-    val metaDataLengthBytes: Array[Byte] = new Array[Byte](4)
-    readedIs.read(metaDataLengthBytes)
-    val _bytebuf: ByteBuf = allocator.directBuffer()
-    _bytebuf.writeBytes(metaDataLengthBytes)
-    val metaDataLength: Int = _bytebuf.readInt()
-    println(metaDataLength)
-    _bytebuf.release()
-    val metaDataBytes: Array[Byte] = new Array[Byte](metaDataLength)
-    readedIs.read(metaDataBytes)
-    Assert.assertArrayEquals(expectedMetaDataMapInBytes, metaDataBytes)
-    val actualMetaDataMap = SBlobMetaDataSerializer.decodeSBLOBMetaData(metaDataBytes)
+    val actualMetaDataLength: Int = {
+      val lengthBytes: Array[Byte] = new Array[Byte](4)
+      readedIs.read(lengthBytes)
+      val _bytebuf: ByteBuf = allocator.directBuffer()
+      _bytebuf.writeBytes(lengthBytes)
+      val metaDataLength: Int = _bytebuf.readInt()
+      _bytebuf.release()
+      metaDataLength
+    }
+    Assert.assertEquals(expectedMetaDataLength,actualMetaDataLength)
+
+    val actualMetaDataMapBytes:Array[Byte] = {
+      // 改造读取长字节数组
+      val bos: ByteArrayOutputStream = new ByteArrayOutputStream()
+      val buf: Array[Byte] = new Array[Byte](512)
+      while (bos.size() < actualMetaDataLength) {
+        readedIs.read(buf)
+        bos.write(buf)
+      }
+      val dataBytes = bos.toByteArray.slice(0, actualMetaDataLength)
+      bos.close()
+      dataBytes
+    }
+//    val metaDataBytes: Array[Byte] = new Array[Byte](metaDataLength)
+//    readedIs.read(metaDataBytes)
+    Assert.assertArrayEquals(expectedMetaDataMapInBytes, actualMetaDataMapBytes)
+    val actualMetaDataMap = SBlobMetaDataSerializer.decodeSBLOBMetaData(actualMetaDataMapBytes)
 
 //    Assert.assertEquals(expectedMetaDataMap.size, actualMetaDataMap.size)
     actualMetaDataMap
@@ -68,12 +86,19 @@ class SBlobGeneratorTest {
         println(s"propName:${propName},offset:${offset},length:${length}")
     }
 
-    readedIs.skip(1021952)
-    val blobBytes: Array[Byte] = new Array[Byte](1024)
-    readedIs.read(blobBytes)
-    blobBytes.foreach(x=>println(x.toInt))
+    readedIs.skip(1022976)
+    val actualBlobBytes: Array[Byte] = new Array[Byte](1024)
+    readedIs.read(actualBlobBytes)
+
+    generatedIsForValidation.skip(1022976)
+    val expectBlobBytes: Array[Byte] = new Array[Byte](1024)
+    readedIs.read(expectBlobBytes)
+    Assert.assertArrayEquals(expectBlobBytes,actualBlobBytes)
+//    blobBytes.foreach(x=>println(x.toInt))
     readedIs.close()
     sourceIs.close()
+    generatedIsForUpload.close()
+    generatedIsForValidation.close()
   }
   @Test
   def test2():Unit = {
