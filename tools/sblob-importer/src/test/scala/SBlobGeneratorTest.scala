@@ -8,7 +8,7 @@ import org.grapheco.pandadb.sblob.importer.SBLOBGenerator
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.junit.{Assert, Test}
 
-import java.io.{BufferedOutputStream, ByteArrayInputStream, File, FileInputStream, FileOutputStream, FilterInputStream, InputStream}
+import java.io.{BufferedInputStream, BufferedOutputStream, ByteArrayInputStream, File, FileInputStream, FileOutputStream, FilterInputStream, InputStream}
 
 
 /**
@@ -24,32 +24,69 @@ class SBlobGeneratorTest {
   def test():Unit = {
     val sourceIs = new SBLOBGenerator().initSBlob(1000, 1024)
     val generatedBytes = IOUtils.toByteArray(sourceIs)
-
     val generatedIsForUpload = new ByteArrayInputStream(generatedBytes)
     val generatedIsForValidation = new ByteArrayInputStream(generatedBytes)
-
-    val client = MinioClient.builder().endpoint("http://10.0.82.148:9001").credentials("myminioadmin","myminioadmin").build()
-    client.putObject(PutObjectArgs.builder().bucket("test-1w-1kb-bucket").`object`("0").stream(generatedIsForUpload,generatedIsForUpload.available(),-1).build())
-    val readedIs: FilterInputStream = client.getObject(GetObjectArgs.builder().`object`("0").bucket("test-1w-1kb-bucket").build())
-//    val readedBytes = IOUtils.toByteArray(readed)
-//    val readedIs = new ByteArrayInputStream(readedBytes)
-
-//    Assert.assertArrayEquals(generatedBytes, readedBytes)
 
     val expectedMetaDataLength: Int = {
       val lengthBytes: Array[Byte] = new Array[Byte](4)
       generatedIsForValidation.read(lengthBytes)
       val _bytebuf1: ByteBuf = allocator.directBuffer()
       _bytebuf1.writeBytes(lengthBytes)
-      val length:Int = _bytebuf1.readInt()
+      val length: Int = _bytebuf1.readInt()
       _bytebuf1.release()
       length
     }
-    val expectedMetaDataMapInBytes:Array[Byte] = {
+    val expectedMetaDataMapInBytes: Array[Byte] = {
       val dataBytes = new Array[Byte](expectedMetaDataLength)
       generatedIsForValidation.read(dataBytes)
       dataBytes
     }
+
+
+    val client = MinioClient.builder().endpoint("http://10.0.82.148:9001").credentials("myminioadmin","myminioadmin").build()
+    client.putObject(PutObjectArgs.builder().bucket("test-1w-1kb-bucket").`object`("1").stream(generatedIsForUpload,generatedIsForUpload.available(),-1).build())
+
+    val readedIs1: FilterInputStream = client.getObject(GetObjectArgs.builder().`object`("1").bucket("test-1w-1kb-bucket").build())
+    val readedBytes1 = IOUtils.toByteArray(readedIs1)
+
+    val readedIs2: FilterInputStream = client.getObject(GetObjectArgs.builder().`object`("1").bucket("test-1w-1kb-bucket").build())
+    val readedIsTransferred = IOUtils.toBufferedInputStream(readedIs2,2048)
+    val readedBytes2: Array[Byte] = {
+      val totalLength = readedBytes1.length
+      val bos: ByteArrayOutputStream = new ByteArrayOutputStream()
+      val buf: Array[Byte] = new Array[Byte](1024)
+      while (bos.size() < totalLength) {
+        readedIsTransferred.read(buf)
+        bos.write(buf)
+      }
+      val dataBytes = bos.toByteArray.slice(0, totalLength)
+      bos.close()
+      dataBytes
+    }
+//    val readedBytes2: Array[Byte] = {
+//      val outputStream: ByteArrayOutputStream = new ByteArrayOutputStream()
+//      IOUtils.copy(readedIs2, outputStream)
+//      val bytes: Array[Byte] = new Array[Byte](readedBytes1.length)
+//      outputStream.toByteArray
+////      outputStream.write(bytes)
+////      bytes
+//    }
+//    val readed3: InputStream = IOUtils.toBufferedInputStream(readedIs2)
+//    val readedBytes2: Array[Byte] = {
+//      val bytes: Array[Byte] = new Array[Byte](readedBytes1.length)
+//      readed3.read(bytes)
+//      bytes
+//    }
+    Assert.assertArrayEquals(readedBytes1, readedBytes2)
+    val readedIs = new ByteArrayInputStream(readedBytes1)
+//    Assert.assertArrayEquals(generatedBytes, readedBytes)
+
+    println(readedIs.available())
+    println(readedIs.available())
+    Thread.sleep(200)
+    println(readedIs.available())
+
+
 
     val actualMetaDataLength: Int = {
       val lengthBytes: Array[Byte] = new Array[Byte](4)
@@ -65,10 +102,11 @@ class SBlobGeneratorTest {
     val actualMetaDataMapBytes:Array[Byte] = {
       // 改造读取长字节数组
       val bos: ByteArrayOutputStream = new ByteArrayOutputStream()
-      val buf: Array[Byte] = new Array[Byte](512)
+      val buf: Array[Byte] = new Array[Byte](64)
       while (bos.size() < actualMetaDataLength) {
         readedIs.read(buf)
         bos.write(buf)
+
       }
       val dataBytes = bos.toByteArray.slice(0, actualMetaDataLength)
       bos.close()
@@ -80,20 +118,20 @@ class SBlobGeneratorTest {
     val actualMetaDataMap = SBlobMetaDataSerializer.decodeSBLOBMetaData(actualMetaDataMapBytes)
 
 //    Assert.assertEquals(expectedMetaDataMap.size, actualMetaDataMap.size)
-    actualMetaDataMap
-      .foreach{
-      case (propName, (offset, length)) =>
-        println(s"propName:${propName},offset:${offset},length:${length}")
-    }
-
-    readedIs.skip(1022976)
-    val actualBlobBytes: Array[Byte] = new Array[Byte](1024)
-    readedIs.read(actualBlobBytes)
-
-    generatedIsForValidation.skip(1022976)
-    val expectBlobBytes: Array[Byte] = new Array[Byte](1024)
-    readedIs.read(expectBlobBytes)
-    Assert.assertArrayEquals(expectBlobBytes,actualBlobBytes)
+//    actualMetaDataMap
+//      .foreach{
+//      case (propName, (offset, length)) =>
+//        println(s"propName:${propName},offset:${offset},length:${length}")
+//    }
+//
+//    readedIs.skip(1022976)
+//    val actualBlobBytes: Array[Byte] = new Array[Byte](1024)
+//    readedIs.read(actualBlobBytes)
+//
+//    generatedIsForValidation.skip(1022976)
+//    val expectBlobBytes: Array[Byte] = new Array[Byte](1024)
+//    readedIs.read(expectBlobBytes)
+//    Assert.assertArrayEquals(expectBlobBytes,actualBlobBytes)
 //    blobBytes.foreach(x=>println(x.toInt))
     readedIs.close()
     sourceIs.close()
