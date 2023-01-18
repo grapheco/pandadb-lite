@@ -45,7 +45,7 @@ trait SingleFileImporter extends LazyLogging {
           case "boolean" => lineArr(index).toBoolean
           case "double" => lineArr(index).toDouble
           case "string" => lineArr(index).replace("\"", "")
-          case "blob[]insblob"=>SBlobPointer
+          case "blob[]insblob"=>SBlobPointer()
           case "blob" =>
             val blobAddress = lineArr(index).trim
             val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r

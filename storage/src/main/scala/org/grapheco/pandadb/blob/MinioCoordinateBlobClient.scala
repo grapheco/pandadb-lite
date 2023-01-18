@@ -1,11 +1,12 @@
 package org.grapheco.pandadb.blob
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
+import org.apache.commons.io.IOUtils
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.NodeId
 
-import java.io.InputStream
+import java.io.{ByteArrayInputStream, InputStream}
 
 /**
  * @Author: echeco
@@ -25,22 +26,24 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
   * 3. iterator.map(_getBlobByOffsetAndLength)
   * */
   override def getBlob(nodeId: NodeId, propertyName: String): Iterator[Blob] = {
-    val is: InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
-    val blobs: Iterator[Blob] = _getSBlobMetaMap(is).filter(_._1.startsWith(propertyName)).map {
-      case (propName, (offset, length)) =>
-        _getBlobByOffsetAndLength(offset, length, is)
-    }.toIterator
+    val response: InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
+    val is:ByteArrayInputStream = new ByteArrayInputStream(IOUtils.toByteArray(response))
+    val sBlobMetaDataList: List[(String, (Long, Int))] = _getSBlobMetaMap(is).filter(_._1.startsWith(s"${propertyName}-")).toList.sortBy(_._2._1)
+    val blobs = _getBlobsByOffsetAndLength(sBlobMetaDataList, is)
+    response.close()
     is.close()
     blobs
   }
 
   override def getBlob(nodeId: NodeId, propertyName: String, serialNum: Int): Blob = {
-    val is: InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
+    val response: InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
+    val is: ByteArrayInputStream = new ByteArrayInputStream(IOUtils.toByteArray(response))
     val blobs: Iterator[Blob] = _getSBlobMetaMap(is).filter(_._1.startsWith(s"${propertyName}-${serialNum}")).map {
       case (propName, (offset, length)) =>
         _getBlobByOffsetAndLength(offset, length, is)
     }.toIterator
     is.close()
+    response.close()
     blobs.next()
   }
 
@@ -68,6 +71,18 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
     is.read(blobBytes)
     val blob = Blob.fromBytes(blobBytes)
     blob
+  }
+
+  //sBlobMetaDataList is sorted in asc order of offset
+  protected def _getBlobsByOffsetAndLength(sBlobMetaDataList: List[(String, (Long, Int))], is: InputStream): Iterator[Blob] = {
+    is.skip(sBlobMetaDataList.head._2._1)
+    sBlobMetaDataList.map {
+      case (propName, (offset, length)) =>
+        val blobBytes: Array[Byte] = new Array[Byte](length)
+        is.read(blobBytes)
+        val blob = Blob.fromBytes(blobBytes)
+        blob
+    }.toIterator
   }
 
   protected def getServer(nodeOrRelationId: NodeId): Int = {
