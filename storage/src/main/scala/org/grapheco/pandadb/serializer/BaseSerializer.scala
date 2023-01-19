@@ -245,6 +245,7 @@ trait BaseSerializer {
         case SerializerDataType.DATE => _decodeDate(byteBuf)
         case SerializerDataType.TEXT => _decodeText(byteBuf)
         case SerializerDataType.BLOBPOINTER => BlobSerializer.decodeBlobPointer(byteBuf)
+        case SerializerDataType.SBLOBPOINTER => BlobSerializer.decodeSBlobPointer(byteBuf)
         case SerializerDataType.ARRAY_STRING => decodeArray[String](byteBuf, SerializerDataType.ARRAY_STRING)
         case SerializerDataType.ARRAY_INT => decodeArray[Int](byteBuf, SerializerDataType.ARRAY_INT)
         case SerializerDataType.ARRAY_LONG => decodeArray[Long](byteBuf, SerializerDataType.ARRAY_LONG)

@@ -8,4 +8,8 @@ object BlobSerializer extends BaseSerializer {
   def decodeBlobPointer(byteBuf: ByteBuf): BlobPointer = {
     BlobPointer()
   }
+
+  def decodeSBlobPointer(byteBuf: ByteBuf): SBlobPointer = {
+    SBlobPointer()
+  }
 }
