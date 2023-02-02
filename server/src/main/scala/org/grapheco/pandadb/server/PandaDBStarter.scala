@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.server
 
-import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.util.Logging
 
 import java.io.{File, FileReader}
 import java.util.Properties
@@ -13,7 +13,7 @@ import java.util.Properties
  * @Modified By:
  */
 
-object PandaDBStarter extends LazyLogging {
+object PandaDBStarter extends Logging {
 
   def main(args: Array[String]): Unit = {
     /*
@@ -36,8 +36,11 @@ object PandaDBStarter extends LazyLogging {
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
     if(props.containsKey("esHostName")&&props.containsKey("esPort")){
+      logger.info("Enable  external index engine of elasticsearch")
       PandaInstanceContext.setESHostName(props.getProperty("esHostName"))
       PandaInstanceContext.setESPort(props.getProperty("esPort").toInt)
+    }else{
+      logger.info("The external index engine is not started")
     }
   }
 

@@ -1,6 +1,5 @@
 package org.grapheco.pandadb.facade
 
-import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, PathTriple, RelationshipFilter, WriteTask}
@@ -11,6 +10,7 @@ import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
+import org.grapheco.pandadb.util.Logging
 
 /**
  * @ClassName GraphFacade
@@ -24,7 +24,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                   statistics: Statistics,
                   onClose: => Unit,
                   esClientAPI: Option[ESClientAPI]=Option.empty
-                 ) extends LazyLogging with GraphModel {
+                 ) extends Logging with GraphModel {
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
     nodeLabelId match {

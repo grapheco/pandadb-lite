@@ -27,6 +27,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   private val relationLabelDB = RocksDBStorage.getDB(relationLabelDBPath, rocksdbConfigPath = relationLabelConfigPath)
   private val relationLabelStore = new RelationshipLabelIndex(relationLabelDB)
   private val relationTypeNameStore = new RelationshipTypeNameStore(metaDB)
+
   private val propertyName = new PropertyNameStore(metaDB)
   private val relationIdGenerator = new IdGenerator(relationDB, 200)
 

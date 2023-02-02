@@ -1,12 +1,12 @@
 package org.grapheco.pandadb.store.storage
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.PandaDBException
+import org.grapheco.pandadb.exception.PandaDBException
+import org.grapheco.pandadb.util.Logging
 import org.rocksdb._
 
 import java.io.File
 
-object RocksDBStorage extends LazyLogging{
+object RocksDBStorage extends Logging{
   RocksDB.loadLibrary()
 
   def getDB(path: String,

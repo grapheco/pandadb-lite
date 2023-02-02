@@ -1,5 +1,5 @@
-import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.ldbc.performance.PerformanceRunner
+import org.grapheco.pandadb.util.Logging
 import org.junit.Test
 
 import java.io.File
@@ -10,7 +10,7 @@ import java.io.File
  * @author: LiamGao
  * @create: 2022-03-25 15:58
  */
-class PerformanceTest extends LazyLogging{
+class PerformanceTest extends Logging{
   @Test
   def performanceRunner(): Unit ={
     val file = new File("/home/pandadb/ldbc/ldbc1.db")

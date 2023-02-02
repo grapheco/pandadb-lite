@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.pandadb.PandaDBException
-
+import org.grapheco.pandadb.exception.PandaDBException
 import java.io.File
 
 /**

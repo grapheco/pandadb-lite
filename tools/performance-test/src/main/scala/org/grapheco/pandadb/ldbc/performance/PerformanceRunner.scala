@@ -1,10 +1,10 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.util.Logging
 
 /**
  * @program: PandaDB-Embedded
@@ -12,7 +12,7 @@ import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
  * @author: LiamGao
  * @create: 2022-03-24 16:53
  */
-class PerformanceRunner(dbPath: String, testScanAllNodeData: Boolean) extends LazyLogging{
+class PerformanceRunner(dbPath: String, testScanAllNodeData: Boolean) extends Logging{
   private var nodeMetaDB: KeyValueDB = _
   private var relationMetaDB: KeyValueDB = _
 

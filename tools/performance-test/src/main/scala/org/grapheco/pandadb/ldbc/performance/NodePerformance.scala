@@ -1,9 +1,9 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.PandaDBException
+import org.grapheco.pandadb.exception.PandaDBException
 import org.grapheco.pandadb.ldbc.performance.Tools.printTimeCalculateResult
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.util.Logging
 
 import java.util.concurrent.TimeUnit
 import scala.collection.mutable.ArrayBuffer
@@ -14,7 +14,7 @@ import scala.collection.mutable.ArrayBuffer
  * @author: LiamGao
  * @create: 2022-03-24 17:50
  */
-class NodePerformance(nodeStore: NodeStoreAPI, testScanAllNodeData: Boolean) extends LazyLogging{
+class NodePerformance(nodeStore: NodeStoreAPI, testScanAllNodeData: Boolean) extends Logging{
   private var startTime: Long = _
   private val costArray: ArrayBuffer[Long] = ArrayBuffer.empty
 

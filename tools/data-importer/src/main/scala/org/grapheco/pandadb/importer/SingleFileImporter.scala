@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.importer
 
-import com.typesafe.scalalogging.LazyLogging
+import org.grapheco.pandadb.util.Logging
 
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
@@ -15,7 +15,7 @@ import scala.concurrent.{Await, Future}
  * @Date: Created at 9:35 2021/1/15
  * @Modified By:
  */
-trait SingleFileImporter extends LazyLogging{
+trait SingleFileImporter extends Logging{
   val csvFile: File
   val idIndex: Int
   val labelIndex: Int
