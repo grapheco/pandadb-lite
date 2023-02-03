@@ -1,12 +1,12 @@
 package org.grapheco.pandadb
 
-import com.typesafe.scalalogging.StrictLogging
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.store.index.ESClientAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.util.Logging
 
 import java.io.File
 
@@ -16,7 +16,7 @@ import java.io.File
  * @Date: Created at 16:31 2022/3/31
  * @Modified By:
  */
-object GraphDatabaseBuilder extends StrictLogging {
+object GraphDatabaseBuilder extends Logging {
 
   val subDirs = Set("auth", "index", "indexId", "indexMeta", "nodeLabel", "nodeMeta", "nodes",
     "inEdge", "outEdge", "relationMeta", "relLabelIndex", "rels", "statistics", "metadata")
