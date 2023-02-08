@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.store.storage
 
-import org.grapheco.pandadb.exception.PandaDBException
+import org.grapheco.pandadb.exception.{ConfigException, PandaDBException}
 import org.grapheco.pandadb.util.Logging
 import org.rocksdb.{BlockBasedTableConfig, BloomFilter, CompactionStyle, CompressionType, LRUCache, Options}
 
@@ -141,7 +141,7 @@ class RocksDBConfigBuilder(rocksFile: File) extends Logging{
       }
 
       case k => {
-        throw new PandaDBException(s"not support $k config setting")
+        throw new ConfigException(s"not support $k config setting")
       }
     }
     tableConfig.setFilterPolicy(new BloomFilter(bloomFilterBits, false))

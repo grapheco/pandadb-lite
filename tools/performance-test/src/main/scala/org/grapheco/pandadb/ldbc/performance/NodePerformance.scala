@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import org.grapheco.pandadb.exception.PandaDBException
+import org.grapheco.pandadb.exception.{LabelNotFoundException, PandaDBException}
 import org.grapheco.pandadb.ldbc.performance.Tools.printTimeCalculateResult
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.util.Logging
@@ -47,7 +47,7 @@ class NodePerformance(nodeStore: NodeStoreAPI, testScanAllNodeData: Boolean) ext
       if (labelId.isDefined) {
         nodeStore.getNodesByLabel(labelId.get).next()
       }
-      else throw new PandaDBException(s"no such label: $label")
+      else throw new LabelNotFoundException(s"no such label: $label")
     })
     nodes
   }

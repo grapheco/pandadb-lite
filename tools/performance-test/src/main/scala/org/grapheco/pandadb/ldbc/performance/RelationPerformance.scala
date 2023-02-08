@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import org.grapheco.pandadb.exception.PandaDBException
+import org.grapheco.pandadb.exception.{LabelNotFoundException, PandaDBException}
 import org.grapheco.pandadb.ldbc.performance.Tools.printTimeCalculateResult
 import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationshipWithProperty}
 import org.grapheco.pandadb.util.Logging
@@ -43,7 +43,7 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
         val r = relationshipStore.getRelationById(rId)
         testInRelationData.append(r.get)
       }
-      else throw new PandaDBException(s"no such relation type: $rType")
+      else throw new LabelNotFoundException(s"no such relation type: $rType")
     })
     testInRelationData.toArray
   }

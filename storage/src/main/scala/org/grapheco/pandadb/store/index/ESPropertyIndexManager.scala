@@ -368,6 +368,9 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
     if(esClientAPI==null){
       return false
     }
+    if (labels.length == 0 || propertyNames.length == 0) {
+      return false
+    }
     for(label <- labels){
       for (propertyName <- propertyNames) {
         val result = esClientAPI.hasIndexProperty(label, propertyName)
