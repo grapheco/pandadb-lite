@@ -33,6 +33,7 @@ object PandaDBStarter extends LazyLogging {
     val props: Properties = new Properties()
     props.load(new FileReader(configFile))
 
+    PandaInstanceContext.setAIPMClientIP(props.getProperty("aipm.ip"))
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
     if (props.containsKey("esHostName") && props.containsKey("esPort")) {
@@ -49,10 +50,6 @@ object PandaDBStarter extends LazyLogging {
         if (props.containsKey("minioBucketName")) props.getProperty("minioBucketName")
         else "default"
       }
-    }
-    if(props.containsKey("blobESHostName") && props.containsKey("blobESPort")){
-      PandaInstanceContext.setBlobESHostName(props.getProperty("blobESHostName"))
-      PandaInstanceContext.setBlobESPort(props.getProperty("blobESPort").toInt)
     }
   }
 }

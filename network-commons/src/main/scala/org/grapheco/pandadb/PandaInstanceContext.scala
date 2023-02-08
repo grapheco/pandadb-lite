@@ -18,6 +18,10 @@ object PandaInstanceContext extends ContextMap {
     super.get[Short]("workerId")
   }
 
+  def setAIPMClientIP(ip: String) = super.put("aipmIP", ip)
+
+  def getAIPMClientIP[String]: String = super.get[String]("aipmIP")
+
   def setDataPath(path: String): Unit = {
     //todo: check whether the path is illegal.
     // for a new instance, the path should be empty

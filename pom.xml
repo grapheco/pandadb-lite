@@ -123,24 +123,20 @@
                 <version>6.0.53</version>
             </dependency>
             <dependency>
-                <groupId>org.opencypher</groupId>
-                <artifactId>front-end-9.0</artifactId>
-                <version>9.0.20190305</version>
+                <groupId>org.grapheco</groupId>
+                <artifactId>lynx-cypherplus</artifactId>
+                <version>${cypherplus.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.grapheco</groupId>
                 <artifactId>lynx-rpc</artifactId>
                 <version>0.1.0-SNAPSHOT</version>
-            </dependency>
-            <dependency>
-                <groupId>org.grapheco</groupId>
-                <artifactId>lynx</artifactId>
-                <version>0.5</version>
-            </dependency>
-            <dependency>
-                <groupId>org.grapheco</groupId>
-                <artifactId>lynx-cypherplus</artifactId>
-                <version>${cypherplus.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.grapheco</groupId>
+                        <artifactId>lynx</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>io.minio</groupId>
@@ -151,6 +147,11 @@
                 <groupId>com.github.yitter</groupId>
                 <artifactId>yitter-idgenerator</artifactId>
                 <version>${yitter-idgenerator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.grapheco</groupId>
+                <artifactId>aipm-network</artifactId>
+                <version>0.1-SNAPSHOT</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

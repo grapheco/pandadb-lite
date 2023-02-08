@@ -2,7 +2,7 @@ package org.grapheco.pandadb.facade
 
 import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.lynx._
-import org.grapheco.lynx.cypherplus.LynxBlob
+import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical._
 import org.grapheco.lynx.runner._
 import org.grapheco.lynx.types.LynxValue
@@ -27,7 +27,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                   statisticsImpl: Statistics,
                   onClose: => Unit,
                   esClientAPI: Option[ESClientAPI] = Option.empty
-                 ) extends LazyLogging with GraphModel {
+                 ) extends LazyLogging with GraphModelPlusImpl {
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
     nodeLabelId match {
@@ -145,6 +145,16 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   implicit def lynxId2NodeId(lynxId: LynxId): LynxNodeId = LynxNodeId(lynxId.value.asInstanceOf[Long])
 
   implicit def lynxId2RelationshipId(lynxId: LynxId): LynxRelationshipId = LynxRelationshipId(lynxId.value.asInstanceOf[Long])
+
+//  private def deleteNodes(ids: Seq[LynxId]): Int = {
+//    val deleteNodeCount: Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
+//    statisticsImpl.decreaseNodes(deleteNodeCount)
+//    ids.foreach { id =>
+//      val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
+//      labelIds.foreach { id => statisticsImpl.decreaseNodeLabelCount(id, 1) }
+//    }
+//    deleteNodeCount
+//  }
 
   /**
    * An WriteTask object needs to be returned.
@@ -351,9 +361,26 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       // need flush?
       true
     }
+
+    /**
+     * convert to deleteNode and addNode
+     * @param lynxId
+     * @param labels
+     * @param props
+     * @return
+     */
+    override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
+//      val unit = this.deleteNodes(Seq(lynxId))
+//      addNode(Some())
+      ???
+    }
+
+    override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] = {
+      ???
+    }
   }
 
-  private val runner: CypherRunner = new CypherRunner(this)
+  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this)
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
