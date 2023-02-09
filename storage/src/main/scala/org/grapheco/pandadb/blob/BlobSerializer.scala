@@ -5,8 +5,8 @@ import org.grapheco.pandadb.serializer.BaseSerializer
 
 object BlobSerializer extends BaseSerializer {
 
-  def decodeBlobPointer(byteBuf: ByteBuf): BlobPointer = {
-    BlobPointer()
+  def decodeBlobPointer(byteBuf: ByteBuf): BlobId = {
+    BlobId(_decodeStringWithFlag(byteBuf))
   }
 
   def decodeSBlobPointer(byteBuf: ByteBuf): SBlobPointer = {

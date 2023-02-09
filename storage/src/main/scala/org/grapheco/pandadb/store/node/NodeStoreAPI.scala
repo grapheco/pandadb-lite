@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.node
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, NodeLabelNameStore, PropertyNameStore}
@@ -118,30 +118,28 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def nodeSetProperty(nodeId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
-    val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
+    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
     propertyValue match {
       case blobImpl: Blob =>
-        blobs.append((propertyKeyId, Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
+        blobs.put(propertyKeyId, Array(BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)))
       case blobImplArr: Array[Blob] =>
-        blobs.append((propertyKeyId, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
+        blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
       case _ =>
     }
     if (blobs.nonEmpty) {
-      //      blobStore.putBlobs(nodeId, blobs.toArray)
+      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
     }
     getNodeById(nodeId)
       .foreach { node => {
         propertyValue match {
           case blobImpl: Blob => {
-            val blobPointer: BlobPointer = BlobPointer()
             val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
-              node.properties ++ Map(propertyKeyId -> blobPointer))
+              node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)(0)))
             nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
           }
           case blobImplArr: Array[Blob] => {
-            val blobPointer: BlobPointer = BlobPointer()
             val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
-              node.properties ++ Map(propertyKeyId -> blobPointer))
+              node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
             nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
           }
           case _ => {
@@ -155,21 +153,22 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def nodeRemoveProperty(nodeId: Long, propertyKeyId: Int): Any = {
-    val blobPropertyKeyId = new Array[PropertyId](1)
+    val blobIds = new mutable.ArrayBuffer[BlobId]()
     getNodeById(nodeId)
       .foreach { node => {
-        val propertyValue = node.properties.get(propertyKeyId).get
+        val propertyValue = node.properties(propertyKeyId)
         val nodeInBytes: Array[Byte] =
           NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds, node.properties - propertyKeyId)
         propertyValue match {
-          case blobPointer: BlobPointer => blobPropertyKeyId(0) = propertyKeyId
+          case blobId: BlobId => blobIds.append(blobId)
+          case blobId: Array[BlobId] => blobIds.appendAll(blobId)
           case _ =>
         }
         nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
       }
       }
-    if (blobPropertyKeyId(0) != 0) {
-      //      blobStore.rmBlobs(nodeId, blobPropertyKeyId(0))
+    if (blobIds.nonEmpty) {
+      blobStore.rmBlobs(nodeId, blobIds.toIterator)
     }
   }
 
@@ -185,25 +184,26 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def addNode(nodeId: NodeId, labelIds: Array[Int], props: Map[Int, Any]): Unit = {
-    val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
+    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
     val propsWithoutBlob: Map[Int, Any] = props.map {
       case (key, value) =>
         value match {
           case blobImpl: Blob => {
-            val blobPointer: BlobPointer = BlobPointer()
             val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-            blobs.append((key, Array((blobId, blobImpl))))
-            (key, blobPointer)
+            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+            blobs.put(key, Array(blobWithId))
+            (key, blobWithId)
           }
           case blobImplArr: Array[Blob] => {
-            blobs.append((key, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
-            (key, BlobPointer())
+            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+            blobs.put(key, blobWithIds)
+            (key, blobWithIds)
           }
           case _ => (key, value)
         }
     }
     if (blobs.nonEmpty) {
-      //      blobStore.putBlobs(nodeId, blobs.toArray)
+      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
     }
     addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithoutBlob))
   }
@@ -228,22 +228,29 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       }
       nodeLabelStore.delete(nodeId)
       if (node.isDefined) {
-        val blobs = node.get.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (nodeId, key))
+        val blobs: ArrayBuffer[BlobId] = new ArrayBuffer[BlobId]()
+        node.get.properties.map{
+          case (key,value) =>
+            value match {
+              case blobId:BlobId
+            }
+        }
+        val blobs = node.get.properties.filter(kv => kv._2.isInstanceOf[BlobId]).values.asInstanceOf[BlobId]
         if (blobs.nonEmpty) {
-          //          blobStore.rmBlobs(blobs.toIterator)
+                    blobStore.rmBlobs(nodeId,blobs)
         }
       }
     }
   }
 
-  override def deleteNodes(nodeIDs: Iterator[NodeId]): Unit = {
-    val nodes = new mutable.HashMap[NodeId, Option[StoredNodeWithProperty]]
+  override def deleteNodes(nodeIDs: Iterator[NodeId]): Int = {
+    val nodes = new mutable.HashMap[NodeId, StoredNodeWithProperty]
     val nodesWB = new WriteBatch()
     val labelWB = new WriteBatch()
     nodeIDs.foreach(nid => {
       val labelIds = nodeLabelStore.getAll(nid)
       val node = nodeStore.get(nid, labelIds(0))
-      nodes.put(nid, node)
+      if (node.isDefined) nodes.put(nid, node.get)
       labelIds.foreach(lid => {
         nodesWB.delete(NodeSerializer.encodeNodeKey(nid, lid))
       })
@@ -253,17 +260,18 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
     nodeDB.write(writeOptions, nodesWB) //TODO Important! to guarantee atomic
     nodeLabelDB.write(writeOptions, labelWB) //TODO Important! to guarantee atomic
     rmBlobs(nodes)
+    nodes.size
   }
 
   // big cost
   override def deleteNodesByLabel(labelId: Int): Unit = {
-    val nodes = new mutable.HashMap[NodeId, Option[StoredNodeWithProperty]]
+    val nodes = new mutable.HashMap[NodeId, StoredNodeWithProperty]
     nodeStore.getNodeIdsByLabel(labelId)
       .foreach {
         nodeid =>
           val labelIds = nodeLabelStore.getAll(nodeid)
           val node = nodeStore.get(nodeid, labelIds(0))
-          nodes.put(nodeid, node)
+          if (node.isDefined) nodes.put(nodeid, node.get)
           labelIds
             .foreach { lid =>
               nodeStore.delete(nodeid, lid)
@@ -310,13 +318,11 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   def getDBs(): mutable.Map[String, KeyValueDB] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
 
-  private def rmBlobs(nodes: mutable.HashMap[NodeId, Option[StoredNodeWithProperty]]): Unit = {
+  private def rmBlobs(nodes: mutable.HashMap[NodeId, StoredNodeWithProperty]): Unit = {
     val blobBuffer = new ArrayBuffer[(NodeId, PropertyId)]()
     nodes.foreach(node => {
-      if (node._2.isDefined) {
-        val blobs = node._2.get.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (node._1, key))
-        blobs.foreach(blobBuffer += _)
-      }
+      val blobs = node._2.properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (node._1, key))
+      blobs.foreach(blobBuffer += _)
     })
     if (blobBuffer.nonEmpty) {
       //      blobStore.rmBlobs(blobBuffer.toIterator)

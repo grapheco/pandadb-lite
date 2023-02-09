@@ -52,17 +52,17 @@ class ClientTest {
     iter.foreach(next => println(next.mkString))
   }
 
-//  @Test
-//  def testBlob(): Unit = {
+  @Test
+  def testBlob(): Unit = {
 //    client.query("Create(a:BlobNode)")
 //    client.query(s"Match(n:BlobNode) Set n.photo=Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car1.jpg');")
-//    val prop = s"Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car1.jpg')"
-//    client.query(s"Create(a:BlobNode{photo:${prop}})")
-////    client.query("Match(n:BlobNode) Set n.photo=Blob.fromFile('D:/code/gitlab/pandadb-v0.4/tools/client/testSpace/testInput/car1.jpg');")
-//    val actualPlateNum = client.query("Match(n:BlobNode) Return n.photo->plateNum as plateNum;").next()
-//      .get("plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
-//    Assert.assertEquals("苏E730V7", actualPlateNum)
-//  }
+    val prop = s"Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car1.jpg')"
+    client.query(s"Create(a:BlobNode{photo:${prop}})")
+//    client.query("Match(n:BlobNode) Set n.photo=Blob.fromFile('D:/code/gitlab/pandadb-v0.4/tools/client/testSpace/testInput/car1.jpg');")
+    val actualPlateNum = client.query("Match(n:BlobNode) Return n.photo->plateNum as plateNum;").next()
+      .get("plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
+    Assert.assertEquals("苏E730V7", actualPlateNum)
+  }
 
   @After
   def shutdown():Unit = {

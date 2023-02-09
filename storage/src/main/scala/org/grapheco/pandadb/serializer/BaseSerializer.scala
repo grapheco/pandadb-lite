@@ -2,7 +2,7 @@ package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobPointer, BlobSerializer, SBlobPointer}
+import org.grapheco.pandadb.blob.{BlobId, BlobPointer, BlobSerializer, BlobWithId, SBlobPointer}
 import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, decodeStringWithFlag, encodeString}
 
 import java.io.ByteArrayOutputStream
@@ -216,8 +216,11 @@ trait BaseSerializer {
         byteBuf.writeInt(len)
         boolArr.foreach(item => byteBuf.writeBoolean(item))
       }
-      case blobArr: Array[Blob] => {
-        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+      case blobArr:Array[BlobWithId]=>{
+        byteBuf.writeByte(SerializerDataType.ARRAY_BLOBPOINTER.id)
+        val len: Int = array.length
+        byteBuf.writeInt(len)
+        blobArr.foreach(item=>_encodeString(item.blobId.id1,byteBuf))
       }
       case anyArr: Array[_] => {
         byteBuf.writeByte(SerializerDataType.ARRAY_ANY.id)
@@ -252,6 +255,7 @@ trait BaseSerializer {
         case SerializerDataType.ARRAY_DOUBLE => decodeArray[Double](byteBuf, SerializerDataType.ARRAY_DOUBLE)
         case SerializerDataType.ARRAY_FLOAT => decodeArray[Float](byteBuf, SerializerDataType.ARRAY_FLOAT)
         case SerializerDataType.ARRAY_BOOLEAN => decodeArray[Boolean](byteBuf, SerializerDataType.ARRAY_BOOLEAN)
+        case SerializerDataType.ARRAY_BLOBPOINTER => decodeArray[BlobPointer](byteBuf, SerializerDataType.ARRAY_BLOBPOINTER)
         case SerializerDataType.ARRAY_ANY => decodeArray[Any](byteBuf, SerializerDataType.ARRAY_ANY)
         case _ => throw new Exception(s"Unexpected TypeId ${propType}")
       }
@@ -273,6 +277,7 @@ trait BaseSerializer {
       case SerializerDataType.ARRAY_FLOAT => new Array[Float](length).map(_ => byteBuf.readFloat())
       case SerializerDataType.ARRAY_LONG => new Array[Long](length).map(_ => byteBuf.readLong())
       case SerializerDataType.ARRAY_BOOLEAN => new Array[Boolean](length).map(_ => byteBuf.readBoolean())
+      case SerializerDataType.ARRAY_BLOBPOINTER => new Array[BlobId](length).map(_ => BlobSerializer.decodeBlobPointer(byteBuf))
       case SerializerDataType.ARRAY_ANY => new Array[Any](length).map(_ => _decodeAny(byteBuf))
     }
   }
@@ -355,6 +360,10 @@ trait BaseSerializer {
       }
       case blob: Blob => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+      }
+      case blob:BlobWithId=>{
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+        _encodeString(blob.blobId.id1,byteBuf)
       }
       case array: Array[_] => encodeArray(array, byteBuf)
 

@@ -33,7 +33,7 @@ trait NodeStoreSPI {
 
   def deleteNode(nodeId: Long): Unit;
 
-  def deleteNodes(nodeIDs: Iterator[Long]): Unit;
+  def deleteNodes(nodeIDs: Iterator[Long]): Int;
 
   def deleteNodesByLabel(labelId: Int): Unit
 

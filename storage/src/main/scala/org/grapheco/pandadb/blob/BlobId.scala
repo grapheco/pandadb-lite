@@ -23,9 +23,9 @@ object BlobIdGenerator {
 }
 
 //actually a string value
-case class BlobId(id1: String) {
+case class BlobId(id1: String)
 
-}
+case class BlobWithId(blobId:BlobId,blob: Blob)
 
 case class BlobPointer() {
     def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): Iterator[Blob] = ???

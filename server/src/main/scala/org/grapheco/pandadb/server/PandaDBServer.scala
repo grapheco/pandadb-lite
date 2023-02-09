@@ -60,8 +60,10 @@ class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryS
       responseObserver.onNext(resp)
     }
     while (queryResultIter.hasNext) {
+      val map = LynxMap(queryResultIter.next().toMap)
+      map
       val rowInBytes: Array[Byte] =
-        LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(queryResultIter.next().toMap)))
+        LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, map))
       val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(rowInBytes)).build()
       responseObserver.onNext(resp)
     }

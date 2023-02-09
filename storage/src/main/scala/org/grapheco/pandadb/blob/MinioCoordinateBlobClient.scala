@@ -7,6 +7,7 @@ import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.NodeId
 
 import java.io.{ByteArrayInputStream, InputStream}
+import scala.collection.mutable
 
 /**
  * @Author: echeco
@@ -20,6 +21,16 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
   private val num: Int = blobValueManagerArr.size
   private val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
 
+  /**
+   * 1.getServer
+   * 2.save blob
+   *
+   * @param nodeOrRelationId
+   * @param blobs
+   */
+   override def putBlobs(nodeOrRelationId: NodeId, blobs: mutable.Iterable[BlobWithId]) =
+     blobValueManagerArr(getServer(nodeOrRelationId)).putBlobs(blobs.toIterator.map(item=>(item.blobId,item.blob)))
+
   /*
   * 1. _getSBlobMetaMap
   * 2. iterator[(offset, length)] = map.keys().filter(key.startWith(property-id)).map(_ => map(_))
@@ -29,7 +40,7 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
     val response: InputStream = blobValueManagerArr(getServer(nodeId)).getStream(nodeId.toString)
     val is:ByteArrayInputStream = new ByteArrayInputStream(IOUtils.toByteArray(response))
     val sBlobMetaDataList: List[(String, (Long, Int))] = _getSBlobMetaMap(is).filter(_._1.startsWith(s"${propertyName}-")).toList.sortBy(_._2._1)
-    val blobs = _getBlobsByOffsetAndLength(sBlobMetaDataList, is)
+    val blobs: Iterator[Blob] = _getBlobsByOffsetAndLength(sBlobMetaDataList, is)
     response.close()
     is.close()
     blobs
@@ -46,6 +57,9 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
     response.close()
     blobs.next()
   }
+
+  override def rmBlobs(nodeIdOrRelationId: NodeId, blobIds: Iterator[BlobId]) =
+    blobValueManagerArr(getServer(nodeIdOrRelationId)).rmBlobs(blobIds)
 
   /*
     * 1. Get the corresponding BlobServer Client
@@ -85,7 +99,7 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
     }.toIterator
   }
 
-  protected def getServer(nodeOrRelationId: NodeId): Int = {
+  override protected def getServer(nodeOrRelationId: NodeId): Int = {
     (nodeOrRelationId % num).toInt
   }
 }

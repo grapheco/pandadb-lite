@@ -146,15 +146,15 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
   implicit def lynxId2RelationshipId(lynxId: LynxId): LynxRelationshipId = LynxRelationshipId(lynxId.value.asInstanceOf[Long])
 
-//  private def deleteNodes(ids: Seq[LynxId]): Int = {
-//    val deleteNodeCount: Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-//    statisticsImpl.decreaseNodes(deleteNodeCount)
-//    ids.foreach { id =>
-//      val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
-//      labelIds.foreach { id => statisticsImpl.decreaseNodeLabelCount(id, 1) }
-//    }
-//    deleteNodeCount
-//  }
+  private def deleteNodesNew(ids: Seq[LynxId]): Int = {
+    val deleteNodeCount: Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
+    statisticsImpl.decreaseNodes(deleteNodeCount)
+    ids.foreach { id =>
+      val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
+      labelIds.foreach { id => statisticsImpl.decreaseNodeLabelCount(id, 1) }
+    }
+    deleteNodeCount
+  }
 
   /**
    * An WriteTask object needs to be returned.
@@ -257,8 +257,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
 
     override def deleteNodes(ids: Seq[LynxId]): Unit = {
-      nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-      statisticsImpl.decreaseNodes(ids.size)
+      val deleteNodeCount:Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
+      statisticsImpl.decreaseNodes(deleteNodeCount)
       ids.foreach { id =>
         val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
         labelIds.foreach { id => statisticsImpl.decreaseNodeLabelCount(id, 1) }
@@ -373,6 +373,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 //      val unit = this.deleteNodes(Seq(lynxId))
 //      addNode(Some())
       ???
+//      Some(LynxNode)
     }
 
     override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] = {
