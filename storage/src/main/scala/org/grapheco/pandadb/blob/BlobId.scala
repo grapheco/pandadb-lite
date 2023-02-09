@@ -23,16 +23,19 @@ object BlobIdGenerator {
 }
 
 //actually a string value
-case class BlobId(id1: String)
+case class BlobId(id1: String) extends BlobPointer
 
 case class BlobWithId(blobId:BlobId,blob: Blob)
 
-case class BlobPointer() {
-    def getBlobs(nodeOrRelationId: NodeId, propertyKeyId: PropertyId): Iterator[Blob] = ???
-
+trait BlobPointer {
+    def getBlobs(nodeOrRelationId: NodeId, blobIds: Iterator[BlobId]): Iterator[Blob] =
+      MinioCoordinateBlobClient.getBlobs(nodeOrRelationId,blobIds)
+    def getBlob(nodeOrRelationId:NodeId,blobId: BlobId):Blob =
+      MinioCoordinateBlobClient.getBlob(nodeOrRelationId,blobId)
 }
 
 case class SBlobPointer() {
-  def getBlob(nodeOrRelationId: NodeId, propertyName: String): Iterator[Blob] = MinioCoordinateBlobClient.getBlob(nodeOrRelationId, propertyName)
+  def getBlob(nodeOrRelationId: NodeId, propertyName: String): Iterator[Blob] =
+    MinioCoordinateBlobClient.getBlob(nodeOrRelationId, propertyName)
 
 }

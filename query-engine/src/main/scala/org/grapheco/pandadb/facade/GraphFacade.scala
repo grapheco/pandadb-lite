@@ -8,7 +8,7 @@ import org.grapheco.lynx.runner._
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._
-import org.grapheco.pandadb.blob.{BlobPointer, SBlobPointer}
+import org.grapheco.pandadb.blob.{BlobId, BlobPointer, SBlobPointer}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
@@ -112,8 +112,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         case (keyId, value) => value match {
           case sBlobPointer: SBlobPointer=>
             (mapLynxPropKeyOfNodes(keyId).value,LynxList(sBlobPointer.getBlob(node.id, nodeStore.getPropertyKeyName(keyId).get).map(LynxBlob).toList))
-          case blobPointer: BlobPointer =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobPointer.getBlobs(node.id, keyId).map(LynxBlob).toList))
+          case blobId:BlobId =>
+            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(node.id,blobId)))
+          case blobIds:Array[BlobId]=>
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobIds(0).getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
@@ -127,8 +129,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         case (keyId, value) => value match {
           case sBlobPointer: SBlobPointer =>
             (mapLynxPropKeyOfRelationships(keyId).value, LynxList(sBlobPointer.getBlob(rel.id, relationStore.getPropertyKeyName(keyId).get).map(LynxBlob).toList))
-          case blobPointer: BlobPointer =>
-            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(blobPointer.getBlobs(rel.id, keyId).map(LynxBlob).toList))
+          case blobId: BlobId =>
+            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(rel.id, blobId)))
+          case blobIds: Array[BlobId] =>
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobIds(0).getBlobs(rel.id, blobIds.toIterator).map(LynxBlob).toList))
           case _ => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
         }
       })

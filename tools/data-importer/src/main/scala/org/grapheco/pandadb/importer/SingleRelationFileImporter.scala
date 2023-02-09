@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
@@ -95,22 +95,26 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
         batchData.foreach(line => {
           val lineArr = line.getAsArray
           val relation = _wrapEdge(lineArr)
-          val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
+          val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
           relation._5.foreach {
             case (propId, propValue) =>
               propValue match {
                 case blobImpl: Blob => {
                   val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-                  blobs.append((propId, Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
+                  val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+                  blobs.put(propId, Array(blobWithId))
+                  (propId, blobWithId)
                 }
                 case blobImplArr: Array[Blob] => {
-                  blobs.append((propId, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
+                  val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+                  blobs.put(propId, blobWithIds)
+                  (propId, blobWithIds)
                 }
                 case _ =>
               }
           }
           if (blobs.nonEmpty) {
-            //            blobStore.putBlobs(relation._1, blobs.toArray)
+            blobStore.putBlobs(relation._1, blobs.flatMap(_._2))
           }
           val serializedRel = serializer.encodeRelationship(relation._1, relation._2, relation._3, relation._4, relation._5)
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)

@@ -58,6 +58,12 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
     blobs.next()
   }
 
+  def getBlob(nodeOrRelationId: NodeId,blobId: BlobId):Blob =
+    blobValueManagerArr(getServer(nodeOrRelationId)).getBlob(blobId)
+
+  def getBlobs(nodeOrRelationId:NodeId,blobIds:Iterator[BlobId]):Iterator[Blob] =
+    blobValueManagerArr(getServer(nodeOrRelationId)).getBlobs(blobIds)
+
   override def rmBlobs(nodeIdOrRelationId: NodeId, blobIds: Iterator[BlobId]) =
     blobValueManagerArr(getServer(nodeIdOrRelationId)).rmBlobs(blobIds)
 

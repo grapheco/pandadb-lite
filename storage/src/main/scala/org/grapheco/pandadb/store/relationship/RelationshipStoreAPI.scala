@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -71,24 +71,24 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     relationLabelStore.getRelations(relationTypeId)
 
   override def relationSetProperty(relationId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
-    val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
+    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
     propertyValue match {
       case blobImpl: Blob =>
-        blobs.append((propertyKeyId, Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
+        blobs.put(propertyKeyId, Array(BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)))
       case blobImplArr: Array[Blob] =>
-        blobs.append((propertyKeyId, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
+        blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
       case _ =>
     }
     if (blobs.nonEmpty) {
-      //      blobStore.putBlobs(relationId, blobs.toArray)
+      blobStore.putBlobs(relationId, blobs.flatMap(_._2))
     }
     relationStore.get(relationId).foreach {
       rel =>
         propertyValue match {
           case blobImpl: Blob =>
-            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> BlobPointer()))
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)(0)))
           case blobImplArr: Array[Blob] => {
-            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> BlobPointer()))
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
           }
           case _ => relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> propertyValue))
         }
@@ -96,18 +96,9 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   }
 
   override def relationRemoveProperty(relationId: Long, propertyKeyId: Int): Any = {
-    val blobPropertyKeyId = new Array[PropertyId](1)
     relationStore.get(relationId).foreach {
       rel =>
-        val propertyValue = rel.properties.get(propertyKeyId).get
-        propertyValue match {
-          case blobPointer: BlobPointer => blobPropertyKeyId(0) = propertyKeyId
-          case _ =>
-        }
         relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties - propertyKeyId)
-    }
-    if (blobPropertyKeyId(0) != 0) {
-      //      blobStore.rmBlobs(relationId, blobPropertyKeyId(0))
     }
   }
 
@@ -136,38 +127,32 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   }
 
   override def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
-    val blobs = new mutable.ArrayBuffer[(PropertyId, Array[(BlobId, Blob)])]()
-    val propsWithoutBlob: Map[Int, Any] = props.map {
+    val blobs: mutable.HashMap[PropertyId, Array[BlobWithId]] = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
+    val propsWithBlobId: Map[Int, Any] = props.map {
       case (key, value) =>
         value match {
           case blobImpl: Blob =>
-            val blobPointer = BlobPointer()
             val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-            blobs.append((key, Array((blobId, blobImpl))))
-            (key, blobPointer)
+            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+            blobs.put(key, Array(blobWithId))
+            (key, blobWithId)
           case blobImplArr: Array[Blob] => {
-            blobs.append((key, blobImplArr.map(blob => (BlobIdGenerator.generateBlobId(blob), blob))))
-            (key, BlobPointer())
+            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+            blobs.put(key, blobWithIds)
+            (key, blobWithIds)
           }
           case _ => (key, value)
         }
     }
     if (blobs.nonEmpty) {
-      //      blobStore.putBlobs(relationshipId, blobs.toArray)
+      blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
     }
-    addRelation(new StoredRelationshipWithProperty(relationshipId, fromId, toId, typeId, propsWithoutBlob))
+    addRelation(new StoredRelationshipWithProperty(relationshipId, fromId, toId, typeId, propsWithBlobId))
   }
 
   override def deleteRelation(id: Long): Unit = {
     relationStore.get(id).foreach {
       relation =>
-        val properties = relation.properties
-        if (properties.nonEmpty) {
-          val blobs = properties.filter(kv => kv._2.isInstanceOf[BlobPointer]).keys.map(key => (id, key))
-          if (blobs.nonEmpty) {
-            //            blobStore.rmBlobs(blobs.toIterator)
-          }
-        }
         relationStore.delete(id)
         inRelationStore.delete(relation)
         outRelationStore.delete(relation)

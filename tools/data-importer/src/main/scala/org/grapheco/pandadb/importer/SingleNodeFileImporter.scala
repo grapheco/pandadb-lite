@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
@@ -84,22 +84,26 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
       batchData.foreach(line => {
         val lineArr = line.getAsArray
         val node = _wrapNode(lineArr)
-        val blobs = new mutable.ArrayBuffer[(PropertyId,Array[(BlobId, Blob)])]()
+        val blobs = new mutable.HashMap[PropertyId,Array[BlobWithId]]()
         node._3.foreach{
           case (propId,propValue)=>
             propValue match {
               case blobImpl: Blob => {
                 val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-                blobs.append((propId,Array((BlobIdGenerator.generateBlobId(blobImpl), blobImpl))))
+                val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+                blobs.put(propId, Array(blobWithId))
+                (propId, blobWithId)
               }
               case blobImplArr: Array[Blob] => {
-                blobs.append((propId,blobImplArr.map(blob=>(BlobIdGenerator.generateBlobId(blob),blob))))
+                val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+                blobs.put(propId, blobWithIds)
+                (propId, blobWithIds)
               }
               case _=>
             }
         }
         if (blobs.nonEmpty) {
-//          blobStore.putBlobs(node._1, blobs.toArray)
+          blobStore.putBlobs(node._1, blobs.flatMap(_._2))
         }
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
         val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, node._3)
