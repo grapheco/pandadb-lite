@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.store.relationship
 
-import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
 import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
@@ -75,6 +75,10 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     propertyValue match {
       case blobImpl: Blob =>
         blobs.put(propertyKeyId, Array(BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)))
+      case blobImplArr: List[LynxBlob] => {
+        val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
+        blobs.put(propertyKeyId, blobWithIds)
+      }
       case blobImplArr: Array[Blob] =>
         blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
       case _ =>
@@ -87,6 +91,9 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
         propertyValue match {
           case blobImpl: Blob =>
             relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)(0)))
+          case blobImplArr: List[LynxBlob] => {
+            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
+          }
           case blobImplArr: Array[Blob] => {
             relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
           }
@@ -136,6 +143,11 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
             val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
             blobs.put(key, Array(blobWithId))
             (key, blobWithId)
+          case blobImplArr: List[LynxBlob] => {
+            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
+            blobs.put(key, blobWithIds)
+            (key, blobWithIds)
+          }
           case blobImplArr: Array[Blob] => {
             val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
             blobs.put(key, blobWithIds)

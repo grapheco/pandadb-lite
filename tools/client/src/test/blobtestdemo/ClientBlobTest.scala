@@ -2,7 +2,7 @@ import ClientBlobTest.testConnectionPort
 import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
-import org.grapheco.lynx.types.property.LynxString
+import org.grapheco.lynx.types.property.{LynxBoolean, LynxString}
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.client.PandaClient
 import org.grapheco.pandadb.server.PandaDBServer
@@ -59,10 +59,30 @@ class ClientBlobTest {
   @Test
   def testBlob(): Unit = {
     val prop = s"Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car1.jpg')"
-    client.query(s"Create(a:BlobNode{photo:${prop}})")
-    val actualPlateNum = client.query("Match(n:BlobNode) Return n.photo->plateNum as plateNum;").next()
-      .get("plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
+    client.query(s"Create(a:BlobNode{photo:${prop},flag:true})")
+//    val actualPlateNum = client.query("Match(n:BlobNode) Return n.photo->plateNum as plateNum;").next()
+//      .get("plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
+
+    val v: Map[String, LynxValue] = client.query("Match(n:BlobNode) Return n.photo->plateNum,n.flag;").next()
+    val actualPlateNum = v.get("n.photo->plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
+    val flagProp = v.get("n.flag").get.asInstanceOf[LynxBoolean].value
     Assert.assertEquals("苏E730V7", actualPlateNum)
+    Assert.assertTrue(flagProp)
+  }
+
+  /**
+   * 1.AIPM cannot work when one prop contains multi-blob
+   */
+  @Test
+  def insertMultiBlobIntoPro():Unit = {
+    val prop = s"[Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car1.jpg'),Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car2.jpg')]"
+    client.query(s"Create(a:BlobNode{photo:${prop}})")
+    client.query("Match(n:BlobNode) Return n.photo->plateNum as plateNum;").next()
+      .get("plateNum").get.asInstanceOf[LynxList].value.foreach(v => println(v.asInstanceOf[LynxString].value))
+  }
+
+  def test2():Unit = {
+//    var prop1 =
   }
 
   @After
