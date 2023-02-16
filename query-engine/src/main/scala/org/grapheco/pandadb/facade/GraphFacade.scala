@@ -4,13 +4,15 @@ import org.grapheco.lynx._
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
 import org.grapheco.pandadb.store.meta.Statistics
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
 import org.grapheco.pandadb.util.Logging
+import org.opencypher.v9_0.expressions.SemanticDirection
+import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
 /**
  * @ClassName GraphFacade
@@ -186,6 +188,20 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     relationshipsIter
   }
 
+  def getRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
+    relationStore.findOutRelations(fromNodeId, edgeType)
+      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+  }
+
+  override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {
+    (direction match {
+      case BOTH => getRelationships(nodeId.value.asInstanceOf[Long]).flatMap(item =>
+        Seq(item, item.revert))
+      case INCOMING => getRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert)
+      case OUTGOING => getRelationships(nodeId.value.asInstanceOf[Long])
+    }).filter(_.startNode.id == nodeId)
+  }
+
   /**
    * Return all relationships as PathTriple.
    *
@@ -340,9 +356,28 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       true
     }
 
-    override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = ???
+    override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
 
-    override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] = ???
+      labels.foreach(lynxNodeLabel => {
+        val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
+        statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
+      }
+      )
+
+      props.foreach {
+        case (key, value) =>
+        nodeStore.nodeSetProperty(lynxId.toLynxInteger.value, nodePropNameToId(key.value).get, value.value)
+      }
+      nodeStore.getNodeById(lynxId.toLynxInteger.value).map(mapNode)
+
+    }
+
+    override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] = {
+      props.foreach { case (key, value) =>
+        relationStore.relationSetProperty(lynxId.toLynxInteger.value, relPropNameToId(key.value).get, value.value)
+      }
+      relationStore.getRelationById(lynxId.toLynxInteger.value).map(mapRelation)
+    }
   }
 
   private val runner: CypherRunner = new CypherRunner(this)

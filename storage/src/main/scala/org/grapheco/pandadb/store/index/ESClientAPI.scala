@@ -4,7 +4,9 @@ import org.apache.http.HttpHost
 import org.elasticsearch.action.admin.indices.alias.IndicesAliasesRequest
 import org.elasticsearch.action.admin.indices.alias.IndicesAliasesRequest.AliasActions
 import org.elasticsearch.action.admin.indices.delete.DeleteIndexRequest
+import org.elasticsearch.action.admin.indices.exists.indices.IndicesExistsRequest
 import org.elasticsearch.action.bulk.{BulkRequest, BulkResponse}
+import org.elasticsearch.action.get.GetRequest
 import org.elasticsearch.action.index.IndexRequest
 import org.elasticsearch.action.search.{SearchRequest, SearchResponse, SearchScrollRequest}
 import org.elasticsearch.client.indices.{CreateIndexRequest, GetIndexRequest}
@@ -17,12 +19,13 @@ import org.elasticsearch.script.Script
 import org.elasticsearch.search.Scroll
 import org.elasticsearch.search.builder.SearchSourceBuilder
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
+import org.grapheco.pandadb.util.Logging
 
 import java.util
 import scala.concurrent.Future
 
 
-class ESClientAPI(ESHostName:String, port:Int) {
+class ESClientAPI(ESHostName:String, port:Int) extends Logging{
 
   val client:RestHighLevelClient = new RestHighLevelClient(RestClient.builder(
     new HttpHost(ESHostName,port,"http"))
@@ -41,6 +44,10 @@ class ESClientAPI(ESHostName:String, port:Int) {
 
   def hasIndexProperty(Index: String, propertyName: String): Boolean ={
     val request = new GetIndexRequest(Index)
+    val existsResponse = client.indices().exists(request,RequestOptions.DEFAULT)
+    if(!existsResponse){
+      return false
+    }
     val response = client.indices().get(request, RequestOptions.DEFAULT)
 
     val sourceAsMap = response.getMappings.get(Index).sourceAsMap().get("properties")
@@ -106,6 +113,7 @@ class ESClientAPI(ESHostName:String, port:Int) {
 
 
   def searchIdByProperty(label:Seq[String],properties: Map[String, Any]): Iterator[Long]  ={
+    logger.debug(label.mkString+" "+properties.mkString+" get id from elasticsearch")
     val searchRequest:SearchRequest = new SearchRequest(label:_*)
     val searchSourceBuilder:SearchSourceBuilder = new SearchSourceBuilder()
 
