@@ -23,7 +23,7 @@ object PandaDBStarter extends Logging {
     if (args.length != 1) sys.error("Need conf file path.")
     val configFile: File = new File(args(0))
     _initContext(configFile)
-
+    logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort, PandaInstanceContext.getDataPath)
     server.start()
   }
