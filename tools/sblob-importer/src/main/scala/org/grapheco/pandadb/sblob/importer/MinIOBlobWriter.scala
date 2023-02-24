@@ -5,7 +5,7 @@ import org.grapheco.pandadb.sblob.importer.MinioTypeManager.ObjectName
 
 import java.io.InputStream
 
-case class MinIOBlobWriter(sBlobImportCmd: SBlobImportCmd, bucketName: String) {
+case class MinIOBlobWriter(sBlobImportCmd: SBlobImportCmd, bucketName: String) extends BlobWriter {
 
   private val minioClient: MinioClient = {
     val client :MinioClient = MinioClient.builder().endpoint(sBlobImportCmd.endPoint).credentials(sBlobImportCmd.accessKey, sBlobImportCmd.secretKey).build()

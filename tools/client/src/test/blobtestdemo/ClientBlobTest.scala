@@ -57,17 +57,12 @@ class ClientBlobTest {
   }
 
   @Test
-  def testBlob(): Unit = {
+  def plateNumTest(): Unit = {
     val prop = s"Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/car1.jpg')"
-    client.query(s"Create(a:BlobNode{photo:${prop},flag:true})")
-//    val actualPlateNum = client.query("Match(n:BlobNode) Return n.photo->plateNum as plateNum;").next()
-//      .get("plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
-
-    val v: Map[String, LynxValue] = client.query("Match(n:BlobNode) Return n.photo->plateNum,n.flag;").next()
+    client.query(s"Create(a:car{photo:${prop}})")
+    val v: Map[String, LynxValue] = client.query("Match(n:car) Return n.photo->plateNum;").next()
     val actualPlateNum = v.get("n.photo->plateNum").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
-    val flagProp = v.get("n.flag").get.asInstanceOf[LynxBoolean].value
     Assert.assertEquals("苏E730V7", actualPlateNum)
-    Assert.assertTrue(flagProp)
   }
 
   /**
@@ -81,8 +76,13 @@ class ClientBlobTest {
       .get("plateNum").get.asInstanceOf[LynxList].value.foreach(v => println(v.asInstanceOf[LynxString].value))
   }
 
-  def test2():Unit = {
-//    var prop1 =
+  @Test
+  def objectDetectTest():Unit = {
+    val prop = s"Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/banana.jpg')"
+    client.query(s"Create(a:fruit{image:${prop}})")
+    val v: Map[String, LynxValue] = client.query("Match(n:fruit) Return n.image->objectName as imageClassification;").next()
+    val fruit = v.get("imageClassification").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
+    Assert.assertEquals("banana", fruit)
   }
 
   @After

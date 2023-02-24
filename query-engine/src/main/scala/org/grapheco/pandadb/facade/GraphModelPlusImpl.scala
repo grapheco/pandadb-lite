@@ -3,6 +3,7 @@ package org.grapheco.pandadb.facade
 import org.grapheco.aipm.rpc.netio.AIPMRPCClient
 import org.grapheco.lynx.cypherplus.{Blob, GraphModelPlus, LynxBlob, SemanticComparator}
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.structural.HasProperty
 import org.grapheco.pandadb.PandaInstanceContext
@@ -18,8 +19,12 @@ import java.io.File
  */
 trait GraphModelPlusImpl extends GraphModelPlus {
   lazy val aipmClient: AIPMRPCClient = new AIPMRPCClient(PandaInstanceContext.getAIPMClientIP)
+
   override def getSubProperty(value: LynxValue, subPropertyKey: String): LynxValue = {
-    LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxBlob].blob.toBytes()))
+    value match {
+      case lynxBlob: LynxBlob => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxBlob].blob.toBytes()))
+      case _ => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxList].v.head.asInstanceOf[LynxBlob].blob.toBytes()))
+    }
   }
 
   override def getSemanticComparator(algoName: Option[String]): SemanticComparator = {
@@ -33,9 +38,10 @@ trait GraphModelPlusImpl extends GraphModelPlus {
   }
 
   override def getSubPropertyAtVersion(value: LynxValue, subPropertyKey: String, versionNumber: VerNum): LynxValue = {
-//    ToDo: Not finished.
+    //    ToDo: Not finished.
     LynxString("")
   }
+
   override def getPropertyAtVersion(hasProperty: HasProperty, propertyKeyName: String, versionNumber: VerNum): LynxValue = {
     // ToDo: Not finished.
     LynxString("")
