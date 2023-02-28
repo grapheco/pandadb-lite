@@ -5,8 +5,8 @@
 ### Rule 2: Logging: use Logging trait
 >
 > ```
-> class YourClass extends org.grapheco.pandadb.Logging {
->   logger.debug(s"hello...")
+>trait Logging {
+>   protected lazy val logger = Logger.getLogger(this.getClass)
 > }
 > ```
 > Yes! do not use println()!
