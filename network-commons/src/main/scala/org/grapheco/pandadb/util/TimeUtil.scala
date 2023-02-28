@@ -7,6 +7,7 @@ package org.grapheco.pandadb.util
  * @Modified By:
  */
 object TimeUtil extends Logging {
+  var enableTiming = false;
   def millsSecond2Time(ms: Long): String = {
     val ss: Int = 1000
     val mi: Int = ss * 60
@@ -25,12 +26,23 @@ object TimeUtil extends Logging {
     else if (second > 0) s"$second secs $milliSecond ms"
     else s"$milliSecond ms"
   }
-  def timeConsume(f: => Any): String = {
-    val startTime = System.currentTimeMillis
-    f
-    val endTime = System.currentTimeMillis()
-    logger.info(millsSecond2Time(endTime - startTime))
-    millsSecond2Time(endTime - startTime)
+
+  def timing[T](message: String = "", runnable: => T): T = if (enableTiming) {
+    val t1 = System.currentTimeMillis()
+    var result: T = null.asInstanceOf[T];
+    result = runnable
+
+    val t2 = System.currentTimeMillis()
+
+    println(new Exception().getStackTrace()(1).toString)
+
+    val elapsed = t2 - t1;
+    println(s"$message time cost: ${elapsed}ms")
+
+    result
+  }
+  else {
+    runnable
   }
 
 }
