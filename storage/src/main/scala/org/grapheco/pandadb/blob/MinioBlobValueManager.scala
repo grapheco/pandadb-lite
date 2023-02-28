@@ -2,7 +2,8 @@ package org.grapheco.pandadb.blob
 
 import _root_.org.apache.commons.io.IOUtils
 import _root_.org.grapheco.lynx.cypherplus.Blob
-import _root_.org.grapheco.pandadb.{PandaDBException, PandaInstanceContext}
+import _root_.org.grapheco.pandadb.PandaInstanceContext
+import _root_.org.grapheco.pandadb.exception.PandaDBException
 import io.minio._
 import io.minio.messages.DeleteObject
 

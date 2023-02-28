@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.storage
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.PandaDBException
+import org.grapheco.pandadb.exception.{ConfigException, PandaDBException}
+import org.grapheco.pandadb.util.Logging
 import org.rocksdb.{BlockBasedTableConfig, BloomFilter, CompactionStyle, CompressionType, LRUCache, Options}
 
 import java.io.{BufferedInputStream, File, FileInputStream}
@@ -14,7 +14,7 @@ import scala.collection.JavaConverters._
  * @Date: Created at 9:37 下午 2022/1/31
  * @Modified By:
  */
-class RocksDBConfigBuilder(rocksFile: File) extends LazyLogging{
+class RocksDBConfigBuilder(rocksFile: File) extends Logging{
   implicit def strToBoolean(str: String) = str.toBoolean
 
   def getOptions(): Options = {
@@ -141,7 +141,7 @@ class RocksDBConfigBuilder(rocksFile: File) extends LazyLogging{
       }
 
       case k => {
-        throw new PandaDBException(s"not support $k config setting")
+        throw new ConfigException(s"not support $k config setting")
       }
     }
     tableConfig.setFilterPolicy(new BloomFilter(bloomFilterBits, false))

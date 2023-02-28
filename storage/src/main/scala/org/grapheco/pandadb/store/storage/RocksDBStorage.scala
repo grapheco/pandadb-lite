@@ -1,12 +1,12 @@
 package org.grapheco.pandadb.store.storage
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.PandaDBException
+import org.grapheco.pandadb.exception.{ConfigException, DBOpenException, PandaDBException}
+import org.grapheco.pandadb.util.Logging
 import org.rocksdb._
 
 import java.io.File
 
-object RocksDBStorage extends LazyLogging{
+object RocksDBStorage extends Logging{
   RocksDB.loadLibrary()
 
   def getDB(path: String,
@@ -60,13 +60,13 @@ object RocksDBStorage extends LazyLogging{
       try {
         new RocksDBStorage(RocksDB.open(options, path))
       } catch {
-        case ex: Exception => throw new PandaDBException(s"$path, ${ex.getMessage}")
+        case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
       }
 
     } else {
       logger.debug("read setting file")
       val rocksFile = new File(rocksdbConfigPath)
-      if (!rocksFile.exists()) throw new PandaDBException("rocksdb config file not exist...")
+      if (!rocksFile.exists()) throw new ConfigException("rocksdb config file not exist...")
       val options = new RocksDBConfigBuilder(rocksFile).getOptions()
       val db = RocksDB.open(options, path)
       new RocksDBStorage(db)

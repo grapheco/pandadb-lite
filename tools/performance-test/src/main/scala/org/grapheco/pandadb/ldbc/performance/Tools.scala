@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import com.typesafe.scalalogging.LazyLogging
-
+import org.grapheco.pandadb.util.Logging
 import java.util.concurrent.TimeUnit
 
 /**
@@ -10,7 +9,7 @@ import java.util.concurrent.TimeUnit
  * @author: LiamGao
  * @create: 2022-03-24 17:54
  */
-object Tools extends LazyLogging{
+object Tools extends Logging{
   def printTimeCalculateResult(timeCostArray: Array[Long], apiName: String): Unit = {
     val costArray = timeCostArray.sorted.slice(1, timeCostArray.length - 1)
     val usTimeCost = costArray.sum / (costArray.length)

@@ -8,10 +8,11 @@ import io.grpc.stub.StreamObserver
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueSerializer}
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.lynx.types.property.LynxString
-import org.grapheco.pandadb.GraphDatabaseBuilder
+import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.network.Query.QueryResponse
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
+import org.grapheco.pandadb.util.Logging
 
 /**
  * @Author: Airzihao
@@ -19,7 +20,7 @@ import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
  * @Date: Created at 15:35 2022/4/1
  * @Modified By:
  */
-class PandaDBServer(bindPort: Int, dbPath: String) extends {
+class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
 
   private val _port: Int = bindPort
   private val _queryServer = new QueryServiceImpl(dbPath)
@@ -27,9 +28,14 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends {
 
   def start(): Unit = {
     _rpcServer.start()
+    logger.info(s"server enabled on 0.0.0.0:${PandaInstanceContext.getPort}")
+    logger.info("PandaDB server is started")
     Runtime.getRuntime.addShutdownHook(new Thread() {
       override def run(): Unit = {
+        logger.info("stopping")
+        _queryServer.db.close()
         _rpcServer.shutdown()
+        logger.info("PandaDB server is stopped")
       }
     })
     _rpcServer.awaitTermination()
@@ -37,8 +43,10 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends {
 
   def shutdown: Boolean = {
     // ToDo: Ensure the server is shutdown properly.
+    logger.info("stopping")
     _queryServer.db.close()
     _rpcServer.shutdown()
+    logger.info("PandaDB server is stopped")
     true
   }
 

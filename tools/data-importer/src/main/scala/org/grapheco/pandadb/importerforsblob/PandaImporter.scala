@@ -1,11 +1,11 @@
 package org.grapheco.pandadb.importerforsblob
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.importer.{CSVIOTools, GlobalArgs, ImportCmd, ImporterStatics, PDBMetaData, TimeUtil}
+import org.grapheco.pandadb.importer.{CSVIOTools, GlobalArgs, ImportCmd, ImporterStatics, PDBMetaData}
 import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.util.{Logging, TimeUtil}
 
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -17,7 +17,7 @@ import java.util.concurrent.{Executors, ScheduledExecutorService, TimeUnit}
  * @Date: Created at 20:20 2020/12/9
  * @Modified By:
  */
-object PandaImporter extends LazyLogging {
+object PandaImporter extends Logging {
 
   val importerStatics: ImporterStatics = new ImporterStatics
 

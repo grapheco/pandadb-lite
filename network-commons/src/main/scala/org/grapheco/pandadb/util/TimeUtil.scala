@@ -1,4 +1,4 @@
-package org.grapheco.pandadb.importer
+package org.grapheco.pandadb.util
 
 /**
  * @Author: Airzihao
@@ -6,7 +6,7 @@ package org.grapheco.pandadb.importer
  * @Date: Created at 13:36 2021/1/20
  * @Modified By:
  */
-object TimeUtil {
+object TimeUtil extends Logging {
   def millsSecond2Time(ms: Long): String = {
     val ss: Int = 1000
     val mi: Int = ss * 60
@@ -24,6 +24,13 @@ object TimeUtil {
     else if (minute > 0) s"$minute mins $second secs $milliSecond ms"
     else if (second > 0) s"$second secs $milliSecond ms"
     else s"$milliSecond ms"
+  }
+  def timeConsume(f: => Any): String = {
+    val startTime = System.currentTimeMillis
+    f
+    val endTime = System.currentTimeMillis()
+    logger.info(millsSecond2Time(endTime - startTime))
+    millsSecond2Time(endTime - startTime)
   }
 
 }

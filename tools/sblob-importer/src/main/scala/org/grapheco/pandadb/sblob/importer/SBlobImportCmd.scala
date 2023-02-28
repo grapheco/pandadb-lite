@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.sblob.importer
 
-import org.grapheco.pandadb.PandaDBException
+import org.grapheco.pandadb.exception.PandaDBException
 import org.grapheco.pandadb.store.meta.TypeManager.NodeId
 
 import java.io.File

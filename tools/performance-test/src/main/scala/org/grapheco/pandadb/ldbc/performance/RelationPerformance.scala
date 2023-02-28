@@ -1,9 +1,9 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.PandaDBException
+import org.grapheco.pandadb.exception.{LabelNotFoundException, PandaDBException}
 import org.grapheco.pandadb.ldbc.performance.Tools.printTimeCalculateResult
 import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationshipWithProperty}
+import org.grapheco.pandadb.util.Logging
 
 import scala.collection.mutable.ArrayBuffer
 
@@ -13,7 +13,7 @@ import scala.collection.mutable.ArrayBuffer
  * @author: LiamGao
  * @create: 2022-03-24 17:51
  */
-class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends LazyLogging{
+class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Logging{
   private var startTime: Long = _
   private val costArray: ArrayBuffer[Long] = ArrayBuffer.empty
 
@@ -43,7 +43,7 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends LazyL
         val r = relationshipStore.getRelationById(rId)
         testInRelationData.append(r.get)
       }
-      else throw new PandaDBException(s"no such relation type: $rType")
+      else throw new LabelNotFoundException(s"no such relation type: $rType")
     })
     testInRelationData.toArray
   }

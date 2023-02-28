@@ -1,4 +1,4 @@
-package org.grapheco.pandadb
+package org.grapheco.pandadb.exception
 
 /**
  * @Author: Airzihao

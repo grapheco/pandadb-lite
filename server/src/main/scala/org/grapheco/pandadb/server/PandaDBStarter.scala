@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.server
 
-import com.typesafe.scalalogging.LazyLogging
 import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.util.Logging
 
 import java.io.{File, FileReader}
 import java.util.Properties
@@ -13,7 +13,7 @@ import java.util.Properties
  * @Modified By:
  */
 
-object PandaDBStarter extends LazyLogging {
+object PandaDBStarter extends Logging {
 
   def main(args: Array[String]): Unit = {
     /*
@@ -23,7 +23,7 @@ object PandaDBStarter extends LazyLogging {
     if (args.length != 1) sys.error("Need conf file path.")
     val configFile: File = new File(args(0))
     _initContext(configFile)
-
+    logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort, PandaInstanceContext.getDataPath)
     server.start()
   }
@@ -36,9 +36,12 @@ object PandaDBStarter extends LazyLogging {
     PandaInstanceContext.setAIPMClientIP(props.getProperty("aipm.ip"))
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
-    if (props.containsKey("esHostName") && props.containsKey("esPort")) {
+    if(props.containsKey("esHostName")&&props.containsKey("esPort")){
+      logger.info("Enable  external index engine of elasticsearch")
       PandaInstanceContext.setESHostName(props.getProperty("esHostName"))
       PandaInstanceContext.setESPort(props.getProperty("esPort").toInt)
+    }else{
+      logger.info("The external index engine is not started")
     }
     if (props.containsKey("minioEndPoint") && props.containsKey("minioAccessKey")
       && props.containsKey("minioSecretKey")) {

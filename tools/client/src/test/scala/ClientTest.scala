@@ -1,10 +1,7 @@
 import ClientTest.testConnectionPort
 import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.composite.LynxList
-import org.grapheco.lynx.types.property.LynxString
-import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.client.PandaClient
+import org.grapheco.pandadb.client.PandaDBDriver
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
@@ -39,7 +36,7 @@ object ClientTest {
 }
 class ClientTest {
 
-  val client: PandaClient = new PandaClient("127.0.0.1", testConnectionPort)
+  val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort)
 
   @Test
   def test(): Unit = {

@@ -1,7 +1,8 @@
 package org.grapheco.pandadb.importer
 
-import com.typesafe.scalalogging.LazyLogging
-import org.grapheco.pandadb.{PandaDBException, PandaInstanceContext}
+import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.exception.{DataImportException, PandaDBException}
+import org.grapheco.pandadb.util.Logging
 
 import java.io.{File, FileReader}
 import java.util.Properties
@@ -12,7 +13,7 @@ import java.util.Properties
  * @Date: Created at 11:41 2021/1/14
  * @Modified By:
  */
-case class ImportCmd(args: Array[String]) extends LazyLogging{
+case class ImportCmd(args: Array[String]) extends Logging{
   val funcName: String = args(0)
   val initConfig: Unit = {
     val confPath = _getArgByName("conf")
@@ -25,8 +26,8 @@ case class ImportCmd(args: Array[String]) extends LazyLogging{
 
   val nodeFileList: List[File] = {
     val nodesFilesPath: Array[String] = _getArgByName("nodes").split(",")
-    if (nodesFilesPath(0) == "") {
-      throw new Exception("No node file detected.")
+    if(nodesFilesPath(0) == "") {
+      throw new DataImportException("No node file detected.")
     } else {
       nodesFilesPath.map(filePath => new File(filePath)).toList
     }
@@ -43,7 +44,7 @@ case class ImportCmd(args: Array[String]) extends LazyLogging{
     val dbFile = new File(_getArgByName("db-path"))
     if (!dbFile.exists()) dbFile.mkdirs()
     if (!dbFile.isDirectory || dbFile.listFiles().length != 0) {
-      throw new Exception(s"The export db path ${dbFile.getAbsolutePath} is not an empty directory.")
+      throw new DataImportException(s"The export db path ${dbFile.getAbsolutePath} is not an empty directory.")
     }
     dbFile
   }
@@ -55,32 +56,32 @@ case class ImportCmd(args: Array[String]) extends LazyLogging{
 
   val nodeDBPath: String = {
     val path = _getArgByName("nodeDBPath")
-    if (advancdeMode && path == "") throw new PandaDBException("nodeDBPath is blank.")
+    if (advancdeMode && path == "") throw new DataImportException("nodeDBPath is blank.")
     path
   }
   val nodeLabelDBPath: String = {
     val path = _getArgByName("nodeLabelDBPath")
-    if (advancdeMode && path == "") throw new PandaDBException("nodeLabelDBPath is blank.")
+    if (advancdeMode && path == "") throw new DataImportException("nodeLabelDBPath is blank.")
     path
   }
   val relationDBPath: String = {
     val path = _getArgByName("relationDBPath")
-    if (advancdeMode && path == "") throw new PandaDBException("relationDBPath is blank.")
+    if (advancdeMode && path == "") throw new DataImportException("relationDBPath is blank.")
     path
   }
   val inRelationDBPath: String = {
     val path = _getArgByName("inRelationDBPath")
-    if (advancdeMode && path == "") throw new PandaDBException("inRelationDBPath is blank.")
+    if (advancdeMode && path == "") throw new DataImportException("inRelationDBPath is blank.")
     path
   }
   val outRelationDBPath: String = {
     val path = _getArgByName("outRelationDBPath")
-    if (advancdeMode && path == "") throw new PandaDBException("outRelationDBPath is blank.")
+    if (advancdeMode && path == "") throw new DataImportException("outRelationDBPath is blank.")
     path
   }
   val relationTypeDBPath: String = {
     val path = _getArgByName("relationTypeDBPath")
-    if (advancdeMode && path == "") throw new PandaDBException("relationTypeDBPath is blank.")
+    if (advancdeMode && path == "") throw new DataImportException("relationTypeDBPath is blank.")
     path
   }
 
