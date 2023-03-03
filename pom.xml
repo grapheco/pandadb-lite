@@ -144,7 +144,7 @@
                 <exclusions>
                     <exclusion>
                         <groupId>org.grapheco</groupId>
-                        <artifactId>lynx</artifactId>
+                        <artifactId>lynx-cypherplus</artifactId>
                     </exclusion>
                 </exclusions>
             </dependency>

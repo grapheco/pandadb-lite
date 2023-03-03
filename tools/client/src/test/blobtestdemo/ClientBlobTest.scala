@@ -4,7 +4,7 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.{LynxBoolean, LynxString}
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.client.PandaClient
+import org.grapheco.pandadb.client.PandaDBDriver
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
@@ -23,7 +23,8 @@ import scala.concurrent.Future
 object ClientBlobTest {
   val testConnectionPort = 7600
   val dbPath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
-  PandaInstanceContext.setAIPMClientIP("10.0.82.148:8283")
+//  PandaInstanceContext.setAIPMClientIP("10.0.82.148:8283")
+  PandaInstanceContext.setAIPMClientIP("10.0.82.211:8283")
   PandaInstanceContext.setMinioEndPoint("http://10.0.82.143:9001")
   PandaInstanceContext.setMinioAccessKey("myminioadmin")
   PandaInstanceContext.setMinioSecretKey("myminioadmin")
@@ -44,7 +45,7 @@ object ClientBlobTest {
 }
 class ClientBlobTest {
 
-  val client: PandaClient = new PandaClient("127.0.0.1", testConnectionPort)
+  val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort)
 
   @Test
   def test(): Unit = {
@@ -83,6 +84,16 @@ class ClientBlobTest {
     val v: Map[String, LynxValue] = client.query("Match(n:fruit) Return n.image->objectName as imageClassification;").next()
     val fruit = v.get("imageClassification").get.asInstanceOf[LynxList].value.head.asInstanceOf[LynxString].value
     Assert.assertEquals("banana", fruit)
+  }
+
+  @Test
+  def faceTest():Unit = {
+    val prop = s"Blob.fromFile('${TestUtils.getModuleRootPath}/testSpace/testInput/bluejoe2.jpg')"
+    client.query(s"Create(a:teacher{image:${prop}})")
+    val v: Map[String, LynxValue] = client.query("Match(n:teacher) Return n.image->extractFaceFeature as faceFeature;").next()
+    val face = v.get("faceFeature").get.asInstanceOf[LynxList].value.head
+    println(face)
+//    Assert.assertEquals("banana", fruit)
   }
 
   @After

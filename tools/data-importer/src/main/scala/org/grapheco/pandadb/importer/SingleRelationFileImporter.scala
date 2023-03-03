@@ -96,7 +96,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
           val lineArr = line.getAsArray
           val relation = _wrapEdge(lineArr)
           val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-          relation._5.foreach {
+          val propsWithBlobId: Map[Int, Any]  = relation._5.map {
             case (propId, propValue) =>
               propValue match {
                 case blobImpl: Blob => {
@@ -110,13 +110,13 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
                   blobs.put(propId, blobWithIds)
                   (propId, blobWithIds)
                 }
-                case _ =>
+                case _ =>(propId, propValue)
               }
           }
           if (blobs.nonEmpty) {
             blobStore.putBlobs(relation._1, blobs.flatMap(_._2))
           }
-          val serializedRel = serializer.encodeRelationship(relation._1, relation._2, relation._3, relation._4, relation._5)
+          val serializedRel = serializer.encodeRelationship(relation._1, relation._2, relation._3, relation._4, propsWithBlobId)
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
           storeBatch.put(RelationshipSerializer.encodeRelationshipKey(relation._1), serializedRel)
           inBatch.put(RelationshipSerializer.encodeDirectedRelationshipKey(relation._3, relation._4, relation._2), BaseSerializer.encodeLong(relation._1))

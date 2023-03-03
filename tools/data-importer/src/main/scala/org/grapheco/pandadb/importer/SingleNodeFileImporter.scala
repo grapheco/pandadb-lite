@@ -85,7 +85,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
         val lineArr = line.getAsArray
         val node = _wrapNode(lineArr)
         val blobs = new mutable.HashMap[PropertyId,Array[BlobWithId]]()
-        node._3.foreach{
+        val propsWithBlobId: Map[Int, Any] = node._3.map{
           case (propId,propValue)=>
             propValue match {
               case blobImpl: Blob => {
@@ -99,14 +99,14 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
                 blobs.put(propId, blobWithIds)
                 (propId, blobWithIds)
               }
-              case _=>
+              case _=>(propId,propValue)
             }
         }
         if (blobs.nonEmpty) {
           blobStore.putBlobs(node._1, blobs.flatMap(_._2))
         }
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
-        val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, node._3)
+        val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, propsWithBlobId)
         node._2.foreach(labelId => _countMapAdd(innerTaskNodeCountByLabel, labelId, 1L))
         keys.foreach(pair =>{
           nodeBatch.put(pair._1, serializedNodeValue)

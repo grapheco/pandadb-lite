@@ -10,6 +10,7 @@ import org.grapheco.pandadb.PandaInstanceContext
 import org.opencypher.v9_0.expressions.VerNum
 
 import java.io.File
+import scala.language.postfixOps
 
 /**
  * @Author: Airzihao
@@ -29,8 +30,27 @@ trait GraphModelPlusImpl extends GraphModelPlus {
 
   override def getSemanticComparator(algoName: Option[String]): SemanticComparator = {
     new SemanticComparator {
-      override def compare(a: LynxValue, b: LynxValue): Option[Double] = Some(0.0)
+      override def compare(a: LynxValue, b: LynxValue): Option[Double] = {
+        if (a.asInstanceOf[LynxList].v.isEmpty || b.asInstanceOf[LynxList].v.isEmpty) Some(0.0)
+        else {
+          val aStr = a.asInstanceOf[LynxList].v.head.asInstanceOf[LynxString].v.replaceAll("vector: ", "")
+          val bStr = b.asInstanceOf[LynxList].v.head.asInstanceOf[LynxString].v.replaceAll("vector: ", "")
+          val aArr: List[Double] = aStr.split("\n").map(_.toDouble).toList
+          val bArr: List[Double] = bStr.split("\n").map(_.toDouble).toList
+          Some(_featureFaceSimilarity(aArr, bArr))
+        }
+      }
     }
+  }
+
+  def _featureFaceSimilarity(feature1: List[Double], feature2: List[Double]): Double = {
+    if (feature1.length != feature2.length) {
+      throw new Exception("Face feature's length not equal.")
+    }
+    val delta: List[Double] = feature1.zip(feature2).map(pair => pair._1 - pair._2)
+    val norm = math.sqrt(delta.map(math.pow(_, 2)).sum)
+    val sim = 1 - norm
+    sim
   }
 
   override def getInternalBlob(bid: String): Blob = {

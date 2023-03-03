@@ -2,7 +2,7 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.client.PandaClient
+import org.grapheco.pandadb.client.PandaDBDriver
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
 
@@ -23,7 +23,7 @@ object BlobTest {
 }
 class BlobTest {
 
-  val client: PandaClient = new PandaClient("10.0.82.144", 7601)
+  val client: PandaDBDriver = new PandaDBDriver("10.0.82.144", 7601)
 
   @Test
   def plateNumTest(): Unit = {
