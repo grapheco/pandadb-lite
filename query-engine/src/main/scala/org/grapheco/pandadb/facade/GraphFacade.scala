@@ -188,18 +188,35 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     relationshipsIter
   }
 
-  def getRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
+  def getOutRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
     relationStore.findOutRelations(fromNodeId, edgeType)
       .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
-
+  def getInRelationships(toNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
+    relationStore.findInRelations(toNodeId, edgeType)
+      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+  }
   override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {
-    (direction match {
-      case BOTH => getRelationships(nodeId.value.asInstanceOf[Long]).flatMap(item =>
-        Seq(item, item.revert))
-      case INCOMING => getRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert)
-      case OUTGOING => getRelationships(nodeId.value.asInstanceOf[Long])
-    }).filter(_.startNode.id == nodeId)
+    direction match {
+      case BOTH => getOutRelationships(nodeId.value.asInstanceOf[Long]).++(getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert))
+      case INCOMING => getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert)
+      case OUTGOING => getOutRelationships(nodeId.value.asInstanceOf[Long])
+    }
+  }
+
+  override def expand(id: LynxId, filter: RelationshipFilter, direction: SemanticDirection): Iterator[PathTriple] = {
+    if(filter.types.length>0){
+      direction match {
+        case BOTH => getOutRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value))
+          .++(getInRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value)).map(_.revert))
+        case INCOMING => getInRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value)).map(_.revert)
+        case OUTGOING => getOutRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value))
+      }
+    }else{
+      expand(id, direction).filter(t => filter.matches(t.storedRelation))
+    }
+
+
   }
 
   /**
@@ -380,7 +397,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
   }
 
-  private val runner: CypherRunner = new CypherRunner(this)
+  val runner: CypherRunner = new CypherRunner(this)
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
