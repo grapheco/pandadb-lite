@@ -2,7 +2,7 @@ package org.grapheco.pandadb.facade
 
 import org.grapheco.lynx._
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, WriteTask, IndexManager, Index}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
@@ -113,6 +113,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       })
   }
 
+  protected def mapNode(nodeId: Long): PandaNode = {
+    PandaNode(nodeId,Seq(),Seq[(String,LynxValue)]())
+  }
+
   protected def mapRelation(rel: StoredRelationship): PandaRelationship = {
     PandaRelationship(rel.id,
       rel.from, rel.to,
@@ -121,6 +125,22 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         case (keyId, value) => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
       })
   }
+
+  override def indexManager: IndexManager = {
+    new IndexManager {
+      val esPropertyIndexManager: ESPropertyIndexManager = getESPropertyIndexManager
+      override def createIndex(index: Index): Unit = {
+        index.properties.map(propName=>esPropertyIndexManager.buildNodeIndex(index.labelName.value, propName.value))
+      }
+
+      override def dropIndex(index: Index): Unit = {
+        esPropertyIndexManager.dropIndex(index.labelName.value, index.properties.map(_.value).toSeq)
+      }
+
+      override def indexes: Array[Index] = Array.empty
+    }
+  }
+
 
   def nodeAt(id: Long): Option[PandaNode] = nodeStore.getNodeById(id).map(mapNode)
 
@@ -190,12 +210,34 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
   def getOutRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
     relationStore.findOutRelations(fromNodeId, edgeType)
-      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
+//      .map(rel =>  PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
   def getInRelationships(toNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
     relationStore.findInRelations(toNodeId, edgeType)
-      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
+//      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
+
+  override def paths(startNodeFilter: NodeFilter,
+                     relationshipFilter: RelationshipFilter,
+                     endNodeFilter: NodeFilter,
+                     direction: SemanticDirection,
+                     upperLimit: Int,
+                     lowerLimit: Int): Iterator[LynxPath] = {
+    val originStations = nodes(startNodeFilter)
+    originStations.flatMap { originStation =>
+      val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
+      val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
+      firstStop.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
+    }
+      .filter(x=>{
+      nodeAt(x.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
+    })
+//      .filter(_.endNode.forall(endNodeFilter.matches))
+//      .filter(x=>endNodeFilter.matches(x.endNode.get))
+  } // path 新增节点的不能是已有的节点!!!
+
   override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {
     direction match {
       case BOTH => getOutRelationships(nodeId.value.asInstanceOf[Long]).++(getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert))
@@ -215,8 +257,6 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }else{
       expand(id, direction).filter(t => filter.matches(t.storedRelation))
     }
-
-
   }
 
   /**

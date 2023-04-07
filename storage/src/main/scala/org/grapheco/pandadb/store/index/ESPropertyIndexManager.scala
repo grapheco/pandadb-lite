@@ -2,15 +2,16 @@ package org.grapheco.pandadb.store.index
 
 import org.elasticsearch.action.ActionListener
 import org.elasticsearch.action.bulk.{BulkRequest, BulkResponse}
-import org.elasticsearch.action.get.GetRequest
 import org.elasticsearch.action.index.IndexRequest
 import org.elasticsearch.action.update.UpdateRequest
 import org.elasticsearch.client.RequestOptions
+import org.grapheco.pandadb.exception.NotConfigIndexManagerException
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.store.relationship.{RelationStoreSPI, StoredRelationshipWithProperty}
+import org.grapheco.pandadb.util.Logging
 
 import java.lang.Thread.sleep
-import java.util
+import java.util.UUID
 import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
@@ -21,7 +22,8 @@ import scala.concurrent.Future
  * @Date: Created at 13:28 2022/10/23
  * @Modified By:
  */
-class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationStoreSPI, esClientAPI:ESClientAPI) extends PropertyIndexManager {
+class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationStoreSPI, esClientAPI:ESClientAPI)
+  extends PropertyIndexManager with Logging {
   // pls: Connect to the es cluster and impl the following functions.
 
   private val client = if(esClientAPI==null) null else esClientAPI.client
@@ -30,7 +32,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   }
   //TODO build Index batchSize Configurable
   override def buildNodeIndex(label: String, propertyName: String): Future[Boolean] = {
-
+    if(client==null) throw NotConfigIndexManagerException("No external indexing engine configured")
     Future{
       val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
@@ -45,13 +47,9 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       var request_num = 0
       val listener: ActionListener[BulkResponse] = new ActionListener[BulkResponse]() {
         override def onResponse(response: BulkResponse): Unit = {
-          import java.text.SimpleDateFormat
-          import java.util.Date
-          val formatter = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z")
-          val date = new Date(System.currentTimeMillis)
           import_num += 1000
           val import_num_request_l = import_num_request + 1000
-          println(formatter.format(date) + " total import" + import_num + "data items" + " batch import" + import_num_request_l + "data items")
+          logger.info("total import" + import_num + "data items" + " batch import" + import_num_request_l + "data items")
           import_num_request += 1000
         }
 
@@ -86,13 +84,14 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
               request_num = 0
               val endTime = System.currentTimeMillis
               val useTime = (endTime - startTime) / 1000.0
-              println("Time consuming of import 5000000 data items :" + useTime)
+              logger.info("Time consuming of import 5000000 data items :" + useTime)
               startTime = System.currentTimeMillis
             }
           }
           count = 0
         }
       })
+      logger.info(s"$count pieces of data remaining")
       for (item <- 0 to count - 1) {
         val jsonMap = new java.util.HashMap[String, Object]()
         jsonMap.put(propertyName, arr_node(item).properties.get(propertyId).getOrElse("").asInstanceOf[Object])
@@ -112,6 +111,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   }
 
   override def buildNodeIndex(labelId: Int, propertyId: Int): Future[Boolean] = {
+    if(client==null) throw NotConfigIndexManagerException("No external indexing engine configured")
     Future{
       val label = nodeStore.getLabelName(labelId).get
       val propertyName = nodeStore.getPropertyKeyName(propertyId).get
@@ -192,7 +192,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   }
 
   override def buildRelationIndex(typeName: String, propertyName: String): Future[Boolean] ={
-
+    if(client==null) throw NotConfigIndexManagerException("No external indexing engine configured")
     Future{
       val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
@@ -277,9 +277,8 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
   }
 
   override def buildRelationIndex(typeId: Int,propertyId: Int): Future[Boolean] = {
+    if(client==null) throw NotConfigIndexManagerException("No external indexing engine configured")
     Future{
-
-
       val request: BulkRequest = new BulkRequest()
       var responses: BulkResponse = null
 
@@ -382,12 +381,13 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
     true
   }
 
-  override def dropIndex(label: String, propertyName: String): Future[Boolean] = {
-
+  override def dropIndex(label: String, propertyNames: Seq[String]): Future[Boolean] = {
+    println("删除索引"+label)
     Future{
-      esClientAPI.reindexDropProperty(label,label+"_temp",propertyName)
+      val suffix = UUID.randomUUID()
+      esClientAPI.reindexDropProperty(label,label+s"_$suffix",propertyNames)
       esClientAPI.dropIndex(label)
-      esClientAPI.createAlias(label+"_temp",label)
+      esClientAPI.createAlias(label+s"_$suffix",label)
       true
     }
 

@@ -77,11 +77,12 @@ class ESClientAPI(ESHostName:String, port:Int) extends Logging{
       client.reindex(request, RequestOptions.DEFAULT)
     }
   }
-  def reindexDropProperty(sourceIndex:String,destIndex:String,propertyName:String): Unit ={
+  def reindexDropProperty(sourceIndex:String,destIndex:String,propertyNames:Seq[String]): Unit ={
     val request:ReindexRequest = new ReindexRequest()
     request.setSourceIndices(sourceIndex)
-    request.setScript(new Script(s"if(ctx._source.containsKey('$propertyName')){ctx._source.remove('$propertyName')}"))
-
+    propertyNames.foreach(propertyName=>{
+      request.setScript(new Script(s"if(ctx._source.containsKey('$propertyName')){ctx._source.remove('$propertyName')}"))
+    })
     request.setDestIndex(destIndex)
     val bulkResponse:BulkByScrollResponse =
       client.reindex(request, RequestOptions.DEFAULT)
