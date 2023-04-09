@@ -2,17 +2,19 @@ package org.grapheco.pandadb.facade
 
 import org.grapheco.lynx._
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, WriteTask, IndexManager, Index}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, IndexManager, NodeFilter, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
-import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
+import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager, FulltextIndexManager, IndexStore}
 import org.grapheco.pandadb.store.meta.Statistics
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
 import org.grapheco.pandadb.util.Logging
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
+
+import scala.collection.Iterator
 
 /**
  * @ClassName GraphFacade
@@ -23,10 +25,14 @@ import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOI
  */
 class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
+                  indexStore: IndexStore,
                   statistics: Statistics,
                   onClose: => Unit,
-                  esClientAPI: Option[ESClientAPI]=Option.empty
+//                  esClientAPI: Option[ESClientAPI]=Option.empty
                  ) extends Logging with GraphModel {
+
+  override val indexManager = new FulltextIndexManager(indexStore, nodeStore)
+
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
     nodeLabelId match {
@@ -126,20 +132,20 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       })
   }
 
-  override def indexManager: IndexManager = {
-    new IndexManager {
-      val esPropertyIndexManager: ESPropertyIndexManager = getESPropertyIndexManager
-      override def createIndex(index: Index): Unit = {
-        index.properties.map(propName=>esPropertyIndexManager.buildNodeIndex(index.labelName.value, propName.value))
-      }
-
-      override def dropIndex(index: Index): Unit = {
-        esPropertyIndexManager.dropIndex(index.labelName.value, index.properties.map(_.value).toSeq)
-      }
-
-      override def indexes: Array[Index] = Array.empty
-    }
-  }
+//  override def indexManager: IndexManager = {
+//    new IndexManager {
+//      val esPropertyIndexManager: ESPropertyIndexManager = getESPropertyIndexManager
+//      override def createIndex(index: Index): Unit = {
+//        index.properties.map(propName=>esPropertyIndexManager.buildNodeIndex(index.labelName.value, propName.value))
+//      }
+//
+//      override def dropIndex(index: Index): Unit = {
+//        esPropertyIndexManager.dropIndex(index.labelName.value, index.properties.map(_.value).toSeq)
+//      }
+//
+//      override def indexes: Array[Index] = Array.empty
+//    }
+//  }
 
 
   def nodeAt(id: Long): Option[PandaNode] = nodeStore.getNodeById(id).map(mapNode)
@@ -169,43 +175,70 @@ class GraphFacade(nodeStore: NodeStoreSPI,
    */
   override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
 
-  def getESPropertyIndexManager(): ESPropertyIndexManager = {
-    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI.orNull)
-  }
+//  def getESPropertyIndexManager(): ESPropertyIndexManager = {
+//    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI.orNull)
+//  }
+
+//  /*
+//  * Filter the nodes.
+//  * Returns: An iterator of filtered nodes.
+//  * */
+//  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
+//    //    1. extract the filter conditions from the nodeFilter
+//    //    2. Check whether the property is indexed.
+//    //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
+//    val label = nodeFilter.labels.map(x => x.value)
+//    val kvs = nodeFilter.properties.map(x => (x._1.value, x._2.value))
+//    var nodesIter: Iterator[LynxNode] = null
+//    if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
+//      nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
+//    } else {
+//      nodesIter = nodes().filter(nodeFilter.matches)
+//    }
+//    nodesIter
+//  }
+
+//  private def refinedNodes(nodes: Iterator[LynxNode], nodeFilter: NodeFilter): Iterator[LynxNode] = {
+//    val properties = nodeFilter.properties.keys.toSet
+//    val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, isOptimal = true)
+//    if (indexHandlerOption.isEmpty) return nodes.filter(nodeFilter.matches)
+//    val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
+//    val (indexedKVs, remainKVs) = nodeFilter.properties.partition(pair => indexedPros.contains(pair._1))
+//    val newNodes = indexHandler.search(indexedKVs).map(mapNode)
+//    val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs)
+//    refinedNodes(newNodes, newNodeFilter)
+//  }
 
   /*
-  * Filter the nodes.
-  * Returns: An iterator of filtered nodes.
-  * */
+    * Filter the nodes.
+    * Returns: An iterator of filtered nodes.
+    * */
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
-    //    1. extract the filter conditions from the nodeFilter
-    //    2. Check whether the property is indexed.
-    //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
-    val label = nodeFilter.labels.map(x => x.value)
-    val kvs = nodeFilter.properties.map(x => (x._1.value, x._2.value))
-    var nodesIter: Iterator[LynxNode] = null
-    if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
-      nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
+    val properties = nodeFilter.properties.keys.toSet
+    val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, isOptimal = true)
+    if (indexHandlerOption.nonEmpty){
+      val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
+      val (indexedKVs, remainKVs) = nodeFilter.properties.partition(pair => indexedPros.contains(pair._1))
+      val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs)
+      indexHandler.search(indexedKVs).map(mapNode).filter(newNodeFilter.matches)
     } else {
-      nodesIter = nodes().filter(nodeFilter.matches)
+      nodes().filter(nodeFilter.matches)
     }
-    nodesIter
   }
-
 
   override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
     //    same as nodes(filter)
-    val typeNames = relationshipFilter.types.map(x => x.value)
-    val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
+//    val typeNames = relationshipFilter.types.map(x => x.value)
+//    val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
 
-    var relationshipsIter: Iterator[PathTriple] = null
-    if (getESPropertyIndexManager.hasIndex(typeNames, kvs.keys.toSeq)) {
-      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeNames, kvs)
-        .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-    } else {
-      relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
-    }
-    relationshipsIter
+//    var relationshipsIter: Iterator[PathTriple] = null
+//    if (getESPropertyIndexManager.hasIndex(typeNames, kvs.keys.toSeq)) {
+//      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeNames, kvs)
+//        .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+//    } else {
+//
+//    }
+    relationships().filter(f => relationshipFilter.matches(f.storedRelation))
   }
 
   def getOutRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {

@@ -122,7 +122,7 @@ class ESClientAPI(ESHostName:String, port:Int) extends Logging{
       .boolQuery()
     println(properties)
     for((k,v)<- properties){
-      println((k,v))
+      println((k,v))// TODO trim
       query.must(QueryBuilders.matchPhraseQuery(k,v))
     }
     searchSourceBuilder.query(query)

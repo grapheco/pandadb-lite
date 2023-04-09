@@ -35,6 +35,8 @@ trait NodeStoreSPI {
 
   def deleteNodesByLabel(labelId: Int): Unit
 
+  def getDBPath(): String
+
   def getLabelName(labelId: Int): Option[String];
 
   def getLabelId(labelName: String): Option[Int];

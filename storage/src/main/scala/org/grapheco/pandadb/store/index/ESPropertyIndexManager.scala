@@ -15,7 +15,6 @@ import java.util.UUID
 import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
-
 /**
  * @Author: Airzihao
  * @Description:
@@ -374,7 +373,7 @@ class ESPropertyIndexManager(nodeStore:NodeStoreSPI, relationshipStore:RelationS
       for (propertyName <- propertyNames) {
         val result = esClientAPI.hasIndexProperty(label, propertyName)
         if (result == false) {
-          return false
+          return false //TODO bug
         }
       }
     }

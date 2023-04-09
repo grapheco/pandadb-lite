@@ -1,7 +1,7 @@
 package org.grapheco.pandadb
 
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.index.ESClientAPI
+import org.grapheco.pandadb.store.index.{ESClientAPI, IndexStore}
 import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -34,6 +34,7 @@ object GraphDatabaseBuilder extends Logging {
     }
 
     val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
+    val indexStore = new IndexStore(nodeMetaDB)
     val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",
       s"${dataPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
     val relationMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
@@ -48,14 +49,16 @@ object GraphDatabaseBuilder extends Logging {
       graphFacade = new GraphFacade(
         nodeStore,
         relationStore,
+        indexStore,
         statistics,
         () => {},
-        Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort()))
+//        Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort())) //TODO use abs index store api
       )
     }else{
       graphFacade = new GraphFacade(
         nodeStore,
         relationStore,
+        indexStore,
         statistics,
         () => {},
       )
