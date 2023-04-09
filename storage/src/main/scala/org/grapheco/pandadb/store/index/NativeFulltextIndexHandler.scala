@@ -13,7 +13,7 @@ import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 
 class NativeFulltextIndexHandler extends IndexHandler {
 
-  private val commitInterval: Int = 1000
+  private val commitInterval: Int = 0
   private val isRealtime = commitInterval == 0
   private var dir: FSDirectory = null
   private var analyzer: StandardAnalyzer = null
@@ -23,6 +23,7 @@ class NativeFulltextIndexHandler extends IndexHandler {
   private var nodeStore: NodeStoreSPI = null
 
   override def open(index: Index, _nodeStore: NodeStoreSPI): IndexHandler = {
+    nodeStore = _nodeStore
     dir = FSDirectory.open(Paths.get(s"${nodeStore.getDBPath}/${index.name}"))
     analyzer = new StandardAnalyzer()
     val writerConfig = new IndexWriterConfig(analyzer)
@@ -31,7 +32,6 @@ class NativeFulltextIndexHandler extends IndexHandler {
     writer = new IndexWriter(dir, writerConfig)
     reader = DirectoryReader.open(writer)
     searcher = new IndexSearcher(reader)
-    nodeStore = _nodeStore
     this
   }
 

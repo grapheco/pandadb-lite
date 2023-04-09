@@ -1,10 +1,12 @@
 package org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
+import org.grapheco.lynx.LynxResult
+
 import java.io.File
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.facade.GraphFacade
-import org.junit.{After, Before, Test}
+import org.junit.{After, Assert, Before, Test}
 import org.grapheco.pandadb.test.TestUtils
 
 class GraphFacadeNativeFulltextIndexTest {
@@ -15,7 +17,7 @@ class GraphFacadeNativeFulltextIndexTest {
   @Before
   def init(): Unit = {
     db = GraphDatabaseBuilder.newEmbeddedDatabase(outputRoot)
-    (1 to 6).map { id => {
+    Seq.range(1, 7).map { id => {
       db.cypher(
         s"""
           |create (n: Person {name: 'test$id', intro: '$id.person.person', age: ${id}0})
@@ -24,10 +26,10 @@ class GraphFacadeNativeFulltextIndexTest {
         s"""
            |create (n: Movie {Title: 'test${id}', intro: '${id}.movie.movie', length: ${id}0})
            |""".stripMargin)
-      db.cypher(
-        s"""
-           |match (n: Person {name: 'test${id}'}), (m: Person {Title: 'test${id}'}) create (n) -[r: Direct]->(m);
-           |""".stripMargin)
+//      db.cypher(
+//        s"""
+//           |match (n: Person {name: 'test${id}'}), (m: Person {Title: 'test${id}'}) create (n) -[r: Direct]->(m);
+//           |""".stripMargin)
 
     }}
   }
@@ -39,13 +41,60 @@ class GraphFacadeNativeFulltextIndexTest {
     if (file.exists()) FileUtils.deleteDirectory(file)
   }
 
+
   @Test
   def createAndDeleteTest(): Unit = {
     db.cypher(
       """
-        |create index on :person(birthday)
-        |""".stripMargin).show()
-    //    Assert.assertFalse(nodeStore.allNodes().hasNext)
+        |create index on :Person(name)
+        |""".stripMargin)
+    db.cypher(
+      """
+        |create index on :Movie(intro, name)
+        |""".stripMargin)
+    val res = db.cypher(
+      """
+        |match (n:Person) where n.intro = '1.person.person' return n.name
+        |""".stripMargin).records().toArray
+    Assert.assertTrue(res.size == 1)
+    Assert.assertTrue(res.head.toMap.get("n.name").get.value.asInstanceOf[String]=="test1")
+  }
+
+  @Test(expected = classOf[Exception])
+  def noLabelTest(): Unit = {
+    db.cypher(
+      """
+        |create index on :movie(intro)
+        |""".stripMargin)
+  }
+
+  @Test(expected = classOf[Exception])
+  def duplicatedIndexTest(): Unit = {
+    db.cypher(
+      """
+        |create index on :Movie(intro, Title)
+        |""".stripMargin)
+    db.cypher(
+      """
+        |create index on :Movie(Title, intro)
+        |""".stripMargin)
+  }
+
+  @Test(expected = classOf[Exception])
+  def
+  noPropTest(): Unit = {
+    db.cypher(
+      """
+        |create index on :Movie(dname)
+        |""".stripMargin)
+  }
+
+  @Test
+  def noLabelPropTest(): Unit = { //TODO add label-prop binding?
+    db.cypher(
+      """
+        |create index on :Movie(name)
+        |""".stripMargin)
   }
 
 }

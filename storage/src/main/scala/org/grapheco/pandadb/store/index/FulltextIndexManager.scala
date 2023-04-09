@@ -15,23 +15,19 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
   implicit def index2LynxIndex(index: Index): lynx.runner.Index = {
     val lynxLabelOption = nodeStore.getLabelName(index.labelId).map(LynxNodeLabel)
     if (lynxLabelOption.isEmpty) throw new Exception(s"index2LynxIndex: no labelId ${index.labelId}")
-    else {
-      val lynxProperties = index.propertyIds.map { id => nodeStore.getPropertyKeyName(id).map(LynxPropertyKey) }
-      if (lynxProperties.filter(_.isEmpty).nonEmpty) throw new Exception(s"index2LynxIndex: propertyId missing")
-      else lynx.runner.Index(lynxLabelOption.get, lynxProperties.map(_.get))
-    }
+    val lynxProperties = index.propertyIds.map { id => nodeStore.getPropertyKeyName(id).map(LynxPropertyKey) }
+    if (lynxProperties.filter(_.isEmpty).nonEmpty) throw new Exception(s"index2LynxIndex: propertyId missing")
+    lynx.runner.Index(lynxLabelOption.get, lynxProperties.map(_.get))
   }
 
   implicit def lynxIndex2Index(index: lynx.runner.Index): Index = {
     val labelIdOption = nodeStore.getLabelId(index.labelName.value).map(LabelId(_))
-    if (labelIdOption.isEmpty) throw new Exception(s"lynxIndex2Index: no labelName ${index.labelName}")
-    else {
-      val ids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value))
-      if (ids.filter(_.isEmpty).nonEmpty) throw new Exception(s"lynxIndex2Index: propertyName missing")
-      else Index(getLynxIndexName(index), labelIdOption.get, ids.map(_.get), collection.immutable.Map {
-        "driver" -> getLynxIndexDriverName(index)
-      })
-    }
+    if (labelIdOption.isEmpty) throw new IndexInfeasibleException(s"lynxIndex2Index: no labelName ${index.labelName}")
+    val ids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value))
+    if (ids.filter(_.isEmpty).nonEmpty) throw new IndexInfeasibleException(s"lynxIndex2Index: propertyName missing")
+    Index(getLynxIndexName(index), labelIdOption.get, ids.map(_.get), collection.immutable.Map {
+      "driver" -> getLynxIndexDriverName(index)
+    })
   }
 
   private def putItems2Dict4Search(index: Index, handle: IndexHandler) = {
@@ -58,7 +54,7 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
 
   //TODO remove after lynx add index name
   private def getLynxIndexName(index: lynx.runner.Index) = {
-    s"${index.labelName.value}${index.properties.map(_.value).toArray.sorted.map( id => s"-${id}").toString}"
+    s"${index.labelName.value}-${index.properties.map(_.value).toArray.sorted.mkString("-")}"
   }
 
   //TODO remove after lynx add index driver name
@@ -101,39 +97,32 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
   }
 
   override def createIndex(index: lynx.runner.Index): Unit = {
-    if (indexHandlerDict.filter(_._2 ==  (index.labelName, index.properties)).nonEmpty){
-      throw new Exception(s"cannot create multi indexes on the same label-props combination")
-    } else {
-      val name = getLynxIndexName(index)
-      if (lynxIndexCache.filter(_._2._1 == name).nonEmpty){
-        throw new Exception(s"cannot create indexes with a same name")
-      } else {
-        indexStore.add(index)
-        val handler = getIndexHandler(index)
-        indexHandlerDict.put(handler, (index.labelName, index.properties))
-        putItems2Dict4Search(index, handler)
-        indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach {pair =>
-          indexHitCache.remove(pair._1)
-        }
-      }
+    if (indexHandlerDict.filter(_._2 ==  (index.labelName, index.properties)).nonEmpty)
+      throw new IndexDuplicatedException(s"cannot create multi indexes on the same label-props combination")
+    val name = getLynxIndexName(index)
+    if (lynxIndexCache.filter(_._2._1 == name).nonEmpty)
+      throw new IndexDuplicatedException(s"cannot create indexes with a same name")
+    val handler = getIndexHandler(index)
+    indexStore.add(index)
+    indexHandlerDict.put(handler, (index.labelName, index.properties))
+    putItems2Dict4Search(index, handler)
+    indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach {pair =>
+      indexHitCache.remove(pair._1)
     }
   }
 
   override def dropIndex(index: lynx.runner.Index): Unit = {
-    if (lynxIndexCache.get(index).nonEmpty) {
-      indexStore.delete(index)
-      val handler = indexHandlerDict.filter(_._2 == (index.labelName, index.properties)).head._1
-      indexHandlerDict4Search.filter(_._2.contains(handler)).foreach{ pair =>
-        indexHandlerDict4Search.remove(pair._1)
-      }
-      indexHitCache.filter(_._2.filter(_._1 == handler).nonEmpty).foreach { pair =>
-        indexHitCache.remove(pair._1)
-      }
-      handler.close()
-      handler.destroy()
-    } else {
-      throw new Exception(s"no index found")
+    if (lynxIndexCache.get(index).isEmpty) throw new IndexNotFoundException()
+    indexStore.delete(index)
+    val handler = indexHandlerDict.filter(_._2 == (index.labelName, index.properties)).head._1
+    indexHandlerDict4Search.filter(_._2.contains(handler)).foreach{ pair =>
+      indexHandlerDict4Search.remove(pair._1)
     }
+    indexHitCache.filter(_._2.filter(_._1 == handler).nonEmpty).foreach { pair =>
+      indexHitCache.remove(pair._1)
+    }
+    handler.close()
+    handler.destroy()
   }
 
   override def indexes: Array[lynx.runner.Index] = { //TODO should call this directly instead of calling indexHandleDict
@@ -141,3 +130,7 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
   }
 
 }
+
+case class IndexDuplicatedException(message: String) extends  Exception (message)
+case class IndexNotFoundException(message: String="") extends  Exception (message)
+case class IndexInfeasibleException(message: String) extends  Exception (message)

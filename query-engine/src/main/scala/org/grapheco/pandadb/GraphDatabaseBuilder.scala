@@ -31,13 +31,16 @@ object GraphDatabaseBuilder extends Logging {
     }
 
     val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
-    val indexStore = new IndexStore(nodeMetaDB)
     val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",
       s"${dataPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
     val relationMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(s"${dataPath}/${DBNameMap.relationDB}", "default",
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
       s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+
+    val indexMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.indexMetaDB}")
+    val indexStore = new IndexStore(indexMetaDB)
+
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statistics = new Statistics(statisticsDB, nodeStore, relationStore)
     statistics.init()
