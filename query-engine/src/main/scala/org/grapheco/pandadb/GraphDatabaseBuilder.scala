@@ -18,9 +18,6 @@ import java.io.File
  */
 object GraphDatabaseBuilder extends Logging {
 
-  val subDirs = Set("auth", "index", "indexId", "indexMeta", "nodeLabel", "nodeMeta", "nodes",
-    "inEdge", "outEdge", "relationMeta", "relLabelIndex", "rels", "statistics", "metadata")
-
   def newEmbeddedDatabase(dataPath: String, rocksdbConfPath: String = "default"): GraphFacade = {
     val file = new File(dataPath)
     if (!file.exists()) {

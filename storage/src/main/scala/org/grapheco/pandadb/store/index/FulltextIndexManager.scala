@@ -63,7 +63,7 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
 
   //TODO remove after lynx add index driver name
   private def getLynxIndexDriverName(index: lynx.runner.Index) = {
-    "NativeFulltextIndexer"
+    "NativeFulltextIndexHandler"
   }
 
   private def find1stIndexHandler(labels: Seq[LynxNodeLabel], properties: collection.immutable.Set[LynxPropertyKey]): Option[IndexHandler] = {

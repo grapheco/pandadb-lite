@@ -12,7 +12,7 @@ import org.junit.{After, BeforeClass, Test}
 
 import java.time.LocalDate
 
-object GraphFacadeIndexTest{
+object GraphFacadeESIndexTest{
   var db: GraphFacade = _
   var dbPath = "/data/renhao/ldbc100/ldbc100.db"
 
@@ -24,12 +24,12 @@ object GraphFacadeIndexTest{
   }
 }
 
-class GraphFacadeIndexTest {
+class GraphFacadeESIndexTest {
 
   @Test
   def test(): Unit ={
     //29sec
-    GraphFacadeIndexTest.db.cypher("match (n:comment) where n.id=626388287057302 return n").show()
+    GraphFacadeESIndexTest.db.cypher("match (n:comment) where n.id=626388287057302 return n").show()
   }
   @Test
   def testNodeIndex(): Unit ={
@@ -37,7 +37,7 @@ class GraphFacadeIndexTest {
     val labels = Array("comment").map(x => new LynxNodeLabel(x))
     val map_properties = Map(LynxPropertyKey("locationIP") -> LynxString("117.104.248.211"))
     val nodeIndexFilter = NodeFilter(labels.toSeq, map_properties)
-    GraphFacadeIndexTest.db.nodes(nodeIndexFilter).foreach(println)  }
+    GraphFacadeESIndexTest.db.nodes(nodeIndexFilter).foreach(println)  }
   @Test
   def testRelationIndex(): Unit ={
     //933ms
@@ -45,11 +45,11 @@ class GraphFacadeIndexTest {
     val d = LocalDate.of(2011, 8, 30)
     val map_properties = Map(LynxPropertyKey("creationDate") -> LynxDate(d))
     val indexRelationFilter = RelationshipFilter(relaTypes, map_properties)
-    GraphFacadeIndexTest.db.relationships(indexRelationFilter).foreach(println)
+    GraphFacadeESIndexTest.db.relationships(indexRelationFilter).foreach(println)
   }
 
   @After
   def onStop(): Unit = {
-    GraphFacadeIndexTest.db.close()
+    GraphFacadeESIndexTest.db.close()
   }
 }
