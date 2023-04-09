@@ -216,11 +216,17 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
     val properties = nodeFilter.properties.keys.toSet
     val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, isOptimal = true)
+    logger.debug(s"try to filter nodes using NodeFilter $nodeFilter and IndexHandler $indexHandlerOption")
     if (indexHandlerOption.nonEmpty){
       val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
       val (indexedKVs, remainKVs) = nodeFilter.properties.partition(pair => indexedPros.contains(pair._1))
       val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs)
-      indexHandler.search(indexedKVs).map(mapNode).filter(newNodeFilter.matches)
+      logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
+      val iter = indexHandler.search(indexedKVs.map {kv =>
+        nodeStore.getPropertyKeyId(kv._1.value).get -> kv._2.value.asInstanceOf[String]
+      }).map(mapNode)
+      if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
+      else iter.filter(newNodeFilter.matches)
     } else {
       nodes().filter(nodeFilter.matches)
     }

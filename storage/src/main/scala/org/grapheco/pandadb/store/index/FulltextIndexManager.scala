@@ -2,11 +2,14 @@ package org.grapheco.pandadb.store.index
 import org.grapheco.lynx
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
 import org.grapheco.pandadb.store.node.NodeStoreSPI
+import org.grapheco.pandadb.util.Logging
 import org.opencypher.v9_0.util.LabelId
 
 import scala.collection.mutable.{Map, Set}
+import scala.util.{Success, Failure}
+import scala.concurrent.ExecutionContext.Implicits.global
 
-class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) extends lynx.runner.IndexManager {
+class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) extends lynx.runner.IndexManager with Logging{
   private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey])] = Map()
   private val indexHandlerDict4Search: Map[(LynxNodeLabel, LynxPropertyKey), Set[IndexHandler]] = Map()
   private val lynxIndexCache: Map[lynx.runner.Index, (String, IndexHandler)] = Map()
@@ -14,9 +17,9 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
 
   implicit def index2LynxIndex(index: Index): lynx.runner.Index = {
     val lynxLabelOption = nodeStore.getLabelName(index.labelId).map(LynxNodeLabel)
-    if (lynxLabelOption.isEmpty) throw new Exception(s"index2LynxIndex: no labelId ${index.labelId}")
+    if (lynxLabelOption.isEmpty) throw new IndexInfeasibleException(s"index2LynxIndex: no labelId ${index.labelId}")
     val lynxProperties = index.propertyIds.map { id => nodeStore.getPropertyKeyName(id).map(LynxPropertyKey) }
-    if (lynxProperties.filter(_.isEmpty).nonEmpty) throw new Exception(s"index2LynxIndex: propertyId missing")
+    if (lynxProperties.filter(_.isEmpty).nonEmpty) throw new IndexInfeasibleException(s"index2LynxIndex: propertyId missing")
     lynx.runner.Index(lynxLabelOption.get, lynxProperties.map(_.get))
   }
 
@@ -74,6 +77,7 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
 
   private def findOptimalIndexHandler(labels: Seq[LynxNodeLabel], properties: collection.immutable.Set[LynxPropertyKey]): Option[IndexHandler] = {
     val handlers = labels.flatMap{l => properties.map{p => indexHandlerDict4Search.get(l, p).getOrElse(Set())}.flatten}.groupBy(h => h).mapValues(_.size)
+    logger.debug(s"get handlers ${handlers}")
     if (handlers.nonEmpty)
       Option(handlers.maxBy(_._2)._1)
     else
@@ -103,11 +107,17 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
     if (lynxIndexCache.filter(_._2._1 == name).nonEmpty)
       throw new IndexDuplicatedException(s"cannot create indexes with a same name")
     val handler = getIndexHandler(index)
-    indexStore.add(index)
-    indexHandlerDict.put(handler, (index.labelName, index.properties))
-    putItems2Dict4Search(index, handler)
-    indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach {pair =>
-      indexHitCache.remove(pair._1)
+    handler.indexBatchAync(nodeStore.getNodesByLabel(index.labelId)).onComplete{
+      case Success(result) => {
+        indexStore.add(index)
+        indexHandlerDict.put(handler, (index.labelName, index.properties))
+        putItems2Dict4Search(index, handler)
+        indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach { pair =>
+          indexHitCache.remove(pair._1)
+        }
+        logger.debug(s"Index $index building finished")
+      }
+      case Failure(e) => throw new IndexFailedException(s"Index $index building failed: $e")
     }
   }
 
@@ -134,3 +144,4 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
 case class IndexDuplicatedException(message: String) extends  Exception (message)
 case class IndexNotFoundException(message: String="") extends  Exception (message)
 case class IndexInfeasibleException(message: String) extends  Exception (message)
+case class IndexFailedException(message: String) extends  Exception (message)

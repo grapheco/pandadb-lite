@@ -2,16 +2,17 @@ package org.grapheco.pandadb.store.index
 
 import java.nio.file.Paths
 import org.apache.lucene.analysis.standard.StandardAnalyzer
-import org.apache.lucene.document.{Document, Field, TextField}
-import org.apache.lucene.index.{DirectoryReader, IndexWriter, IndexWriterConfig}
-import org.apache.lucene.queryparser.classic.MultiFieldQueryParser
-import org.apache.lucene.search.{IndexSearcher, Query}
+import org.apache.lucene.document.{Document, Field, StringField, TextField}
+import org.apache.lucene.index.{DirectoryReader, IndexWriter, IndexWriterConfig, Term}
+import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, Query, Sort, TermQuery}
 import org.apache.lucene.store.FSDirectory
-import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.LynxPropertyKey
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.util.Logging
 
-class NativeFulltextIndexHandler extends IndexHandler {
+import scala.concurrent.Future
+import scala.concurrent.ExecutionContext.Implicits.global
+
+class NativeFulltextIndexHandler extends IndexHandler with Logging{
 
   private val commitInterval: Int = 0
   private val isRealtime = commitInterval == 0
@@ -21,9 +22,11 @@ class NativeFulltextIndexHandler extends IndexHandler {
   private var reader: DirectoryReader = null
   private var searcher: IndexSearcher = null
   private var nodeStore: NodeStoreSPI = null
+  private var index: Index = null
 
-  override def open(index: Index, _nodeStore: NodeStoreSPI): IndexHandler = {
+  override def open(_index: Index, _nodeStore: NodeStoreSPI): IndexHandler = {
     nodeStore = _nodeStore
+    index = _index
     dir = FSDirectory.open(Paths.get(s"${nodeStore.getDBPath}/${index.name}"))
     analyzer = new StandardAnalyzer()
     val writerConfig = new IndexWriterConfig(analyzer)
@@ -42,9 +45,22 @@ class NativeFulltextIndexHandler extends IndexHandler {
     dir.close()
   }
 
-  private def getNodeByDocId(docId: Int): StoredNodeWithProperty = {
-    val nodeId: Long = searcher.doc(docId).get("id").toLong
-    nodeStore.getNodeById(nodeId).get
+  override def indexBatchAync(nodes: Iterator[StoredNodeWithProperty]): Future[Boolean] = Future {
+    nodes.map { node => {
+      (node.id, node.properties.filter(kv => index.propertyIds.contains(kv._1)))
+    }
+    }.filter(_._2.nonEmpty).foreach { node => {
+      val document = new Document()
+      document.add(new StringField("_ID", node._1.toString, Field.Store.YES))
+      node._2.foreach {
+        f => document.add(new StringField(f._1.toString, f._2.asInstanceOf[String], Field.Store.NO))
+      }
+      writer.addDocument(document)
+      logger.debug(s"indexing $document")
+    }
+    }
+    commiteTask.run()
+    true
   }
 
   private val commiteTask = new java.util.TimerTask {def run() = {
@@ -69,9 +85,12 @@ class NativeFulltextIndexHandler extends IndexHandler {
     document
   }
 
-  private def buildQuery(kv: Map[LynxPropertyKey, LynxValue]): Query = {
-    new MultiFieldQueryParser(kv.keys.toArray.map(_.value), analyzer).
-      parse(kv.values.toArray.mkString(" and "))
+  private def buildQuery(kv: Map[Int, String]): Query = {
+    val finalQuery = new BooleanQuery.Builder()
+    kv.map{ fv =>
+      finalQuery.add(new TermQuery(new Term(fv._1.toString, fv._2)), BooleanClause.Occur.MUST)
+    }
+    finalQuery.build()
   }
 
   def write(kv: Map[String, String]): Unit = {
@@ -81,7 +100,7 @@ class NativeFulltextIndexHandler extends IndexHandler {
     }
   }
 
-  def delete(kv: Map[LynxPropertyKey, LynxValue]): Unit = {
+  def delete(kv: Map[Int, String]): Unit = {
     writer.deleteDocuments(buildQuery(kv))
     if (isRealtime) {
       commiteTask.run()
@@ -95,9 +114,17 @@ class NativeFulltextIndexHandler extends IndexHandler {
     }
   }
 
-  override def search(terms: Map[LynxPropertyKey, LynxValue]): Iterator[StoredNodeWithProperty] = {
-    val hits = searcher.search(buildQuery(terms), Int.MaxValue) //TODO allow all results
-    hits.scoreDocs.map(d => { getNodeByDocId(d.doc)
+
+  private def getNodeByDocId(docId: Int): StoredNodeWithProperty = {
+    val nodeId: Long = searcher.doc(docId).get("_ID").toLong
+    nodeStore.getNodeById(nodeId).get
+  }
+
+  override def search(terms: Map[Int, String]): Iterator[StoredNodeWithProperty] = {
+    val docs = searcher.search(buildQuery(terms), Int.MaxValue, Sort.INDEXORDER)
+    logger.debug(s"searching ${buildQuery(terms)}, ${docs.totalHits}")
+    docs.scoreDocs.map(d => {
+      getNodeByDocId(d.doc)
     }).toIterator
   }
 

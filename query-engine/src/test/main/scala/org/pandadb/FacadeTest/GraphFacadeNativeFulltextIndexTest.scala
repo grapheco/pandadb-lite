@@ -26,12 +26,23 @@ class GraphFacadeNativeFulltextIndexTest {
         s"""
            |create (n: Movie {Title: 'test${id}', intro: '${id}.movie.movie', length: ${id}0})
            |""".stripMargin)
-//      db.cypher(
-//        s"""
-//           |match (n: Person {name: 'test${id}'}), (m: Person {Title: 'test${id}'}) create (n) -[r: Direct]->(m);
-//           |""".stripMargin)
+      db.cypher(
+        s"""
+           |match (n: Person {name: 'test${id}'}), (m: Movie{Title: 'test${id}'}) create (n) -[r: Direct]->(m);
+           |""".stripMargin)
 
     }}
+
+    db.cypher(
+      """
+        |create index on :Person(name, intro)
+        |""".stripMargin)
+    db.cypher(
+      """
+        |create index on :Movie(intro, name)
+        |""".stripMargin)
+
+    Thread.sleep(1000)
   }
 
   @After
@@ -41,24 +52,35 @@ class GraphFacadeNativeFulltextIndexTest {
     if (file.exists()) FileUtils.deleteDirectory(file)
   }
 
+  @Test
+  def createErrorRelTest(): Unit = {
+    db.cypher(
+      s"""
+         |match (n: Person {name: 'test1'}), (m: Person{Title: 'test1'}) create (n) -[r: Direct]->(m);
+         |""".stripMargin)
+  }
 
   @Test
-  def createAndDeleteTest(): Unit = {
-    db.cypher(
-      """
-        |create index on :Person(name)
-        |""".stripMargin)
-    db.cypher(
-      """
-        |create index on :Movie(intro, name)
-        |""".stripMargin)
+  def exactMatchingTest(): Unit = {
     val res = db.cypher(
       """
-        |match (n:Person) where n.intro = '1.person.person' return n.name
+        |match (n:Person) where n.intro = '2.person.person' return n.name
         |""".stripMargin).records().toArray
     Assert.assertTrue(res.size == 1)
-    Assert.assertTrue(res.head.toMap.get("n.name").get.value.asInstanceOf[String]=="test1")
+    Assert.assertTrue(res.head.toMap.get("n.name").get.value.asInstanceOf[String]=="test2")
   }
+
+  @Test
+  def keywordMatchingTest(): Unit = {
+    val res1 = db.cypher( // TODO distinguish = and contains
+      """
+        |match (n:Person) where n.intro contains '1.person.person' return n.name
+        |""".stripMargin).records().toArray
+    Assert.assertTrue(res1.size == 1)
+    Assert.assertTrue(res1.head.toMap.get("n.name").get.value.asInstanceOf[String] == "test1")
+  }
+
+
 
   @Test(expected = classOf[Exception])
   def noLabelTest(): Unit = {

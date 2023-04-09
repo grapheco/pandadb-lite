@@ -1,11 +1,13 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.LynxPropertyKey
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 
+import scala.concurrent.Future
+
 trait IndexHandler{
-  def search(terms: Map[LynxPropertyKey, LynxValue]): Iterator[StoredNodeWithProperty]
+  def indexBatchAync(nodes: Iterator[StoredNodeWithProperty]): Future[Boolean]
+
+  def search(terms: Map[Int, String]): Iterator[StoredNodeWithProperty]
 
   def open(index: Index, nodeStore: NodeStoreSPI): IndexHandler
 
