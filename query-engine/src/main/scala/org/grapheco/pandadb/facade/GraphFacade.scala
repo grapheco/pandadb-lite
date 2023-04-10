@@ -90,7 +90,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   private def mapLynxPropKeyOfRelationships(id: Int): LynxPropertyKey =
     relationStore.getPropertyKeyName(id).map(LynxPropertyKey).getOrElse(LynxPropertyKey("unknown"))
 
-  private def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = {
+  private def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = {//TODO add index if exists
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
@@ -375,7 +375,6 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         }
       ).toIterator
     }
-
 
     override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
       id =>

@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.store.index
 
 import java.nio.file.Paths
+import org.apache.commons.io.FileUtils
 import org.apache.lucene.analysis.standard.StandardAnalyzer
 import org.apache.lucene.document.{Document, Field, StringField, TextField}
 import org.apache.lucene.index.{DirectoryReader, IndexWriter, IndexWriterConfig, Term}
@@ -9,6 +10,7 @@ import org.apache.lucene.store.FSDirectory
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.util.Logging
 
+import java.io.File
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -16,6 +18,7 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
 
   private val commitInterval: Int = 0
   private val isRealtime = commitInterval == 0
+  private var fileDir: File = _
   private var dir: FSDirectory = null
   private var analyzer: StandardAnalyzer = null
   private var writer: IndexWriter = null
@@ -27,7 +30,9 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   override def open(_index: Index, _nodeStore: NodeStoreSPI): IndexHandler = {
     nodeStore = _nodeStore
     index = _index
-    dir = FSDirectory.open(Paths.get(s"${nodeStore.getDBPath}/${index.name}"))
+    val path = s"${nodeStore.getDBPath}/${index.name}"
+    fileDir = new File(path)
+    dir = FSDirectory.open(Paths.get(path))
     analyzer = new StandardAnalyzer()
     val writerConfig = new IndexWriterConfig(analyzer)
     writerConfig.setRAMBufferSizeMB(1024)
@@ -45,7 +50,7 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     dir.close()
   }
 
-  override def indexBatchAync(nodes: Iterator[StoredNodeWithProperty]): Future[Boolean] = Future {
+  override def indexBatchAsync(nodes: Iterator[StoredNodeWithProperty]): Future[Boolean] = Future {
     nodes.map { node => {
       (node.id, node.properties.filter(kv => index.propertyIds.contains(kv._1)))
     }
@@ -56,7 +61,6 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
         f => document.add(new StringField(f._1.toString, f._2.asInstanceOf[String], Field.Store.NO))
       }
       writer.addDocument(document)
-      logger.debug(s"indexing $document")
     }
     }
     commiteTask.run()
@@ -128,10 +132,10 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     }).toIterator
   }
 
-  //TODO remove dir
   override def destroy(): Unit = {
     deleteAll()
     close()
+    if (fileDir.exists()) FileUtils .deleteDirectory(fileDir)
   }
 
 }

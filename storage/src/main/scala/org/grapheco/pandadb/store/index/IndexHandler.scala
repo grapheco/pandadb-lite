@@ -5,7 +5,7 @@ import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 import scala.concurrent.Future
 
 trait IndexHandler{
-  def indexBatchAync(nodes: Iterator[StoredNodeWithProperty]): Future[Boolean]
+  def indexBatchAsync(nodes: Iterator[StoredNodeWithProperty]): Future[Boolean]
 
   def search(terms: Map[Int, String]): Iterator[StoredNodeWithProperty]
 

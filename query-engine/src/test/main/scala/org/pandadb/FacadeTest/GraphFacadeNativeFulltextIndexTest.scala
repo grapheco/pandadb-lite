@@ -61,7 +61,7 @@ class GraphFacadeNativeFulltextIndexTest {
   }
 
   @Test
-  def exactMatchingTest(): Unit = {
+  def exactMatchingTest(): Unit = {// TODO change to use kv based text index
     val res = db.cypher(
       """
         |match (n:Person) where n.intro = '2.person.person' return n.name

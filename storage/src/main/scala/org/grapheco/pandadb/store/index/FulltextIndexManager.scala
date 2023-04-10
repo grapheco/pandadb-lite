@@ -107,7 +107,7 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
     if (lynxIndexCache.filter(_._2._1 == name).nonEmpty)
       throw new IndexDuplicatedException(s"cannot create indexes with a same name")
     val handler = getIndexHandler(index)
-    handler.indexBatchAync(nodeStore.getNodesByLabel(index.labelId)).onComplete{
+    handler.indexBatchAsync(nodeStore.getNodesByLabel(index.labelId)).onComplete{
       case Success(result) => {
         indexStore.add(index)
         indexHandlerDict.put(handler, (index.labelName, index.properties))
@@ -115,7 +115,7 @@ class FulltextIndexManager(indexStore: IndexStore, nodeStore: NodeStoreSPI) exte
         indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach { pair =>
           indexHitCache.remove(pair._1)
         }
-        logger.debug(s"Index $index building finished")
+        logger.info(s"Index $index building finished")
       }
       case Failure(e) => throw new IndexFailedException(s"Index $index building failed: $e")
     }
