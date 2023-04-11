@@ -53,7 +53,7 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))
     val kvs = try {
       index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
-        throw NotIndexedPropertyException(s"index $index, prop $prop")
+        throw new Exception(s"prop $prop of index $index Not Indexed")
       ).asInstanceOf[String]))
     }
     kvs.foreach { kv =>
