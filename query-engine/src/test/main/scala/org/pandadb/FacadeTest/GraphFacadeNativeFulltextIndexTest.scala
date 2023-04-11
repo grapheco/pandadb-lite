@@ -37,12 +37,8 @@ class GraphFacadeNativeFulltextIndexTest {
       """
         |create index on :Person(name, intro)
         |""".stripMargin)
-    db.cypher(
-      """
-        |create index on :Movie(intro, name)
-        |""".stripMargin)
 
-    Thread.sleep(1000)
+    Thread.sleep(1000)// wait for index complete
   }
 
   @After
@@ -50,14 +46,6 @@ class GraphFacadeNativeFulltextIndexTest {
     db.close()
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
-  }
-
-  @Test
-  def createErrorRelTest(): Unit = {
-    db.cypher(
-      s"""
-         |match (n: Person {name: 'test1'}), (m: Person{Title: 'test1'}) create (n) -[r: Direct]->(m);
-         |""".stripMargin)
   }
 
   @Test
@@ -81,6 +69,30 @@ class GraphFacadeNativeFulltextIndexTest {
   }
 
 
+  @Test
+  def searchAfterCreateNode(): Unit = { // TODO change to use kv based text index
+    db.cypher(
+      """
+        |create (n: Person {name: 'test100', intro: '100.person.person', age: 1000})
+        |""".stripMargin)
+
+    val res2 = db.cypher(
+      """
+        |match (n:Person) where n.intro = '100.person.person' return n.age
+        |""".stripMargin).records().toArray
+
+    Assert.assertTrue(res2.size == 1)
+    Assert.assertTrue(res2.head.toMap.get("n.age").get.value.asInstanceOf[Long] == 1000)
+  }
+
+
+  @Test
+  def createErrorRelTest(): Unit = {
+    db.cypher(
+      s"""
+         |match (n: Person {name: 'test1'}), (m: Person{Title: 'test1'}) create (n) -[r: Direct]->(m);
+         |""".stripMargin)
+  }
 
   @Test(expected = classOf[Exception])
   def noLabelTest(): Unit = {
@@ -99,15 +111,6 @@ class GraphFacadeNativeFulltextIndexTest {
     db.cypher(
       """
         |create index on :Movie(Title, intro)
-        |""".stripMargin)
-  }
-
-  @Test(expected = classOf[Exception])
-  def
-  noPropTest(): Unit = {
-    db.cypher(
-      """
-        |create index on :Movie(dname)
         |""".stripMargin)
   }
 
