@@ -24,7 +24,7 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   private var nodeStore: NodeStoreSPI = null
   private var index: Index = null
 
-  override def open(_index: Index, _nodeStore: NodeStoreSPI): IndexHandler = {
+  override def open(_index: Index, _nodeStore: NodeStoreSPI): IndexHandler = this.synchronized {
     nodeStore = _nodeStore
     index = _index
     val path = s"${nodeStore.getDBPath}/${index.name}"

@@ -29,7 +29,8 @@ trait IndexHandlerCache extends Logging {
 
   import scala.collection.mutable.{Map, Set}
   protected val nodeStore: NodeStoreSPI
-  private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey])] = Map()
+  //Map[IndexHandler, (LynxNodeLabel, Set[LynxPropertyKey], isUnderBuilding)]
+  private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey], Boolean)] = Map()
   private val indexHandlerDict4Search: Map[(LynxNodeLabel, LynxPropertyKey), Set[IndexHandler]] = Map()
   private val indexOfLabelCache: Map[String, Set[IndexHandler]] = Map()
   private val indexHitCache: Map[(Seq[LynxNodeLabel], collection.immutable.Set[LynxPropertyKey]), Option[(IndexHandler, LynxNodeLabel, collection.immutable.Set[LynxPropertyKey])]] = Map()
@@ -101,11 +102,13 @@ trait IndexHandlerCache extends Logging {
   def initIndexHandler(index: Index): IndexHandler = {
     val driverClassName = s"${this.getClass.getPackageName}.${index.metaData.get("driver").get.asInstanceOf[String]}"
     val driver = Class.forName(driverClassName).getDeclaredConstructor().newInstance().asInstanceOf[IndexHandler]
-    driver.open(index, nodeStore)
+    val handler = driver.open(index, nodeStore)
+    indexHandlerDict.put(handler, (index.labelName, index.properties, false))
+    handler
   }
 
   def putCache(handler: IndexHandler, index: Index) = {
-    indexHandlerDict.put(handler, (index.labelName, index.properties))
+    indexHandlerDict.put(handler, (index.labelName, index.properties, true))
     putIndexHandlerDict4Search(index, handler)
     putIndexOfLabelCache(index.labelName, handler)
     indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach { pair =>
@@ -163,7 +166,7 @@ trait IndexHandlerCache extends Logging {
   def checkIndexHandlersAgainstIndex(index: lynx.runner.Index): Iterable[IndexHandler] = {
     val name = getLynxIndexName(index)
     indexHandlerDict.filter{item => {
-      item._2 == (index.labelName, index.properties) || item._1.getIndexName() == name
+      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._1.getIndexName() == name
     }}.map(_._1)
   }
 
@@ -177,3 +180,5 @@ trait IndexHandlerCache extends Logging {
   }
 
 }
+
+case class HandlerOpenException(e: String) extends Exception

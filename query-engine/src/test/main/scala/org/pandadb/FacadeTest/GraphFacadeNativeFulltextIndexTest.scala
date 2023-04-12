@@ -93,33 +93,32 @@ class GraphFacadeNativeFulltextIndexTest {
          |""".stripMargin)
   }
 
-//  @Test(expected = classOf[Exception])
-//  def noLabelTest(): Unit = {
-//    db.cypher(
-//      """
-//        |create index on :movie(intro)
-//        |""".stripMargin)
-//  }
+  @Test(expected = classOf[Exception])
+  def noLabelTest(): Unit = {
+    db.cypher(
+      """
+        |create index on :movie(intro)
+        |""".stripMargin)
+  }
 
-  @Test//(expected = classOf[Exception])
+  @Test(expected = classOf[Exception])
   def duplicatedIndexTest(): Unit = {
     db.cypher(
       """
         |create index on :Movie(intro, Title)
         |""".stripMargin)
-    Thread.sleep(1000) // wait for index complete
     db.cypher(
       """
         |create index on :Movie(Title, intro)
         |""".stripMargin)
   }
 
-//  @Test
-//  def noLabelPropTest(): Unit = { //TODO add label-prop binding?
-//    db.cypher(
-//      """
-//        |create index on :Movie(name)
-//        |""".stripMargin)
-//  }
+  @Test
+  def noLabelPropTest(): Unit = { //TODO add label-prop binding?
+    db.cypher(
+      """
+        |create index on :Movie(name)
+        |""".stripMargin)
+  }
 
 }

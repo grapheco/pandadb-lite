@@ -11,11 +11,15 @@ class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) ext
   override protected val nodeStore: NodeStoreSPI = _nodeStore
 
   override def createIndex(index: lynx.runner.Index): Unit = {
-    if (checkIndexHandlersAgainstIndex(index).nonEmpty){
+    if (checkIndexHandlersAgainstIndex(index).nonEmpty) {
       logger.error(s"$IndexDuplicatedException, ${index.toString}")
       throw IndexDuplicatedException(index.toString)
     }
-    val handler = initIndexHandler(index)
+    val handler = try {initIndexHandler(index)} catch {
+      case e: HandlerOpenException => {logger.error(e.toString) ;throw e}
+    }
+    logger.debug(s"$index handler init finished")
+//    Thread.sleep(1000)
     handler.indexBatchAsync(nodeStore.getNodesByLabel(index.labelId), true).onComplete {
       case Success(result) => {
         indexStore.add(index)
