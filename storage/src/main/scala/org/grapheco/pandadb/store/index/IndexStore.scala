@@ -38,6 +38,10 @@ class IndexStore(db: KeyValueDB) {
     all
   }
 
+  def close(): Unit = {
+    db.close()
+  }
+
 }
 
 

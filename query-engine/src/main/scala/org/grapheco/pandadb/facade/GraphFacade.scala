@@ -486,8 +486,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
   def close(): Unit = {
+    indexManager.close()
     nodeStore.close()
     relationStore.close()
+    indexStore.close()
     statistics.flush()
     statistics.close()
   }

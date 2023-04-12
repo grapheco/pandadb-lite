@@ -172,4 +172,8 @@ trait IndexHandlerCache extends Logging {
     putCache(h, _)
   }}
 
+  def close(): Unit = {
+    indexHandlerDict.foreach(_._1.close())
+  }
+
 }
