@@ -1,7 +1,6 @@
 package org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
-import org.grapheco.lynx.LynxResult
 
 import java.io.File
 import org.grapheco.pandadb.GraphDatabaseBuilder

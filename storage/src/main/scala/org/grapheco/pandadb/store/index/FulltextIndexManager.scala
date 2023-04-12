@@ -20,7 +20,6 @@ class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) ext
         logger.info(s"Index $index building finished")
       }
       case Failure(e) => {
-        handler.close()
         handler.destroy()
         throw IndexFailedException(s"Index $index building failed: $e")
       }
