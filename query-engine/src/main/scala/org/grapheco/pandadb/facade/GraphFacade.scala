@@ -4,7 +4,7 @@ import org.grapheco.lynx._
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, IndexManager, NodeFilter, RelationshipFilter, WriteTask}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager, FulltextIndexManager, IndexStore}
 import org.grapheco.pandadb.store.meta.Statistics
@@ -270,11 +270,16 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
       firstStop.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
     }
-      .filter(x=>{
-      nodeAt(x.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
-    })
+      .filter(p=>
+      nodeAt(p.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
+    ).map(x=>LynxPath(x.elements.map(e=>{
+      e match {
+              case pandaNode: PandaNode=>nodeAt(pandaNode.id).get
+              case pandaRelationship: PandaRelationship=>relationshipAt(pandaRelationship.id).get
+              case lynxElement:LynxElement => lynxElement
+            }
+    })))
 //      .filter(_.endNode.forall(endNodeFilter.matches))
-//      .filter(x=>endNodeFilter.matches(x.endNode.get))
   } // path 新增节点的不能是已有的节点!!!
 
   override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {

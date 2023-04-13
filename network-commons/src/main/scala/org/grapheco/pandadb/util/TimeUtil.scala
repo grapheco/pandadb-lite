@@ -26,7 +26,13 @@ object TimeUtil extends Logging {
     else if (second > 0) s"$second secs $milliSecond ms"
     else s"$milliSecond ms"
   }
+  def timingT(message: String = "", runnable: => Any ): Long = {
 
+    val t1 = System.currentTimeMillis()
+    runnable
+    val t2 = System.currentTimeMillis()
+    t2-t1
+  }
   def timing[T](message: String = "", runnable: => T): T = if (enableTiming) {
     val t1 = System.currentTimeMillis()
     var result: T = null.asInstanceOf[T];
@@ -34,10 +40,10 @@ object TimeUtil extends Logging {
 
     val t2 = System.currentTimeMillis()
 
-    println(new Exception().getStackTrace()(1).toString)
+    logger.info(new Exception().getStackTrace()(1).toString)
 
     val elapsed = t2 - t1;
-    println(s"$message time cost: ${elapsed}ms")
+    logger.info(s"$message time cost: ${elapsed}ms")
 
     result
   }
