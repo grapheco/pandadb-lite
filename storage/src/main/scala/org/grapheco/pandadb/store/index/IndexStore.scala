@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer, NodeSerializer}
+import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.KeyType
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
@@ -36,6 +36,10 @@ class IndexStore(db: KeyValueDB) {
       iter.next()
     }
     all
+  }
+
+  def close(): Unit = {
+    db.close()
   }
 
 }

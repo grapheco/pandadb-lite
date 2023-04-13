@@ -94,7 +94,13 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-    nodeStore.addNode(new StoredNodeWithProperty(nodeId, labelIds, props))
+    val node = new StoredNodeWithProperty(nodeId, labelIds, props)
+    nodeStore.addNode(node)
+    indexManager.getIndexHandlerOfLabels(labels).foreach{indexHandler => {
+      indexHandler.indexNode(node, true)//todo move to indexmanager
+      logger.debug(s"indexHandler $indexHandler, node $node")
+    }}
+    //TODO nodeStore and indices would become inconsistency with each other if this statement aborted due to exceptions or machine failure,
     statistics.increaseNodeCount(1)
     labelIds.foreach(statistics.increaseNodeLabelCount(_, 1))
     nodeId
@@ -215,7 +221,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     * */
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
     val properties = nodeFilter.properties.keys.toSet
-    val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, isOptimal = true)
+    val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, true)
     logger.debug(s"try to filter nodes using NodeFilter $nodeFilter and IndexHandler $indexHandlerOption")
     if (indexHandlerOption.nonEmpty){
       val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
@@ -223,7 +229,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs)
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
-        nodeStore.getPropertyKeyId(kv._1.value).get -> kv._2.value.asInstanceOf[String]
+        nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value.asInstanceOf[String]
       }).map(mapNode)
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches)
@@ -485,8 +491,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
   def close(): Unit = {
+    indexManager.close()
     nodeStore.close()
     relationStore.close()
+    indexStore.close()
     statistics.flush()
     statistics.close()
   }
