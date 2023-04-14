@@ -166,19 +166,21 @@ trait IndexHandlerCache extends Logging {
     }}.map(_._1)
   }
 
-  def initCache(indexStore: IndexStore): Unit = indexStore.getAll().foreach{index => {
+  def initCache(indexStore: IndexStore): Unit = indexStore.getAll().filter(_.status == IndexStatus.ready.id).foreach{index => {//TODO tackle censored indexing
     val h = initIndexHandler(index, nodeStore.getDBPath())
     putCache(h, _)
   }}
 
   def close(): Unit = {
-    logger.warn(s"waiting for indexing to finish!")
-    Await.ready(indexingQueue, Duration.Inf)
+    if(!indexingQueue.isCompleted){
+      logger.warn(s"waiting for indexing to finish!")
+      Await.ready(indexingQueue, Duration.Inf)
+    }
     indexHandlerDict.foreach{item => {
       if(item._2._3.status==IndexStatus.ready.id) removeCache(item._1)
       item._1.close()
     }}
-    logger.warn(s"index handler cache closed!")
+    logger.info(s"index handler cache closed!")
   }
 
 }

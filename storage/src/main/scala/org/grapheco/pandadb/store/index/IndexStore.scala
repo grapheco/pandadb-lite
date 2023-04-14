@@ -22,7 +22,7 @@ class IndexStore(db: KeyValueDB) {
 
   def changeStatus(index: Index, status: Int): Index = {
     val newIndex =  Index(index.name, index.labelId, index.propertyIds, status, index.driver)
-    db.put(encodeKey(newIndex), encodeValue(index))
+    db.put(encodeKey(newIndex), encodeValue(newIndex))
     newIndex
   }
 

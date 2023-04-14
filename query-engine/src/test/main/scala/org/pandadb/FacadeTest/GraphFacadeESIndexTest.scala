@@ -33,13 +33,11 @@ class GraphFacadeESIndexTest {
 
   @Test
   def indextest(): Unit = {
-    GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
+    GraphFacadeESIndexTest.db.cypher("create index on :person(firstName)")
+    GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
     GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
     GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
-    Thread.sleep(10000)
     GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
-//    GraphFacadeESIndexTest.db.cypher("create index on :person(firstName)")
-//    GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
   }
 
   @Test
