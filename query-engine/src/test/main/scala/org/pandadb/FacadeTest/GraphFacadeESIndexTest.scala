@@ -14,12 +14,11 @@ import java.time.LocalDate
 
 object GraphFacadeESIndexTest{
   var db: GraphFacade = _
-  var dbPath = "/data/renhao/ldbc100/ldbc100.db"
-
+  var dbPath = "/home/wanghuajin/panda-test-data/ldbc1.db.new"
   @BeforeClass
   def onStart(): Unit = {
-    PandaInstanceContext.setESHostName("10.0.82.141")
-    PandaInstanceContext.setESPort(9200)
+//    PandaInstanceContext.setESHostName("10.0.82.141")
+//    PandaInstanceContext.setESPort(9200)
     db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }
@@ -31,6 +30,18 @@ class GraphFacadeESIndexTest {
     //29sec
     GraphFacadeESIndexTest.db.cypher("match (n:comment) where n.id=626388287057302 return n").show()
   }
+
+  @Test
+  def indextest(): Unit = {
+    GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
+    GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
+    GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
+    Thread.sleep(10000)
+    GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
+//    GraphFacadeESIndexTest.db.cypher("create index on :person(firstName)")
+//    GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
+  }
+
   @Test
   def testNodeIndex(): Unit ={
     //985ms

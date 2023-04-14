@@ -3,7 +3,6 @@ package org.grapheco.pandadb.store.index
 import org.grapheco.pandadb.util.Logging
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 
-import scala.concurrent.Future
 import org.grapheco.lynx
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
 
@@ -12,13 +11,13 @@ trait IndexHandler{
 
   def getIndexName(): String
 
-  def indexBatchAsync(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean): Future[Boolean]
+  def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean)
 
   def indexNode(node: StoredNodeWithProperty, forExactlySearch: Boolean)
 
-  def search(terms: Map[String, String]): Iterator[StoredNodeWithProperty]
+  def search(terms: Map[String, String]): Iterator[Long]
 
-  def open(index: Index, nodeStore: NodeStoreSPI): IndexHandler
+  def open(index: Index, path: String): IndexHandler
 
   def close()
 
@@ -28,34 +27,30 @@ trait IndexHandler{
 trait IndexHandlerCache extends Logging {
 
   import scala.collection.mutable.{Map, Set}
-  protected val nodeStore: NodeStoreSPI
+  import scala.concurrent.{Future, Await}
+  import scala.concurrent.duration.Duration
+  import scala.concurrent.ExecutionContext.Implicits.global
+  protected var nodeStore: NodeStoreSPI = _
+  protected var indexingQueue = Future(0)
   //Map[IndexHandler, (LynxNodeLabel, Set[LynxPropertyKey], isUnderBuilding)]
-  private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey], Boolean)] = Map()
+  private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey], Index)] = Map()
   private val indexHandlerDict4Search: Map[(LynxNodeLabel, LynxPropertyKey), Set[IndexHandler]] = Map()
   private val indexOfLabelCache: Map[String, Set[IndexHandler]] = Map()
   private val indexHitCache: Map[(Seq[LynxNodeLabel], collection.immutable.Set[LynxPropertyKey]), Option[(IndexHandler, LynxNodeLabel, collection.immutable.Set[LynxPropertyKey])]] = Map()
 
   //TODO remove after lynx add index name
-  private def getLynxIndexName(index: lynx.runner.Index) = {
+  protected def getLynxIndexName(index: lynx.runner.Index) = {
     s"${index.labelName.value}-${index.properties.map(_.value).toArray.sorted.mkString("-")}"
   }
 
   //TODO remove after lynx add index driver name
-  private def getLynxIndexDriverName(index: lynx.runner.Index) = {
+  protected def getLynxIndexDriverName(index: lynx.runner.Index) = {
     "NativeFulltextIndexHandler"
   }
   implicit def index2LynxIndex(index: Index): lynx.runner.Index = {
     val label = nodeStore.getLabelName(index.labelId).getOrElse(throw new Exception(s"index2LynxIndex: no labelId ${index.labelId}"))
     val lynxProperties = index.propertyIds.map{ id => nodeStore.getPropertyKeyName(id).getOrElse(throw new Exception(s"index2LynxIndex: propertyId $id missing")) } map LynxPropertyKey
     lynx.runner.Index(LynxNodeLabel(label), lynxProperties)
-  }
-
-  implicit def lynxIndex2Index(index: lynx.runner.Index): Index = {
-    val labelId: Int = nodeStore.getLabelId(index.labelName.value).getOrElse(throw new Exception(s"lynxIndex2Index: no labelName ${index.labelName}"))
-    val ids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value).getOrElse(throw new Exception(s"lynxIndex2Index: propertyName $propertyKey missing")))
-    Index(getLynxIndexName(index), labelId, ids, collection.immutable.Map {
-      "driver" -> getLynxIndexDriverName(index)
-    })
   }
 
   private def putIndexHandlerDict4Search(index: Index, handler: IndexHandler) = {
@@ -69,9 +64,7 @@ trait IndexHandlerCache extends Logging {
   }
 
   private def removeIndexHandlerDict4Search(handler: IndexHandler) = {
-    val toBeRemoved = indexHandlerDict4Search.filter(_._2.contains(handler))
-    if (toBeRemoved.isEmpty) throw new Exception(s"removeIndexHandlerDict4Search of 404 index")
-    toBeRemoved.foreach { pair => {
+    val toBeRemoved = indexHandlerDict4Search.filter(_._2.contains(handler)).foreach {pair => {
       pair._2.remove(handler)
       if (pair._2.isEmpty) indexHandlerDict4Search.remove(pair._1)
     }
@@ -99,28 +92,31 @@ trait IndexHandlerCache extends Logging {
     }
   }
 
-  def initIndexHandler(index: Index): IndexHandler = {
-    val driverClassName = s"${this.getClass.getPackageName}.${index.metaData.get("driver").get.asInstanceOf[String]}"
+  def initIndexHandler(index: Index, parentPath: String): IndexHandler = {
+    val driverClassName = s"${this.getClass.getPackageName}.${index.driver}"
     val driver = Class.forName(driverClassName).getDeclaredConstructor().newInstance().asInstanceOf[IndexHandler]
-    val handler = driver.open(index, nodeStore)
-    indexHandlerDict.put(handler, (index.labelName, index.properties, false))
+    val path = s"$parentPath/${index.name}"
+    logger.debug(s"initializing $index handler from $path")
+    val handler = driver.open(index, path)
+    indexHandlerDict.put(handler, (index.labelName, index.properties, index))
+    logger.debug(s"$index handler init finished")
     handler
   }
 
-  def putCache(handler: IndexHandler, index: Index) = {
-    indexHandlerDict.put(handler, (index.labelName, index.properties, true))
-    putIndexHandlerDict4Search(index, handler)
-    putIndexOfLabelCache(index.labelName, handler)
+  def putCache(handler: IndexHandler, index: Index) = this.synchronized {
     indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach { pair =>
       indexHitCache.remove(pair._1)
     }
+    putIndexOfLabelCache(index.labelName, handler)
+    putIndexHandlerDict4Search(index, handler)
+    indexHandlerDict.put(handler, (index.labelName, index.properties, index))
   }
 
   def removeCache(handler: IndexHandler): Unit = {
-    indexHandlerDict.remove(handler)
-    removeIndexHandlerDict4Search(handler)
-    removeIndexOfLabelCache(handler)
     removeIndexHitCache(handler)
+    removeIndexOfLabelCache(handler)
+    removeIndexHandlerDict4Search(handler)
+    indexHandlerDict.remove(handler)
   }
 
   private def find1stIndexHandler(labels: Seq[LynxNodeLabel], properties: collection.immutable.Set[LynxPropertyKey]): Option[IndexHandler] = {
@@ -170,15 +166,19 @@ trait IndexHandlerCache extends Logging {
     }}.map(_._1)
   }
 
-  def initCache(indexStore: IndexStore): Unit = indexStore.allIndexes.foreach{index => {
-    val h = initIndexHandler(index)
+  def initCache(indexStore: IndexStore): Unit = indexStore.getAll().foreach{index => {
+    val h = initIndexHandler(index, nodeStore.getDBPath())
     putCache(h, _)
   }}
 
   def close(): Unit = {
-    indexHandlerDict.foreach(_._1.close())
+    logger.warn(s"waiting for indexing to finish!")
+    Await.ready(indexingQueue, Duration.Inf)
+    indexHandlerDict.foreach{item => {
+      if(item._2._3.status==IndexStatus.ready.id) removeCache(item._1)
+      item._1.close()
+    }}
+    logger.warn(s"index handler cache closed!")
   }
 
 }
-
-case class HandlerOpenException(e: String) extends Exception

@@ -230,7 +230,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
         nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value.asInstanceOf[String]
-      }).map(mapNode)
+      }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches)
     } else {

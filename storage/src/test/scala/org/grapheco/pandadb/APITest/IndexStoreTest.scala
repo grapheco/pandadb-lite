@@ -43,7 +43,7 @@ class IndexStoreTest {
   @Test
   def createAndDeleteTest(): Unit = {
 //    indexStore.allIndexes.
-    indexStore.allIndexes.map{ index =>
+    indexStore.getAll().map{ index =>
       println(index)
     }
 //    Assert.assertFalse(nodeStore.allNodes().hasNext)

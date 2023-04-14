@@ -7,12 +7,10 @@ import org.apache.lucene.document.{Document, Field, StringField, TextField}
 import org.apache.lucene.index.{IndexWriter, IndexWriterConfig, Term}
 import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, Query, SearcherManager, Sort, TermQuery}
 import org.apache.lucene.store.FSDirectory
-import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 import org.grapheco.pandadb.util.Logging
 
 import java.io.File
-import scala.concurrent.Future
-import scala.concurrent.ExecutionContext.Implicits.global
 
 class NativeFulltextIndexHandler extends IndexHandler with Logging{
 
@@ -21,13 +19,11 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   private var analyzer: StandardAnalyzer = null
   private var writer: IndexWriter = null
   private var searcherManager: SearcherManager = null
-  private var nodeStore: NodeStoreSPI = null
-  private var index: Index = null
+  private var _index: Index = null
 
-  override def open(_index: Index, _nodeStore: NodeStoreSPI): IndexHandler = this.synchronized {
-    nodeStore = _nodeStore
-    index = _index
-    val path = s"${nodeStore.getDBPath}/${index.name}"
+  override def open(index: Index, path: String): IndexHandler = this.synchronized {
+    logger.debug(s"opening $index from $path")
+    _index = index
     fileDir = new File(path)
     dir = FSDirectory.open(Paths.get(path))
     analyzer = new StandardAnalyzer()
@@ -46,14 +42,14 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     dir.close()
   }
 
-  override def getIndexName(): String = index.name
+  override def getIndexName(): String = _index.name
 
   private def indexNodeWithoutCommit(node: StoredNodeWithProperty, forExactlySearch: Boolean) = {
     val doc = new Document()
     doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))
     val kvs = try {
-      index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
-        throw new Exception(s"prop $prop of index $index Not Indexed")
+      _index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
+        throw new Exception(s"prop ${prop} of index ${_index} Not Indexed")
       ).asInstanceOf[String]))
     }
     kvs.foreach { kv =>
@@ -70,10 +66,9 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     writer.commit()
   }
 
-  override def indexBatchAsync(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean): Future[Boolean] = Future {
+  override def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean) = {
     nodes.foreach(indexNodeWithoutCommit(_, forExactlySearch))
     writer.commit()
-    true
   }
 
   private def buildQuery(kv: Map[String, String]): Query = {
@@ -95,12 +90,11 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   }
 
 
-  private def getNodeByDocId(searcher: IndexSearcher, docId: Int): StoredNodeWithProperty = {
-    val nodeId: Long = searcher.doc(docId).get("_ID").toLong
-    nodeStore.getNodeById(nodeId).get
+  private def getNodeByDocId(searcher: IndexSearcher, docId: Int) = {
+    searcher.doc(docId).get("_ID").toLong
   }
 
-  override def search(terms: Map[String, String]): Iterator[StoredNodeWithProperty] = {
+  override def search(terms: Map[String, String]): Iterator[Long] = {//todo optimize count query
     var searcher: IndexSearcher = null
     try {
       searcherManager.maybeRefresh()

@@ -1,38 +1,44 @@
 package org.grapheco.pandadb.store.index
 import org.grapheco.lynx
 import org.grapheco.pandadb.store.node.NodeStoreSPI
-import scala.util.{Failure, Success}
-import scala.concurrent.ExecutionContext.Implicits.global
 
 class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) extends lynx.runner.IndexManager with IndexHandlerCache {
 
+  nodeStore = _nodeStore
+
   initCache(indexStore)
 
-  override protected val nodeStore: NodeStoreSPI = _nodeStore
+  import scala.util.{Failure, Success}
+  import scala.concurrent.ExecutionContext.Implicits.global
 
-  override def createIndex(index: lynx.runner.Index): Unit = {
+  private def lynxIndex2PandaIndex(index: lynx.runner.Index, status: Int) = {
+    val labelId: Int = nodeStore.getLabelId(index.labelName.value).getOrElse(throw new Exception(s"lynxIndex2Index: no labelName ${index.labelName}"))
+    val ids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value).getOrElse(throw new Exception(s"lynxIndex2Index: propertyName $propertyKey missing")))
+    Index(getLynxIndexName(index), labelId, ids, status, getLynxIndexDriverName(index))
+  }
+
+  override def createIndex(index: lynx.runner.Index): Unit = this.synchronized {
     if (checkIndexHandlersAgainstIndex(index).nonEmpty) {
-      logger.error(s"$IndexDuplicatedException, ${index.toString}")
       throw IndexDuplicatedException(index.toString)
     }
-    val handler = try {initIndexHandler(index)} catch {
-      case e: HandlerOpenException => {logger.error(e.toString) ;throw e}
-    }
-    logger.debug(s"$index handler init finished")
-//    Thread.sleep(1000)
-    handler.indexBatchAsync(nodeStore.getNodesByLabel(index.labelId), true).onComplete {
+    val pandaIndex = lynxIndex2PandaIndex(index, IndexStatus.indexing.id)
+    indexStore.add(pandaIndex)
+    val handler = initIndexHandler(pandaIndex, nodeStore.getDBPath())
+    indexingQueue = indexingQueue andThen {
       case Success(result) => {
-        indexStore.add(index)
-        putCache(handler, index)
+        handler.indexBatch(nodeStore.getNodesByLabel(pandaIndex.labelId), true)
+        putCache(handler, indexStore.changeStatus(pandaIndex, IndexStatus.ready.id))
         logger.info(s"Index $index building finished")
       }
       case Failure(e) => {
         val err = s"Index $index building failed: $e"
         logger.error(err)
+        removeCache(handler)
         handler.destroy()
+        indexStore.delete(pandaIndex)
         throw IndexFailedException(err)
       }
-      }
+    }
   }
 
   override def dropIndex(index: lynx.runner.Index): Unit = {
@@ -40,7 +46,8 @@ class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) ext
     removeCache(handler)
     handler.close()
     handler.destroy()
-    indexStore.delete(index)
+    val pandaIndex = lynxIndex2PandaIndex(index, IndexStatus.ready.id)//TODO IndexStatus doesn't matter
+    indexStore.delete(pandaIndex)
   }
 
   override def indexes: Array[lynx.runner.Index] = ??? //TODO should call this directly instead of calling indexHandleDict
