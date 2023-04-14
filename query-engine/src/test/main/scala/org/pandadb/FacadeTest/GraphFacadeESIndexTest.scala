@@ -8,6 +8,7 @@ import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.time.LynxDate
 import org.grapheco.pandadb.facade._
 import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.util.TimeUtil
 import org.junit.{After, BeforeClass, Test}
 
 import java.time.LocalDate
@@ -32,13 +33,20 @@ class GraphFacadeESIndexTest {
   }
 
   @Test
-  def indextest(): Unit = {
-    GraphFacadeESIndexTest.db.cypher("drop index on :person(firstName)")
+  def indexingTest(): Unit = {
     GraphFacadeESIndexTest.db.cypher("create index on :person(firstName)")
     GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
     GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
-    GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
-    GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show()
+  }
+
+  @Test
+  def exactlyIndexPerformingTest(): Unit = {
+    TimeUtil.enableTiming = true
+    TimeUtil.timing("timing match without index", GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show())
+    GraphFacadeESIndexTest.db.cypher("drop index on :person(gender)")
+    GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
+    TimeUtil.timing("timing match with index", GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show())
+    TimeUtil.timing("timing match with index", GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show())
   }
 
   @Test

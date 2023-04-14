@@ -226,7 +226,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     if (indexHandlerOption.nonEmpty){
       val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
       val (indexedKVs, remainKVs) = nodeFilter.properties.partition(pair => indexedPros.contains(pair._1))
-      val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs)
+      val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs, nodeFilter.propOps)
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
         nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value.asInstanceOf[String]
