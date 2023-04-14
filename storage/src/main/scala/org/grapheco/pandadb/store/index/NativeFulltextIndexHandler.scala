@@ -42,8 +42,6 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     dir.close()
   }
 
-  override def getIndexName(): String = _index.name
-
   private def indexNodeWithoutCommit(node: StoredNodeWithProperty, forExactlySearch: Boolean) = {
     val doc = new Document()
     doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))

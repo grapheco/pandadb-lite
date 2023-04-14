@@ -9,8 +9,6 @@ import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
 
 trait IndexHandler{
 
-  def getIndexName(): String
-
   def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean)
 
   def indexNode(node: StoredNodeWithProperty, forExactlySearch: Boolean)
@@ -162,7 +160,7 @@ trait IndexHandlerCache extends Logging {
   def checkIndexHandlersAgainstIndex(index: lynx.runner.Index): Iterable[IndexHandler] = {
     val name = getLynxIndexName(index)
     indexHandlerDict.filter{item => {
-      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._1.getIndexName() == name
+      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.name == name
     }}.map(_._1)
   }
 

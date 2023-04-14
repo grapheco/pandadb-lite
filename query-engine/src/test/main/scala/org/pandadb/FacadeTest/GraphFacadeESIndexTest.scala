@@ -33,6 +33,7 @@ class GraphFacadeESIndexTest {
 
   @Test
   def indextest(): Unit = {
+    GraphFacadeESIndexTest.db.cypher("drop index on :person(firstName)")
     GraphFacadeESIndexTest.db.cypher("create index on :person(firstName)")
     GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
     GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")

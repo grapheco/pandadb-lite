@@ -44,10 +44,10 @@ class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) ext
   override def dropIndex(index: lynx.runner.Index): Unit = {
     val handler = checkIndexHandlersAgainstIndex(index).headOption.getOrElse{throw IndexNotFoundException(index.toString)}
     removeCache(handler)
-    handler.close()
     handler.destroy()
     val pandaIndex = lynxIndex2PandaIndex(index, IndexStatus.ready.id)//TODO IndexStatus doesn't matter
     indexStore.delete(pandaIndex)
+    logger.info(s"Index $index has been dropped")
   }
 
   override def indexes: Array[lynx.runner.Index] = ??? //TODO should call this directly instead of calling indexHandleDict
