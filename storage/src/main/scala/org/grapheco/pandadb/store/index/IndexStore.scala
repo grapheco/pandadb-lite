@@ -37,7 +37,7 @@ class IndexStore(db: KeyValueDB) extends Logging {
       val (labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
       val (name, status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
       val index = Index(name, labelId, propertyIds.toSet, status, driver)
-      logger.debug(s"detect existing index $index")
+      logger.debug(s"existing $index detected")
       all.append(index)
       iter.next()
     }

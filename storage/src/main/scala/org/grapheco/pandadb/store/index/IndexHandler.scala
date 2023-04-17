@@ -6,6 +6,8 @@ import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 import org.grapheco.lynx
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
 
+import java.io.File
+import org.apache.commons.io.FileUtils
 
 trait IndexHandler{
 
@@ -101,6 +103,13 @@ trait IndexHandlerCache extends Logging {
     handler
   }
 
+  private def deleteIndexData(indexStore: IndexStore, index: Index, parentPath: String) = {
+    val fileDir = new File(s"$parentPath/${index.name}")
+    if (fileDir.exists()) FileUtils.deleteDirectory(fileDir)
+    indexStore.delete(index)
+    logger.warn(s"$index deleted!")
+  }
+
   def putCache(handler: IndexHandler, index: Index) = this.synchronized {
     indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach { pair =>
       indexHitCache.remove(pair._1)
@@ -172,10 +181,22 @@ trait IndexHandlerCache extends Logging {
     }.map(_._2._3).headOption
   }
 
-  def initCache(indexStore: IndexStore): Unit = indexStore.getAll().filter(_.status == IndexStatus.ready.id).foreach{index => {//TODO tackle censored indexing
-    logger.debug(s"loading existing index $index")
-    val h = initIndexHandler(index, nodeStore.getDBPath())
-    putCache(h, index)
+  def initCache(indexStore: IndexStore): Unit = indexStore.getAll().foreach{index => {
+    if(index.status==IndexStatus.indexing.id ) {
+      logger.warn(s"deleting censored indexing $index")
+      deleteIndexData(indexStore, index, nodeStore.getDBPath())
+      indexStore.delete(index)
+    } else if (index.status==IndexStatus.deleting.id) {
+      logger.warn(s"deleting legacy $index")
+      deleteIndexData(indexStore, index, nodeStore.getDBPath())
+      indexStore.delete(index)
+    } else if(index.status==IndexStatus.ready.id){
+      val h = initIndexHandler(index, nodeStore.getDBPath())
+      putCache(h, index)
+      logger.info(s"$index loaded!")
+    } else {
+      throw new Exception(s"unknown $index")
+    }
   }}
 
   def close(): Unit = {

@@ -120,7 +120,7 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   override def destroy(): Unit = {
     deleteAll()
     close()
-    if (fileDir.exists()) FileUtils .deleteDirectory(fileDir)
+    if (fileDir.exists()) FileUtils.deleteDirectory(fileDir)
   }
 }
 

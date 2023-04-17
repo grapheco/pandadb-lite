@@ -47,6 +47,7 @@ class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) ext
     val pandaIndex = getPandaIndexAgainstLynxIndex(index).getOrElse {throw IndexNotFoundException(index.toString)}
     if(pandaIndex.status!=IndexStatus.ready.id) throw IndexUnReadyException()
     removeCache(handler)
+    indexStore.changeStatus(pandaIndex, IndexStatus.deleting.id)
     handler.destroy()
     indexStore.delete(pandaIndex)
     logger.info(s"Index $index has been dropped")
