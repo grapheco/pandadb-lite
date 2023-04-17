@@ -5,7 +5,7 @@ import org.apache.commons.io.FileUtils
 import org.apache.lucene.analysis.standard.StandardAnalyzer
 import org.apache.lucene.document.{Document, Field, StringField, TextField}
 import org.apache.lucene.index.{IndexWriter, IndexWriterConfig, Term}
-import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, Query, SearcherManager, Sort, TermQuery}
+import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, Query, SearcherManager, Sort, TermQuery, LRUQueryCache, QueryCachingPolicy}
 import org.apache.lucene.store.FSDirectory
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 import org.grapheco.pandadb.util.Logging
@@ -28,9 +28,13 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     dir = FSDirectory.open(Paths.get(path))
     analyzer = new StandardAnalyzer()
     val writerConfig = new IndexWriterConfig(analyzer)
-    writerConfig.setRAMBufferSizeMB(1024)
+    val writerBufferSize = Runtime.getRuntime().maxMemory() / 20 / (1024*1024)
+    val queryCacheSize = Runtime.getRuntime().maxMemory() / 5
+    writerConfig.setRAMBufferSizeMB(writerBufferSize)
     writerConfig.setMaxBufferedDocs(10240)
     writer = new IndexWriter(dir, writerConfig)
+    val queryCache = new LRUQueryCache(100000, queryCacheSize)
+    IndexSearcher.setDefaultQueryCache(queryCache)
     searcherManager = new SearcherManager(writer, true, true, null)
     this
   }

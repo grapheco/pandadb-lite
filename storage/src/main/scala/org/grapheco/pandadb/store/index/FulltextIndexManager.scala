@@ -8,7 +8,6 @@ class FulltextIndexManager(indexStore: IndexStore, _nodeStore: NodeStoreSPI) ext
 
   initCache(indexStore)
 
-  import scala.util.{Failure, Success}
   import scala.concurrent.ExecutionContext.Implicits.global
 
   private def lynxIndex2PandaIndex(index: lynx.runner.Index, status: Int) = {
