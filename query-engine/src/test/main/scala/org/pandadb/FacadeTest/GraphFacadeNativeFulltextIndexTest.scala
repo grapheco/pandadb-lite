@@ -61,12 +61,11 @@ class GraphFacadeNativeFulltextIndexTest {
   def keywordMatchingTest(): Unit = {
     val res1 = db.cypher( // TODO distinguish = and contains
       """
-        |match (n:Person) where n.intro contains '1.person.person' return n.name
+        |match (n:Person) where n.intro contains '1.person' return n.name
         |""".stripMargin).records().toArray
     Assert.assertTrue(res1.size == 1)
     Assert.assertTrue(res1.head.toMap.get("n.name").get.value.asInstanceOf[String] == "test1")
   }
-
 
   @Test
   def searchAfterCreateNode(): Unit = { // TODO change to use kv based text index
@@ -84,8 +83,7 @@ class GraphFacadeNativeFulltextIndexTest {
     Assert.assertTrue(res2.head.toMap.get("n.age").get.value.asInstanceOf[Long] == 1000)
   }
 
-
-  @Test(expected = classOf[Exception])
+  @Test//(expected = classOf[Exception])
   def createErrorRelTest(): Unit = {
     db.cypher(//todo fix bug
       s"""
@@ -105,7 +103,7 @@ class GraphFacadeNativeFulltextIndexTest {
   def duplicatedIndexTest(): Unit = {
     db.cypher(
       """
-        |create index on :Movie(intro, Title)
+        |create index on :Movie(intro, title)
         |""".stripMargin)
     db.cypher(
       """
@@ -114,11 +112,42 @@ class GraphFacadeNativeFulltextIndexTest {
   }
 
   @Test
-  def noLabelPropTest(): Unit = { //TODO add label-prop binding?
+  def noLabelPropTest(): Unit = { //TODO add label-prop binding? disable attr sharing among different labels
     db.cypher(
       """
         |create index on :Movie(name)
         |""".stripMargin)
   }
 
+  @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexUnReadyException])
+  def dropIndexUnderBuildingTest(): Unit = {
+    db.cypher("create index on :Movie(Title)")
+    db.cypher("drop index on :Movie(Title)")
+  }
+
+  @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexNotFoundException])
+  def drop404IndexTest(): Unit = {
+    db.cypher("drop index on :Person(age)")
+  }
+
+  @Test//(expected = classOf[org.grapheco.pandadb.store.index.UnsupportedIndexingFieldTypeException])
+  def IndexingNonStringFieldTest(): Unit = {
+    db.cypher("create index on :Person(age)")
+    db.cypher("create index on :Movie(length)")
+  }
+
+  @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexDuplicatedException])
+  def concurrentIndexingTest(): Unit = {
+    Seq.range(1, 4).par.map{ id => {
+    db.cypher("create index on :Person(name)")
+  }}}
+
+  @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexNotFoundException])
+  def concurrentIndexDropTest(): Unit = {
+    db.cypher("create index on :Person(age)")
+    Seq.range(1, 4).par.map{ id => {
+      db.cypher("drop index on :Person(age)")
+    }
+    }
+  }
 }

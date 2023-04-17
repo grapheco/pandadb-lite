@@ -157,11 +157,19 @@ trait IndexHandlerCache extends Logging {
     labels.flatMap(l => indexOfLabelCache.get(l).getOrElse(Set())) // TODO return set if allow indices span multiple labels.
   }
 
-  def checkIndexHandlersAgainstIndex(index: lynx.runner.Index): Iterable[IndexHandler] = {
+  def getIndexHandlersAgainstLynxIndex(index: lynx.runner.Index): Option[IndexHandler] = {
     val name = getLynxIndexName(index)
     indexHandlerDict.filter{item => {
       (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.name == name
-    }}.map(_._1)
+    }}.map(_._1).headOption
+  }
+
+  def getPandaIndexAgainstLynxIndex(index: lynx.runner.Index): Option[Index] = {
+    val name = getLynxIndexName(index)
+    indexHandlerDict.filter { item => {
+      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.name == name
+    }
+    }.map(_._2._3).headOption
   }
 
   def initCache(indexStore: IndexStore): Unit = indexStore.getAll().filter(_.status == IndexStatus.ready.id).foreach{index => {//TODO tackle censored indexing

@@ -44,11 +44,14 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
 
   private def indexNodeWithoutCommit(node: StoredNodeWithProperty, forExactlySearch: Boolean) = {
     val doc = new Document()
-    doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))
+    doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))// TODO opt indexing on node id
     val kvs = try {
       _index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
-        throw new Exception(s"prop ${prop} of index ${_index} Not Indexed")
+        throw NodeAttribute404Exception(s"prop ${prop} of index ${_index} Not Indexed")
       ).asInstanceOf[String]))
+    } catch {
+      case e: ClassCastException => throw UnsupportedIndexingFieldTypeException(e.getMessage)// TODO opt indexing on int att
+      case e: Exception => throw e
     }
     kvs.foreach { kv =>
       forExactlySearch match {
@@ -116,3 +119,6 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     if (fileDir.exists()) FileUtils .deleteDirectory(fileDir)
   }
 }
+
+case class UnsupportedIndexingFieldTypeException(message: String) extends  Exception (message)
+case class NodeAttribute404Exception(message: String) extends  Exception (message)
