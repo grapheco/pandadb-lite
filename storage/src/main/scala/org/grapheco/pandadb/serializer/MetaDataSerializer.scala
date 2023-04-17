@@ -17,7 +17,7 @@ object MetaDataSerializer extends BaseSerializer {
     _bytebuf.writeBytes(bytes)
     _bytebuf.readByte()
     val nameId: Int = _bytebuf.readInt()
-    _bytebuf.clear()
+    _bytebuf.release()
     nameId
   }
 

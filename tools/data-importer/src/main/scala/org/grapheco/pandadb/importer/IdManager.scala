@@ -93,6 +93,7 @@ trait IdMapManager {
     val count: Int = byteBuf.readInt()
     val queue: mutable.Queue[Int] = BaseSerializer.decodeArray(byteBuf).asInstanceOf[mutable.Queue[Int]]
     val id2Name: Map[Int, String] = BaseSerializer.decodePropMap(byteBuf).asInstanceOf[Map[Int, String]]
+    byteBuf.release()
     val name2Id: Map[String, Int] = for((id, name) <- id2Name) yield (name, id)
     (maxSize, count, queue, id2Name, name2Id)
   }

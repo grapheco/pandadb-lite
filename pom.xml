@@ -25,7 +25,7 @@
         <scala.version>2.12.8</scala.version>
         <scala.binary.version>2.12</scala.binary.version>
         <scala.compat.version>2.12</scala.compat.version>
-        <netty.version>4.1.17.Final</netty.version>
+        <netty.version>5.0.0.Alpha2</netty.version>
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>6.25.3</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
