@@ -1,12 +1,13 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer}
+import org.grapheco.pandadb.serializer.MetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.KeyType
 import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.util.Logging
 
 import scala.collection.mutable
 
-class IndexStore(db: KeyValueDB) {
+class IndexStore(db: KeyValueDB) extends Logging {
 
   private def encodeKey(index: Index) = MetaDataSerializer.encodeNodePropertyIndexMetaKey(index.labelId, index.propertyIds.toArray)
 
@@ -36,6 +37,7 @@ class IndexStore(db: KeyValueDB) {
       val (labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
       val (name, status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
       val index = Index(name, labelId, propertyIds.toSet, status, driver)
+      logger.debug(s"detect existing index $index")
       all.append(index)
       iter.next()
     }

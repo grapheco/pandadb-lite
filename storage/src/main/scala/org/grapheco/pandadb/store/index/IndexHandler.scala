@@ -173,8 +173,9 @@ trait IndexHandlerCache extends Logging {
   }
 
   def initCache(indexStore: IndexStore): Unit = indexStore.getAll().filter(_.status == IndexStatus.ready.id).foreach{index => {//TODO tackle censored indexing
+    logger.debug(s"loading existing index $index")
     val h = initIndexHandler(index, nodeStore.getDBPath())
-    putCache(h, _)
+    putCache(h, index)
   }}
 
   def close(): Unit = {
