@@ -15,7 +15,7 @@ import java.time.LocalDate
 
 object GraphFacadeESIndexTest{
   var db: GraphFacade = _
-  var dbPath = "/home/wanghuajin/panda-test-data/ldbc1.db.new"
+  var dbPath = "/data/renhao/ldbc_testTime/ldbc0.003.db/"
   @BeforeClass
   def onStart(): Unit = {
 //    PandaInstanceContext.setESHostName("10.0.82.141")
@@ -29,7 +29,19 @@ class GraphFacadeESIndexTest {
   @Test
   def test(): Unit ={
     //29sec
-    GraphFacadeESIndexTest.db.cypher("match (n:comment) where n.id=626388287057302 return n").show()
+//    GraphFacadeESIndexTest.db.cypher("drop index on :comment(locationIP)")
+//    GraphFacadeESIndexTest.db.cypher("create index on :comment(locationIP)")
+//    Thread.sleep(30000)
+//    GraphFacadeESIndexTest.db.cypher(
+//      """
+//        |match ()-[n]->() return count(n)
+//        |""".stripMargin)
+//      .show()
+    GraphFacadeESIndexTest.db.cypher(
+      """
+        |match (n)-[r:likes]->(m) return count(r)
+        |""".stripMargin)
+      .show()
   }
 
   @Test

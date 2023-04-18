@@ -1,13 +1,13 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx._
+import org.grapheco.lynx.{runner, _}
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, IndexManager, NodeFilter, RelationshipFilter, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager, FulltextIndexManager, IndexStore}
-import org.grapheco.pandadb.store.meta.Statistics
+import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
 import org.grapheco.pandadb.util.Logging
@@ -26,9 +26,9 @@ import scala.collection.Iterator
 class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
                   indexStore: IndexStore,
-                  statistics: Statistics,
+                  statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit,
-//                  esClientAPI: Option[ESClientAPI]=Option.empty
+                  //                  esClientAPI: Option[ESClientAPI]=Option.empty
                  ) extends Logging with GraphModel {
 
   override val indexManager = new FulltextIndexManager(indexStore, nodeStore)
@@ -101,8 +101,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       logger.debug(s"indexHandler $indexHandler, node $node")
     }}
     //TODO nodeStore and indices would become inconsistency with each other if this statement aborted due to exceptions or machine failure,
-    statistics.increaseNodeCount(1)
-    labelIds.foreach(statistics.increaseNodeLabelCount(_, 1))
+    statisticsStore.increaseNodeCount(1)
+    labelIds.foreach(statisticsStore.increaseNodeLabelCount(_, 1))
     nodeId
   }
 
@@ -112,8 +112,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
     val rel = new StoredRelationshipWithProperty(rid, from, to, labelId, props)
     relationStore.addRelation(rel)
-    statistics.increaseRelationCount(1)
-    statistics.increaseRelationTypeCount(labelId, 1)
+    statisticsStore.increaseRelationCount(1)
+    statisticsStore.increaseRelationTypeCount(labelId, 1)
     rid
   }
 
@@ -351,17 +351,17 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
       ids.foreach { id =>
         relationStore.deleteRelation(id.value.asInstanceOf[Long])
-        statistics.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
+        statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
       }
-      statistics.decreaseRelations(ids.size)
+      statisticsStore.decreaseRelations(ids.size)
     }
 
     override def deleteNodes(ids: Seq[LynxId]): Unit = {
       nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-      statistics.decreaseNodes(ids.size)
+      statisticsStore.decreaseNodes(ids.size)
       ids.foreach { id =>
         val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
-        labelIds.foreach { id => statistics.decreaseNodeLabelCount(id, 1) }
+        labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
       }
     }
 
@@ -379,7 +379,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
         {
           labels.foreach(lynxNodeLabel => {
             val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-            statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
+            statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
           }
           )
           nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
@@ -403,8 +403,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           val typeId = relTypeNameToId(typeName.value).get
           val res = relationStore.relSetType(id.toLynxInteger.value, typeId)
           if (!res.isEmpty) {
-            statistics.decreaseRelationLabelCount(res(0), 1)
-            statistics.increaseRelationTypeCount(typeId, 1)
+            statisticsStore.decreaseRelationLabelCount(res(0), 1)
+            statisticsStore.increaseRelationTypeCount(typeId, 1)
           }
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
@@ -424,7 +424,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       id =>
         labels.foreach { label =>
           val labelId = nodeLabelNameToId(label.value).get
-          statistics.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
+          statisticsStore.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
         }
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }
@@ -445,8 +445,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           val typeId = relTypeNameToId(typeName.value).get
           val decreaseTypeCount = relationStore.relRemoveType(id.toLynxInteger.value, typeId)
           if (0 != decreaseTypeCount) {
-            statistics.decreaseRelationLabelCount(typeId, decreaseTypeCount)
-            statistics.decreaseRelations(decreaseTypeCount)
+            statisticsStore.decreaseRelationLabelCount(typeId, decreaseTypeCount)
+            statisticsStore.decreaseRelations(decreaseTypeCount)
           }
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
@@ -466,7 +466,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
       labels.foreach(lynxNodeLabel => {
         val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-        statistics.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
+        statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
       }
       )
 
@@ -495,9 +495,29 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     nodeStore.close()
     relationStore.close()
     indexStore.close()
-    statistics.flush()
-    statistics.close()
+    statisticsStore.flush()
+    statisticsStore.close()
   }
 
-  def getStatistics: Statistics = statistics
+  override def statistics: Statistics = new Statistics {
+    override def numNode: Long = {
+      statisticsStore.nodeCount
+    }
+
+    override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
+      statisticsStore.getNodeLabelCountByName(labelName.value).get
+    }
+
+    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
+
+    override def numRelationship: Long = {
+      statisticsStore.relationCount
+    }
+
+    override def numRelationshipByType(typeName: LynxRelationshipType): Long = {
+      statisticsStore.getRelationTypeCountByName(typeName.value).get
+    }
+  }
+
+
 }

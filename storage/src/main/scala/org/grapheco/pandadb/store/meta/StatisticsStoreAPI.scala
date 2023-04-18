@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.meta
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils}
-import org.grapheco.pandadb.store.meta.Statistics._
+import org.grapheco.pandadb.store.meta.StatisticsStoreAPI._
 import org.grapheco.pandadb.store.node.NodeStoreSPI
 import org.grapheco.pandadb.store.relationship.RelationStoreSPI
 import org.grapheco.pandadb.store.storage.KeyValueDB
@@ -15,7 +15,7 @@ import scala.collection.mutable
  * @author: LiamGao
  * @create: 2022-03-17 16:37
  */
-object Statistics {
+object StatisticsStoreAPI {
   val NODESCOUNT: Byte = 1
   val RELATIONSCOUNT: Byte = 2
   val NODECOUNTBYLABEL: Byte = 3
@@ -25,7 +25,7 @@ object Statistics {
   val emptyLong: Array[Byte] = BaseSerializer.encodeLong(0)
 }
 
-class Statistics(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipStore: RelationStoreSPI) {
+class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipStore: RelationStoreSPI) {
 
   private val _allNodesCount: AtomicLong = new AtomicLong(-1)
   private val _allRelationCount: AtomicLong = new AtomicLong(-1)
