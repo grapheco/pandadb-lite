@@ -271,14 +271,25 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                      upperLimit: Int,
                      lowerLimit: Int): Iterator[LynxPath] = {
     val originStations = nodes(startNodeFilter)
+    var endIdSet = Set.empty[LynxId]
+    if(!endNodeFilter.properties.isEmpty){
+      nodes(endNodeFilter).map(n=>n.id).foreach(endIdSet += _)
+    }
     originStations.flatMap { originStation =>
       val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
       val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
       firstStop.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
     }
-      .filter(p=>
-      nodeAt(p.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
-    ).map(x=>LynxPath(x.elements.map(e=>{
+      .filter(
+        p=> {
+          if(endIdSet.isEmpty){
+            nodeAt(p.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
+          }else{
+            endIdSet.contains(p.endNode.get.id)
+          }
+        }
+    )
+      .map(x=>LynxPath(x.elements.map(e=>{
       e match {
               case pandaNode: PandaNode=>nodeAt(pandaNode.id).get
               case pandaRelationship: PandaRelationship=>relationshipAt(pandaRelationship.id).get
