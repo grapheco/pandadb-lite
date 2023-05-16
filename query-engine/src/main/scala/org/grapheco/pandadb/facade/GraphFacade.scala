@@ -1,18 +1,15 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx.{runner, _}
-import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
+import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
-import org.grapheco.lynx.physical._
-import org.grapheco.lynx.runner._
+import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
+import org.grapheco.lynx.runner.{CypherRunner, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.lynx.types.composite.LynxList
-import org.grapheco.lynx.types.structural._
+import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.blob.{BlobId, BlobPointer, SBlobPointer}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
-import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager, FulltextIndexManager, IndexStore}
+import org.grapheco.pandadb.store.index.{FulltextIndexManager, IndexStore}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
@@ -197,9 +194,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
    */
   override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
 
-  def getESPropertyIndexManager(): ESPropertyIndexManager = {
-    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI.orNull)
-  }
+//  def getESPropertyIndexManager(): ESPropertyIndexManager = {
+//    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI.orNull)
+//  }
 
   /*
     * Filter the nodes.

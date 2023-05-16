@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importerforsblob
 
 import org.grapheco.pandadb.importer.{CSVIOTools, GlobalArgs, ImportCmd, ImporterStatics, PDBMetaData}
-import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
+import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
@@ -74,7 +74,7 @@ object PandaImporter extends Logging {
     val relationTypeDB = relationStore.getDBs()("relationTypeDB")
 
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
-    val statistics: Statistics = new Statistics(statisticsDB, nodeStore, relationStore)
+    val statistics: StatisticsStoreAPI = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
 
     val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),
       importerStatics,

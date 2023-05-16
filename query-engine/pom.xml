@@ -66,6 +66,10 @@
             <groupId>org.grapheco</groupId>
             <artifactId>aipm-network</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.grapheco</groupId>
+            <artifactId>lynx</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

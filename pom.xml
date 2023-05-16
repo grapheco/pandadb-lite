@@ -133,9 +133,31 @@
                 <version>6.0.53</version>
             </dependency>
             <dependency>
+                <groupId>org.opencypher</groupId>
+                <artifactId>front-end-9.0</artifactId>
+                <version>9.0-BLOB-SNAPSHOT-20220529</version>
+            </dependency>
+            <dependency>
+                <groupId>org.grapheco</groupId>
+                <artifactId>lynx</artifactId>
+                <version>0.6</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.opencypher</groupId>
+                        <artifactId>front-end-9.0</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
                 <groupId>org.grapheco</groupId>
                 <artifactId>lynx-cypherplus</artifactId>
                 <version>${cypherplus.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.grapheco</groupId>
+                        <artifactId>lynx</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.grapheco</groupId>

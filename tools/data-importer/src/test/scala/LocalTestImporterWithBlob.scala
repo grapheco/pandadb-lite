@@ -1,7 +1,7 @@
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.importer.PandaImporter
-import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
+import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
