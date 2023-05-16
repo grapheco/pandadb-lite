@@ -1,8 +1,8 @@
 package org.grapheco.pandadb
 
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.index.ESClientAPI
-import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
+import org.grapheco.pandadb.store.index.{ESClientAPI, IndexStore}
+import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
@@ -17,9 +17,6 @@ import java.io.File
  * @Modified By:
  */
 object GraphDatabaseBuilder extends Logging {
-
-  val subDirs = Set("auth", "index", "indexId", "indexMeta", "nodeLabel", "nodeMeta", "nodes",
-    "inEdge", "outEdge", "relationMeta", "relLabelIndex", "rels", "statistics", "metadata")
 
   def newEmbeddedDatabase(dataPath: String, rocksdbConfPath: String = "default"): GraphFacade = {
     val file = new File(dataPath)
@@ -40,23 +37,29 @@ object GraphDatabaseBuilder extends Logging {
     val relationStore = new RelationshipStoreAPI(s"${dataPath}/${DBNameMap.relationDB}", "default",
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
       s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+
+    val indexMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.indexMetaDB}")
+    val indexStore = new IndexStore(indexMetaDB)
+
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
-    val statistics = new Statistics(statisticsDB, nodeStore, relationStore)
-    statistics.init()
+    val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
+    statisticsStrore.init()
     var graphFacade:GraphFacade = null
     if(PandaInstanceContext.keys.contains("esHostName")&&PandaInstanceContext.keys.contains("esPort")){
       graphFacade = new GraphFacade(
         nodeStore,
         relationStore,
-        statistics,
+        indexStore,
+        statisticsStrore,
         () => {},
-        Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort()))
+//        Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort())) //TODO use abs index store api
       )
     }else{
       graphFacade = new GraphFacade(
         nodeStore,
         relationStore,
-        statistics,
+        indexStore,
+        statisticsStrore,
         () => {},
       )
     }

@@ -6,8 +6,8 @@ PandaDB is a cloud native graph database. PandaDB aims to provide the graph data
 ### Requirement
 ```markdown
 todo：finish this part please
-scala
-jdk
+scala == 2.12.4
+jdk == 11 (set language level = 8)
 mvn 
 ```
 

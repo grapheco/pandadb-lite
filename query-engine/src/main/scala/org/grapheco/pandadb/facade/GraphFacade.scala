@@ -1,21 +1,26 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx._
+import org.grapheco.lynx.{runner, _}
+import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical._
 import org.grapheco.lynx.runner._
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._
 import org.grapheco.pandadb.blob.{BlobId, BlobPointer, SBlobPointer}
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
-import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager}
-import org.grapheco.pandadb.store.meta.Statistics
+import org.grapheco.pandadb.store.index.{ESClientAPI, ESPropertyIndexManager, FulltextIndexManager, IndexStore}
+import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
 import org.grapheco.pandadb.util.Logging
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
+
+import scala.collection.Iterator
 
 /**
  * @ClassName GraphFacade
@@ -26,10 +31,14 @@ import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOI
  */
 class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
-                  statisticsImpl: Statistics,
+                  indexStore: IndexStore,
+                  statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit,
-                  esClientAPI: Option[ESClientAPI]=Option.empty
+                  //                  esClientAPI: Option[ESClientAPI]=Option.empty
                  ) extends Logging with GraphModelPlusImpl {
+
+  override val indexManager = new FulltextIndexManager(indexStore, nodeStore)
+
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
     nodeLabelId match {
@@ -87,13 +96,19 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   private def mapLynxPropKeyOfRelationships(id: Int): LynxPropertyKey =
     relationStore.getPropertyKeyName(id).map(LynxPropertyKey).getOrElse(LynxPropertyKey("unknown"))
 
-  private def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = {
+  private def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = {//TODO add index if exists
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-    nodeStore.addNode(nodeId, labelIds, props)
-    statisticsImpl.increaseNodeCount(1)
-    labelIds.foreach(statisticsImpl.increaseNodeLabelCount(_, 1))
+    val node = new StoredNodeWithProperty(nodeId, labelIds, props)
+    nodeStore.addNode(node)
+    indexManager.getIndexHandlerOfLabels(labels).foreach{indexHandler => {
+      indexHandler.indexNode(node, true)//todo move to indexmanager
+      logger.debug(s"indexHandler $indexHandler, node $node")
+    }}
+    //TODO nodeStore and indices would become inconsistency with each other if this statement aborted due to exceptions or machine failure,
+    statisticsStore.increaseNodeCount(1)
+    labelIds.foreach(statisticsStore.increaseNodeLabelCount(_, 1))
     nodeId
   }
 
@@ -101,9 +116,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val rid = id.getOrElse(relationStore.newRelationId())
     val labelId = relationStore.addRelationType(label)
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
-    relationStore.addRelation(rid, from, to, labelId, props)
-    statisticsImpl.increaseRelationCount(1)
-    statisticsImpl.increaseRelationTypeCount(labelId, 1)
+    val rel = new StoredRelationshipWithProperty(rid, from, to, labelId, props)
+    relationStore.addRelation(rel)
+    statisticsStore.increaseRelationCount(1)
+    statisticsStore.increaseRelationTypeCount(labelId, 1)
     rid
   }
 
@@ -121,6 +137,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
+  }
+
+  protected def mapNode(nodeId: Long): PandaNode = {
+    PandaNode(nodeId,Seq(),Seq[(String,LynxValue)]())
   }
 
   protected def mapRelation(rel: StoredRelationship): PandaRelationship = {
@@ -154,10 +174,10 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
   private def deleteNodesNew(ids: Seq[LynxId]): Int = {
     val deleteNodeCount: Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-    statisticsImpl.decreaseNodes(deleteNodeCount)
+    statisticsStore.decreaseNodes(deleteNodeCount)
     ids.foreach { id =>
       val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
-      labelIds.foreach { id => statisticsImpl.decreaseNodeLabelCount(id, 1) }
+      labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
     }
     deleteNodeCount
   }
@@ -182,51 +202,108 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   /*
-  * Filter the nodes.
-  * Returns: An iterator of filtered nodes.
-  * */
+    * Filter the nodes.
+    * Returns: An iterator of filtered nodes.
+    * */
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
-    //    1. extract the filter conditions from the nodeFilter
-    //    2. Check whether the property is indexed.
-    //    3. Use the funcs in ESPropertyIndexManager to retrieve the data from the ES.
-    val label = nodeFilter.labels.map(x => x.value)
-    val kvs = nodeFilter.properties.map(x => (x._1.value, x._2.value))
-    var nodesIter: Iterator[LynxNode] = null
-    if (getESPropertyIndexManager.hasIndex(label, kvs.keys.toSeq)) {
-      nodesIter = getESPropertyIndexManager.searchNodesByIndex(label, kvs).map(mapNode)
+    val properties = nodeFilter.properties.keys.toSet
+    val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, true)
+    logger.debug(s"try to filter nodes using NodeFilter $nodeFilter and IndexHandler $indexHandlerOption")
+    if (indexHandlerOption.nonEmpty){
+      val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
+      val (indexedKVs, remainKVs) = nodeFilter.properties.partition(pair => indexedPros.contains(pair._1))
+      val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs, nodeFilter.propOps)
+      logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
+      val iter = indexHandler.search(indexedKVs.map {kv =>
+        nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value.asInstanceOf[String]
+      }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
+      if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
+      else iter.filter(newNodeFilter.matches)
     } else {
-      nodesIter = nodes().filter(nodeFilter.matches)
+      nodes().filter(nodeFilter.matches)
     }
-    nodesIter
   }
-
 
   override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
     //    same as nodes(filter)
-    val typeNames = relationshipFilter.types.map(x => x.value)
-    val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
+//    val typeNames = relationshipFilter.types.map(x => x.value)
+//    val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
 
-    var relationshipsIter: Iterator[PathTriple] = null
-    if (getESPropertyIndexManager.hasIndex(typeNames, kvs.keys.toSeq)) {
-      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeNames, kvs)
-        .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-    } else {
-      relationshipsIter = relationships().filter(f => relationshipFilter.matches(f.storedRelation))
-    }
-    relationshipsIter  }
-
-  def getRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
-    relationStore.findOutRelations(fromNodeId, edgeType)
-      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+//    var relationshipsIter: Iterator[PathTriple] = null
+//    if (getESPropertyIndexManager.hasIndex(typeNames, kvs.keys.toSeq)) {
+//      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeNames, kvs)
+//        .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+//    } else {
+//
+//    }
+    relationships().filter(f => relationshipFilter.matches(f.storedRelation))
   }
 
+  def getOutRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
+    relationStore.findOutRelations(fromNodeId, edgeType)
+      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
+//      .map(rel =>  PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+  }
+  def getInRelationships(toNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
+    relationStore.findInRelations(toNodeId, edgeType)
+      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
+//      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
+  }
+
+  override def paths(startNodeFilter: NodeFilter,
+                     relationshipFilter: RelationshipFilter,
+                     endNodeFilter: NodeFilter,
+                     direction: SemanticDirection,
+                     upperLimit: Int,
+                     lowerLimit: Int): Iterator[LynxPath] = {
+    val originStations = nodes(startNodeFilter)
+    var endIdSet = Set.empty[LynxId]
+    if(!endNodeFilter.properties.isEmpty){
+      nodes(endNodeFilter).map(n=>n.id).foreach(endIdSet += _)
+    }
+    originStations.flatMap { originStation =>
+      val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
+      val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
+      firstStop.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
+    }
+      .filter(
+        p=> {
+          if(endIdSet.isEmpty){
+            nodeAt(p.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
+          }else{
+            endIdSet.contains(p.endNode.get.id)
+          }
+        }
+    )
+      .map(x=>LynxPath(x.elements.map(e=>{
+      e match {
+              case pandaNode: PandaNode=>nodeAt(pandaNode.id).get
+              case pandaRelationship: PandaRelationship=>relationshipAt(pandaRelationship.id).get
+              case lynxElement:LynxElement => lynxElement
+            }
+    })))
+//      .filter(_.endNode.forall(endNodeFilter.matches))
+  } // path 新增节点的不能是已有的节点!!!
+
   override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {
-    (direction match {
-      case BOTH => getRelationships(nodeId.value.asInstanceOf[Long]).flatMap(item =>
-        Seq(item, item.revert))
-      case INCOMING => getRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert)
-      case OUTGOING => getRelationships(nodeId.value.asInstanceOf[Long])
-    }).filter(_.startNode.id == nodeId)
+    direction match {
+      case BOTH => getOutRelationships(nodeId.value.asInstanceOf[Long]).++(getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert))
+      case INCOMING => getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert)
+      case OUTGOING => getOutRelationships(nodeId.value.asInstanceOf[Long])
+    }
+  }
+
+  override def expand(id: LynxId, filter: RelationshipFilter, direction: SemanticDirection): Iterator[PathTriple] = {
+    if(filter.types.length>0){
+      direction match {
+        case BOTH => getOutRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value))
+          .++(getInRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value)).map(_.revert))
+        case INCOMING => getInRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value)).map(_.revert)
+        case OUTGOING => getOutRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value))
+      }
+    }else{
+      expand(id, direction).filter(t => filter.matches(t.storedRelation))
+    }
   }
 
   /**
@@ -271,17 +348,17 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
       ids.foreach { id =>
         relationStore.deleteRelation(id.value.asInstanceOf[Long])
-        statisticsImpl.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
+        statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
       }
-      statisticsImpl.decreaseRelations(ids.size)
+      statisticsStore.decreaseRelations(ids.size)
     }
 
     override def deleteNodes(ids: Seq[LynxId]): Unit = {
-      val deleteNodeCount:Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-      statisticsImpl.decreaseNodes(deleteNodeCount)
+      nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
+      statisticsStore.decreaseNodes(ids.size)
       ids.foreach { id =>
         val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
-        labelIds.foreach { id => statisticsImpl.decreaseNodeLabelCount(id, 1) }
+        labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
       }
     }
 
@@ -295,17 +372,17 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
     override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
       val nodeIDArray: Array[LynxId] = nodeIds.toArray
-      nodeIDArray.map(lynxNodeId => {
-        labels.foreach(lynxNodeLabel => {
-          val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-          statisticsImpl.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
+      nodeIDArray.map(lynxNodeId =>
+        {
+          labels.foreach(lynxNodeLabel => {
+            val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
+            statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
+          }
+          )
+          nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
         }
-        )
-        nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
-      }
       ).toIterator
     }
-
 
     override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
       id =>
@@ -323,8 +400,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           val typeId = relTypeNameToId(typeName.value).get
           val res = relationStore.relSetType(id.toLynxInteger.value, typeId)
           if (!res.isEmpty) {
-            statisticsImpl.decreaseRelationLabelCount(res(0), 1)
-            statisticsImpl.increaseRelationTypeCount(typeId, 1)
+            statisticsStore.decreaseRelationLabelCount(res(0), 1)
+            statisticsStore.increaseRelationTypeCount(typeId, 1)
           }
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
@@ -339,15 +416,15 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
 
     override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
-      val nodeIdsArray: Array[LynxId] = nodeIds.toArray
+      val nodeIdsArray:Array[LynxId] = nodeIds.toArray
       nodeIdsArray.map {
-        id =>
-          labels.foreach { label =>
-            val labelId = nodeLabelNameToId(label.value).get
-            statisticsImpl.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
-          }
-          nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-      }
+      id =>
+        labels.foreach { label =>
+          val labelId = nodeLabelNameToId(label.value).get
+          statisticsStore.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
+        }
+        nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
+    }
     }.toIterator
 
     override def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
@@ -365,8 +442,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           val typeId = relTypeNameToId(typeName.value).get
           val decreaseTypeCount = relationStore.relRemoveType(id.toLynxInteger.value, typeId)
           if (0 != decreaseTypeCount) {
-            statisticsImpl.decreaseRelationLabelCount(typeId, decreaseTypeCount)
-            statisticsImpl.decreaseRelations(decreaseTypeCount)
+            statisticsStore.decreaseRelationLabelCount(typeId, decreaseTypeCount)
+            statisticsStore.decreaseRelations(decreaseTypeCount)
           }
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
@@ -386,7 +463,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
       labels.foreach(lynxNodeLabel => {
         val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-        statisticsImpl.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
+        statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
       }
       )
 
@@ -406,30 +483,38 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
   }
 
-  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this)
+  private val runner: CypherRunner = new CypherRunner(this)
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
   def close(): Unit = {
+    indexManager.close()
     nodeStore.close()
     relationStore.close()
-    statisticsImpl.flush()
-    statisticsImpl.close()
+    indexStore.close()
+    statisticsStore.flush()
+    statisticsStore.close()
   }
 
-  def getStatistics: Statistics = statisticsImpl
-
-  override def statistics: org.grapheco.lynx.runner.Statistics = new org.grapheco.lynx.runner.Statistics {
-    override def numNode: Long = statisticsImpl.nodeCount
-
-    override def numNodeByLabel(labelName: LynxNodeLabel): Long = statisticsImpl.getNodeLabelCountByName(labelName.value).getOrElse(0)
-
-    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = {
-      nodes(NodeFilter(Seq(labelName), Map(propertyName -> value))).length
+  override def statistics: Statistics = new Statistics {
+    override def numNode: Long = {
+      statisticsStore.nodeCount
     }
 
-    override def numRelationship: Long = statisticsImpl.relationCount
+    override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
+      statisticsStore.getNodeLabelCountByName(labelName.value).get
+    }
 
-    override def numRelationshipByType(typeName: LynxRelationshipType): Long = statisticsImpl.getRelationTypeCountByName(typeName.value).getOrElse(0)
+    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
+
+    override def numRelationship: Long = {
+      statisticsStore.relationCount
+    }
+
+    override def numRelationshipByType(typeName: LynxRelationshipType): Long = {
+      statisticsStore.getRelationTypeCountByName(typeName.value).get
+    }
   }
+
+
 }

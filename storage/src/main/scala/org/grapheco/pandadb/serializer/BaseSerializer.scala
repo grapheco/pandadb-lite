@@ -36,7 +36,7 @@ object BaseSerializer extends BaseSerializer {
     string
   }
 
-  // For bytes notincluding the type flag
+  // For bytes not including the type flag
   def decodeStringWithoutFlag(bytes: Array[Byte]): String = {
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
@@ -88,7 +88,7 @@ object BaseSerializer extends BaseSerializer {
     _bytebuf.writeBytes(bytes)
     _bytebuf.readerIndex(readIndex)
     val long = _bytebuf.readLong()
-    _bytebuf.clear()
+    _bytebuf.release()
     long
   }
 
@@ -128,6 +128,12 @@ trait BaseSerializer {
     byteBuf.writeBytes(contentInBytes)
     byteBuf
   }
+
+  //TODO modifier change
+  def encodeString(content: String, byteBuf: ByteBuf): ByteBuf = {
+    _encodeString(content: String, byteBuf: ByteBuf)
+  }
+
   protected def _encodeInt(int:Int,byteBuf: ByteBuf):ByteBuf = {
     byteBuf.writeInt(int)
     byteBuf
@@ -160,6 +166,11 @@ trait BaseSerializer {
   }
 
   protected def _decodeStringWithFlag(byteBuf: ByteBuf): String = {
+    byteBuf.readByte() // drop the String Flag
+    _decodeStringWithoutFlag(byteBuf)
+  }
+
+  def decodeStringWithFlag(byteBuf: ByteBuf): String = {
     byteBuf.readByte() // drop the String Flag
     _decodeStringWithoutFlag(byteBuf)
   }

@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.pandadb.store.meta.Statistics
+import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
 import java.util.concurrent.ConcurrentHashMap
@@ -17,7 +17,7 @@ case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(),
                       importerStatics : ImporterStatics,
                       estNodeCount: Long, estRelCount: Long,
                       nodeDB: KeyValueDB, nodeLabelDB: KeyValueDB,
-                      relationDB: KeyValueDB, inRelationDB: KeyValueDB, outRelationDB: KeyValueDB, relationTypeDB: KeyValueDB, statistics: Statistics)
+                      relationDB: KeyValueDB, inRelationDB: KeyValueDB, outRelationDB: KeyValueDB, relationTypeDB: KeyValueDB, statistics: StatisticsStoreAPI)
 
 case class ImporterStatics() {
   private val globalNodeCount: AtomicLong = new AtomicLong(0)

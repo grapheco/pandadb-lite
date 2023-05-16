@@ -29,7 +29,7 @@ class BaseSerializerTest {
     val byteBuf2: ByteBuf = allocator.heapBuffer()
     byteBuf2.writeBytes(bytes)
     val decodedResult = BaseSerializer.decodePropMap(byteBuf2)
-
+    byteBuf2.release()
     for (i <- 1 to 11){
       if (i != 11) Assert.assertEquals(decodedResult(i), properties(i))
       else {

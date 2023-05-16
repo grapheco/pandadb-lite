@@ -5,10 +5,12 @@ import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.graph.LynxNodeId
-import org.grapheco.pandadb.store.meta.Statistics
+import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{AfterClass, Assert, BeforeClass, Test}
 import org.pandadb.FacadeTest.GraphFacadeStatisticsTest.{db, nodeId, relationId, statistics}
+import org.grapheco.lynx.runner.Statistics
+import org.grapheco.lynx.types.structural.{LynxNodeLabel,LynxRelationshipType}
 
 import java.io.File
 
@@ -17,7 +19,7 @@ object GraphFacadeStatisticsTest {
   val _dbPath = s"${TestUtils.getModuleRootPath}/testOutput"
 
   val db: GraphFacade = GraphDatabaseBuilder.newEmbeddedDatabase(_dbPath)
-  val statistics: Statistics = db.getStatistics
+  val statistics: Statistics = db.statistics
 
   var nodeId:Long = _
   var relationId:Long = _
@@ -26,7 +28,6 @@ object GraphFacadeStatisticsTest {
     db.cypher("create (n:comment)-[:hasCreator]->(b:person{name:'Bob'})")
     nodeId = db.cypher("Match(n:comment) return id(n) limit 1").records().next().get("id(n)").get.value.asInstanceOf[Long]
     relationId = db.cypher("Match(n:comment)-[r]->(m:person) return id(r) limit 1").records().next().get("id(r)").get.asInstanceOf[LynxInteger].value
-
   }
 
   @AfterClass

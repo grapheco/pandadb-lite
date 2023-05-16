@@ -24,7 +24,7 @@ trait PropertyIndexManager {
 
   def hasIndex(labels: Seq[String], propertyNames: Seq[String]): Boolean
 
-  def dropIndex(label: String, propertyName: String): Future[Boolean]
+  def dropIndex(label: String, propertyNames: Seq[String]): Future[Boolean]
 
   def searchNodeIdsByIndex(label: Seq[String], properties: Map[String, Any]): Iterator[Long]
 

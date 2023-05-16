@@ -9,5 +9,5 @@ import org.apache.log4j.Logger
  * @Modified By:
  */
 trait Logging {
-  protected lazy val logger = Logger.getLogger(this.getClass);
+  protected lazy val logger = Logger.getLogger(this.getClass)
 }

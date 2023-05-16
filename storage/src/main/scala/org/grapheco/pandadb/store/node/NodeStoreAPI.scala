@@ -41,6 +41,8 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
     this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath, metaDB)
   }
 
+  override def getDBPath() = nodeDBPath
+
   override def allLabels(): Array[String] = nodeLabelName.mapString2Int.keys.toArray
 
   override def allLabelIds(): Array[Int] = nodeLabelName.mapInt2String.keys.toArray

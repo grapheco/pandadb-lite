@@ -1,7 +1,7 @@
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.importer.PandaImporter
-import org.grapheco.pandadb.store.meta.{DBNameMap, Statistics}
+import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -21,7 +21,7 @@ class TestImporter {
 
   var nodeStore: NodeStoreAPI = _
   var relationshipStore: RelationshipStoreAPI = _
-  var statistics:Statistics = _
+  var statistics:StatisticsStoreAPI = _
 
   @Before
   def init(): Unit ={
@@ -61,7 +61,7 @@ class TestImporter {
     Assert.assertEquals(819, relationshipStore.allRelations().size)
 
     val statisticsDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.statisticsDB}")
-    statistics = new Statistics(statisticsDB,nodeStore, relationshipStore)
+    statistics = new StatisticsStoreAPI(statisticsDB,nodeStore, relationshipStore)
     statistics.init()
     Assert.assertEquals(860,statistics.nodeCount)
     Assert.assertEquals(819,statistics.relationCount)
