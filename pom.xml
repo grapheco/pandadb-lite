@@ -25,11 +25,11 @@
         <scala.version>2.12.8</scala.version>
         <scala.binary.version>2.12</scala.binary.version>
         <scala.compat.version>2.12</scala.compat.version>
-        <netty.version>5.0.0.Alpha2</netty.version>
+        <netty.version>4.1.17.Final</netty.version>
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>6.25.3</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
-        <cypherplus.version>0.1-SNAPSHOT-20220601</cypherplus.version>
+        <cypherplus.version>0.1-SNAPSHOT-20230516</cypherplus.version>
         <minio.version>8.4.3</minio.version>
         <yitter-idgenerator.version>1.0.6</yitter-idgenerator.version>
     </properties>
@@ -133,31 +133,9 @@
                 <version>6.0.53</version>
             </dependency>
             <dependency>
-                <groupId>org.opencypher</groupId>
-                <artifactId>front-end-9.0</artifactId>
-                <version>9.0-BLOB-SNAPSHOT-20220529</version>
-            </dependency>
-            <dependency>
-                <groupId>org.grapheco</groupId>
-                <artifactId>lynx</artifactId>
-                <version>0.6</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.opencypher</groupId>
-                        <artifactId>front-end-9.0</artifactId>
-                    </exclusion>
-                </exclusions>
-            </dependency>
-            <dependency>
                 <groupId>org.grapheco</groupId>
                 <artifactId>lynx-cypherplus</artifactId>
                 <version>${cypherplus.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.grapheco</groupId>
-                        <artifactId>lynx</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.grapheco</groupId>

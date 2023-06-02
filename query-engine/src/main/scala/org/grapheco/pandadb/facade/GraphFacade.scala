@@ -480,7 +480,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
   }
 
-  private val runner: CypherRunner = new CypherRunner(this)
+  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this)
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 

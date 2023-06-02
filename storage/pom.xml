@@ -57,10 +57,6 @@
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.grapheco</groupId>
-            <artifactId>lynx</artifactId>
-        </dependency>
     </dependencies>
 
     <build>
