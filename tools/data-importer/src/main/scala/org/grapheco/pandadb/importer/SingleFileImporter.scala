@@ -1,9 +1,13 @@
 package org.grapheco.pandadb.importer
 
+import io.netty.buffer.PooledByteBufAllocator
 import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.blob.Sblob
+import org.grapheco.pandadb.importer.{CSVIOTools, ImporterFileReader, ImportCmd}
+import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.util.Logging
 
-import java.io.File
+import java.io.{ByteArrayInputStream, File, InputStream}
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -48,6 +52,15 @@ trait SingleFileImporter extends Logging{
             val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
             if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
             else Blob.fromFile(new File(blobAddress))
+          case "sblob" => Sblob(lineArr(index).trim.replace("[", "")
+            .replace("]", "")
+            .split(cmd.arrayDelimeter)
+            .map { item =>
+              val blobAddress = item.trim
+              val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
+              if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
+              else Blob.fromFile(new File(blobAddress))
+            })
           case "blob[]"=> lineArr(index).trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
@@ -122,4 +135,22 @@ trait SingleFileImporter extends Logging{
 
   protected def _commitInnerFileStatToGlobal(): Boolean
 
+  def generateSBlobStream(node: (Long, Map[Int, Array[Blob]])): InputStream = {
+    val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
+    val _bytebuf = allocator.directBuffer()
+    var offset: Long = 0L
+    val metaData: mutable.Map[String, (Long, Int)] = mutable.Map[String, (Long, Int)]()
+    node._2.toList.foreach(prop => {
+      prop._2.zipWithIndex.foreach(item => {
+        val blob = item._1
+        metaData.put(s"${prop._1}-${item._2}", (offset, blob.length.toInt))
+        offset = offset + blob.length
+        _bytebuf.writeBytes(blob.toBytes())
+      })
+    })
+    val serializer = SBlobMetaDataSerializer
+    val metadataBytes = serializer.encodeSBLOBMetaData(metaData.toMap)
+    val contentBytes = serializer.releaseBuf(_bytebuf)
+    new ByteArrayInputStream(metadataBytes ++ contentBytes)
+  }
 }

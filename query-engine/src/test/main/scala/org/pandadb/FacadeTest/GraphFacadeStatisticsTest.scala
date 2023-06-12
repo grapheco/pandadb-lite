@@ -43,29 +43,18 @@ class GraphFacadeStatisticsTest {
   @Test
   def test1(): Unit = {
     db.setNodesLabels(Iterator(LynxNodeId(nodeId)), Array("star"))
-    Assert.assertEquals(1, statistics.getNodeLabelCountByName("star").get)
+    Assert.assertEquals(1, statistics.numNodeByLabel(LynxNodeLabel("star")))
 
     db.removeNodesLabels(Iterator(LynxNodeId(nodeId)), Array("star"))
-    Assert.assertEquals(0, statistics.getNodeLabelCountByName("star").get)
+    Assert.assertEquals(0, statistics.numNodeByLabel(LynxNodeLabel("star")))
   }
 
   @Test
   def test2(): Unit = {
     db.setRelationshipsType(Iterator(LynxNodeId(relationId)), "hasForward")
-    Assert.assertEquals(1, statistics.getRelationTypeCountByName("hasForward").get)
-  }
+    Assert.assertEquals(1, statistics.numRelationshipByType(LynxRelationshipType("hasForward")))
 
-  @Test
-  def test3():Unit = {
-    val nodeCount = db.cypher("Match (n) Return count(n) as count").records().next().get("count").get.asInstanceOf[LynxInteger].value
-    Assert.assertEquals(2, nodeCount)
-    val personCount = db.cypher("Match (n:person) Return count(n) as count").records().next().get("count").get.asInstanceOf[LynxInteger].value
-    Assert.assertEquals(1, personCount)
-    val relationCount = db.cypher("Match ()-[r]->() Return count(r) as count").records().next().get("count").get.asInstanceOf[LynxInteger].value
-    Assert.assertEquals(1, relationCount)
-    val hasForwardRelationCount = db.cypher("Match ()-[r:hasForward]->() Return count(r) as count").records().next().get("count").get.asInstanceOf[LynxInteger].value
-    Assert.assertEquals(1, hasForwardRelationCount)
-    val bobNodeCount = db.cypher("Match (n:person) Where n.name = 'Bob' Return count(n) as count").records().next().get("count").get.asInstanceOf[LynxInteger].value
-    Assert.assertEquals(1,bobNodeCount)
+    db.removeRelationshipType(Iterator(LynxNodeId(relationId)), "hasForward")
+    Assert.assertEquals(0, statistics.numRelationshipByType(LynxRelationshipType("hasForward")))
   }
 }

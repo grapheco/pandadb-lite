@@ -27,6 +27,8 @@ case class BlobId(id1: String) extends BlobPointer
 
 case class BlobWithId(blobId:BlobId,blob: Blob)
 
+case class Sblob(blobs:Array[Blob])
+
 trait BlobPointer {
     def getBlobs(nodeOrRelationId: NodeId, blobIds: Iterator[BlobId]): Iterator[Blob] =
       MinioCoordinateBlobClient.getBlobs(nodeOrRelationId,blobIds)
@@ -37,5 +39,8 @@ trait BlobPointer {
 case class SBlobPointer() {
   def getBlob(nodeOrRelationId: NodeId, propertyName: String): Iterator[Blob] =
     MinioCoordinateBlobClient.getBlob(nodeOrRelationId, propertyName)
+
+  def getBlob(nodeOrRelationId: NodeId, propertyNameId: Int): Iterator[Blob] =
+    MinioCoordinateBlobClient.getBlob(nodeOrRelationId, propertyNameId.toString)
 
 }

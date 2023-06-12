@@ -31,6 +31,10 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
    override def putBlobs(nodeOrRelationId: NodeId, blobs: mutable.Iterable[BlobWithId]) =
      blobValueManagerArr(getServer(nodeOrRelationId)).putBlobs(blobs.toIterator.map(item=>(item.blobId,item.blob)))
 
+  def putSblobs(nodeOrRelationId: NodeId, stream: InputStream): Unit ={
+    blobValueManagerArr(getServer(nodeOrRelationId)).putSblobs(nodeOrRelationId: NodeId, stream: InputStream)
+  }
+
   /*
   * 1. _getSBlobMetaMap
   * 2. iterator[(offset, length)] = map.keys().filter(key.startWith(property-id)).map(_ => map(_))

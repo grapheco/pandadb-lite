@@ -363,7 +363,7 @@ trait BaseSerializer {
 
         _encodeString(date.toString, byteBuf)
       }
-      case sBlobPointer: SBlobPointer =>{
+      case sBlobPointer: SBlobPointer.type =>{
         byteBuf.writeByte(SerializerDataType.SBLOBPOINTER.id.toByte)
       }
       case blobPointer: BlobPointer => {

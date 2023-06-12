@@ -4,6 +4,7 @@ import _root_.org.apache.commons.io.IOUtils
 import _root_.org.grapheco.lynx.cypherplus.Blob
 import _root_.org.grapheco.pandadb.PandaInstanceContext
 import _root_.org.grapheco.pandadb.exception.PandaDBException
+import _root_.org.grapheco.pandadb.store.meta.TypeManager.NodeId
 import io.minio._
 import io.minio.messages.DeleteObject
 
@@ -61,6 +62,17 @@ case class MinioBlobValueManager(minioClient: MinioClient, bucketName: String) e
         .build()
     )
     bais.close()
+    true
+  }
+
+  def putSblobs(nodeOrRelationId: NodeId, stream: InputStream): Boolean ={
+    minioClient.putObject(
+      PutObjectArgs.builder()
+        .bucket(bucketName)
+        .`object`(nodeOrRelationId.toString)
+        .stream(stream, stream.available(), -1)
+        .build())
+    stream.close()
     true
   }
 

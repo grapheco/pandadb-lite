@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, Sblob, MinioCoordinateBlobClient, SBlobPointer}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
@@ -84,6 +84,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
       batchData.foreach(line => {
         val lineArr = line.getAsArray
         val node = _wrapNode(lineArr)
+        val sblobs = new mutable.HashMap[Int, Array[Blob]]()
         val blobs = new mutable.HashMap[PropertyId,Array[BlobWithId]]()
         val propsWithBlobId: Map[Int, Any] = node._3.map{
           case (propId,propValue)=>
@@ -99,11 +100,18 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
                 blobs.put(propId, blobWithIds)
                 (propId, blobWithIds)
               }
+              case sblob:Sblob => {
+                sblobs.put(propId,sblob.blobs)
+                (propId,SBlobPointer)
+              }
               case _=>(propId,propValue)
             }
         }
         if (blobs.nonEmpty) {
           blobStore.putBlobs(node._1, blobs.flatMap(_._2))
+        }
+        if(sblobs.nonEmpty){
+          blobStore.putSblobs(node._1,generateSBlobStream((node._1,sblobs.toMap)))
         }
         val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
         val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, propsWithBlobId)

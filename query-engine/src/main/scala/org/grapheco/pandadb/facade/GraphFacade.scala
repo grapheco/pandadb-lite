@@ -7,7 +7,10 @@ import org.grapheco.lynx.runner.{CypherRunner, NodeFilter, RelationshipFilter, S
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
-import org.grapheco.pandadb.blob.{BlobId, BlobPointer, SBlobPointer}
+import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer, MinioCoordinateBlobClient, CoordinateBlobClient}
+import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.index.{FulltextIndexManager, IndexStore}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
@@ -18,6 +21,7 @@ import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
 import scala.collection.Iterator
+import scala.collection.mutable
 
 /**
  * @ClassName GraphFacade
@@ -28,6 +32,7 @@ import scala.collection.Iterator
  */
 class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
+                  blobStore: CoordinateBlobClient,
                   indexStore: IndexStore,
                   statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit,
@@ -97,7 +102,28 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-    val node = new StoredNodeWithProperty(nodeId, labelIds, props)
+    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
+    val propsWithBlobId: Map[Int, Any] = props.map {
+      case (propId, propValue) =>
+        propValue match {
+          case blobImpl: Blob => {
+            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
+            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+            blobs.put(propId, Array(blobWithId))
+            (propId, blobWithId)
+          }
+          case blobImplArr: Array[Blob] => {
+            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+            blobs.put(propId, blobWithIds)
+            (propId, blobWithIds)
+          }
+          case _ => (propId, propValue)
+        }
+    }
+    if(blobs.nonEmpty){
+      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
+    }
+    val node = new StoredNodeWithProperty(nodeId, labelIds, propsWithBlobId)
     nodeStore.addNode(node)
     indexManager.getIndexHandlerOfLabels(labels).foreach{indexHandler => {
       indexHandler.indexNode(node, true)//todo move to indexmanager
@@ -126,7 +152,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       node.properties.toSeq.map {
         case (keyId, value) => value match {
           case sBlobPointer: SBlobPointer=>
-            (mapLynxPropKeyOfNodes(keyId).value,LynxList(sBlobPointer.getBlob(node.id, nodeStore.getPropertyKeyName(keyId).get).map(LynxBlob).toList))
+            (mapLynxPropKeyOfNodes(keyId).value,LynxList(sBlobPointer.getBlob(node.id, keyId).map(LynxBlob).toList))
           case blobId:BlobId =>
             (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(node.id,blobId)))
           case blobIds:Array[BlobId]=>
@@ -147,7 +173,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       rel.properties.toSeq.map {
         case (keyId, value) => value match {
           case sBlobPointer: SBlobPointer =>
-            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(sBlobPointer.getBlob(rel.id, relationStore.getPropertyKeyName(keyId).get).map(LynxBlob).toList))
+            (mapLynxPropKeyOfRelationships(keyId).value, LynxList(sBlobPointer.getBlob(rel.id, keyId).map(LynxBlob).toList))
           case blobId: BlobId =>
             (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(rel.id, blobId)))
           case blobIds: Array[BlobId] =>
@@ -238,7 +264,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
 
   def getOutRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
     relationStore.findOutRelations(fromNodeId, edgeType)
-      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
+      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))//TODO Node lazy loading
 //      .map(rel =>  PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
   def getInRelationships(toNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
