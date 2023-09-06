@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -32,7 +32,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
 
   private val propertyName = new PropertyNameStore(metaDB)
   private val relationIdGenerator = new IdGenerator(relationDB, 200)
-  lazy private val blobStore = MinioCoordinateBlobClient
+//  lazy private val blobStore = MinioCoordinateBlobClient
 
   val NONE_TYPE_ID: Int = 0
 
@@ -84,9 +84,9 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
         blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
       case _ =>
     }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(relationId, blobs.flatMap(_._2))
-    }
+//    if (blobs.nonEmpty) {
+//      blobStore.putBlobs(relationId, blobs.flatMap(_._2))
+//    }
     relationStore.get(relationId).foreach {
       rel =>
         propertyValue match {
@@ -157,9 +157,9 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
           case _ => (key, value)
         }
     }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
-    }
+//    if (blobs.nonEmpty) {
+//      blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
+//    }
     addRelation(new StoredRelationshipWithProperty(relationshipId, fromId, toId, typeId, propsWithBlobId))
   }
 

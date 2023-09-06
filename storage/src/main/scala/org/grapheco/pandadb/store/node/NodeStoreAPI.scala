@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.node
 
 import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId, MinioCoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, NodeLabelNameStore, PropertyNameStore}
@@ -33,7 +33,7 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   private val nodeLabelName = new NodeLabelNameStore(metaDB)
   private val propertyName = new PropertyNameStore(metaDB)
   private val idGenerator = new IdGenerator(nodeLabelDB, 200)
-  lazy private val blobStore = MinioCoordinateBlobClient
+//  lazy private val blobStore = MinioCoordinateBlobClient
 
   val NONE_LABEL_ID: Int = 0
 
@@ -132,9 +132,9 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
         blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
       case _ =>
     }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-    }
+//    if (blobs.nonEmpty) {
+//      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
+//    }
     getNodeById(nodeId)
       .foreach { node => {
         propertyValue match {
@@ -208,9 +208,9 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
           case _ => (key, value)
         }
     }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-    }
+//    if (blobs.nonEmpty) {
+//      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
+//    }
     addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithBlobId))
   }
 

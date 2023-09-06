@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, MinioCoordinateBlobClient, SBlobPointer, Sblob}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
@@ -67,8 +67,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   val innerFileNodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estNodeCount = globalArgs.estNodeCount
   val NONE_LABEL_ID = -1
-  lazy private val blobStore = MinioCoordinateBlobClient
-//  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB)
+  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB)
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
   writeOptions.setIgnoreMissingColumnFamilies(true)

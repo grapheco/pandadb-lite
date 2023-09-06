@@ -15,7 +15,6 @@
         <module>data-importer</module>
         <module>performance-test</module>
         <module>client</module>
-        <module>sblob-importer</module>
     </modules>
 
     <properties>

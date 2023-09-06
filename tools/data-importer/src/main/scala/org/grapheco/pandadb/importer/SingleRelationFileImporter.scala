@@ -1,10 +1,11 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, MinioCoordinateBlobClient, SBlobPointer, Sblob}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -78,7 +79,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
 
   val innerFileRelCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estEdgeCount: Long = estLineCount
-  lazy private val blobStore = MinioCoordinateBlobClient
+  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB)
 
   override protected def _importTask(taskId: Int): Boolean = {
     val innerTaskRelCountByType: mutable.HashMap[Int, Long] = new mutable.HashMap[Int, Long]()
