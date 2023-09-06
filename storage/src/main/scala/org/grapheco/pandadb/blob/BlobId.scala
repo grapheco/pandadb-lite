@@ -23,8 +23,7 @@ object BlobIdGenerator {
 }
 
 //actually a string value
-case class BlobId(id1: String)
-//  extends BlobPointer
+case class BlobId(id1: String) extends BlobPointer
 
 case class BlobWithId(blobId:BlobId,blob: Blob)
 
