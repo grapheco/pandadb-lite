@@ -40,6 +40,12 @@ object NodeStoreAPITestTime {
   }
 
   def countNodes(): Unit ={
+
+    println("Nucleotide"+nodeStore.getNodesByLabel(5).count(p=>true))
+    println("PubMed"+nodeStore.getNodesByLabel(1).count(p=>true))
+    println("BioSample"+nodeStore.getNodesByLabel(2).count(p=>true))
+    println("Taxonomy"+nodeStore.getNodesByLabel(3).count(p=>true))
+    println("BioProject"+nodeStore.getNodesByLabel(4).count(p=>true))
     println(nodeStore.nodesCount)
   }
   def allLabels(): Unit ={
@@ -146,33 +152,56 @@ object NodeStoreAPITestTime {
   }
 
   def main(args: Array[String]): Unit = {
-    initDB("/data/renhao/ldbc30DB/ldbc30DB.db")
-    apiUseTime("countNodes",countNodes)
-    apiUseTime("allLabels",allLabels())
-    apiUseTime("allLabelIds",allLabelIds())
-//    apiUseTime("getLabelName",getLabelName())
-//    apiUseTime("getLabelId",getLabelId())
-    apiUseTime("getLabelIds",getLabelIds)
-    apiUseTime("addLabel",addLabel)
+    val dbPath = "/home/renhao/bio/bio.db"
+    initDB(dbPath)
+    val statisticsDB = RocksDBStorage.getDB(s"$dbPath/${DBNameMap.statisticsDB}")
+    val statisticsStrore = new org.grapheco.pandadb.store.meta.StatisticsStoreAPI(statisticsDB, nodeStore, relationshipStore)
+    statisticsStrore.init()
 
-    apiUseTime("allPropertyKeys",allPropertyKeys)
-    apiUseTime("allPropertyKeyIds",allPropertyKeyIds)
-    apiUseTime("getPropertyKeyName",getPropertyKeyName)
-    apiUseTime("getPropertyKeyId",getPropertyKeyId)
-    apiUseTime("addPropertyKey",addPropertyKey)
-    apiUseTime("getNodeById",getNodeById)
-    apiUseTime("getNodeById1",getNodeById1)
-    apiUseTime("getNodeLabelsById",getNodeLabelsById)
-    apiUseTime("hasLabels",hasLabels)
+    println("_______________________________________________________________________________________________")
+    println("Count each Property")
+    println(statisticsStrore.getNodePropCountById)
+    println(statisticsStrore.getNodePropCountById.map(x=>(nodeStore.getPropertyKeyName(x._1).get, x._2)))
+    println(statisticsStrore.getRelPropCountById)
+    println("_______________________________________________________________________________________________")
+//    statisticsStrore.increaseNodePropCountById(nodeStore.getPropertyKeyId("fasta_seq").get, 10000000000L)
 
-    apiUseTime("nodeAddLabel",nodeAddLabel)
-    apiUseTime("nodeRemoveLabel",nodeRemoveLabel)
-    apiUseTime("nodeSetProperty",nodeSetProperty)
-    apiUseTime("nodeRemoveProperty",nodeRemoveProperty)
-    apiUseTime("addNode",addNode)
-    apiUseTime("deleteNode",deleteNode)
-    apiUseTime("deleteNodes",deleteNodes)
-    apiUseTime("NodeCount",NodeCount)
+    println("Count each label and relType")
+    println(statisticsStrore.getNodeLabelCountMap.map(x=>(nodeStore.getLabelName(x._1).get,x._2)))
+    println(statisticsStrore.getRelationTypeCountMap.map(x=>(relationshipStore.getRelationTypeName(x._1).get,x._2)))
+
+    println(statisticsStrore.nodeCount)
+    println(statisticsStrore.relationCount)
+
+//    statisticsStrore.flush()
+//
+//    apiUseTime("countNodes",countNodes)
+//    apiUseTime("allLabels",allLabels())
+//    apiUseTime("allLabelIds",allLabelIds())
+//    apiUseTime("getLabelIds",getLabelIds)
+//    apiUseTime("addLabel",addLabel)
+//
+//    apiUseTime("allPropertyKeys",allPropertyKeys)
+//    apiUseTime("allPropertyKeyIds",allPropertyKeyIds)
+//    apiUseTime("getPropertyKeyName",getPropertyKeyName)
+//    apiUseTime("getPropertyKeyId",getPropertyKeyId)
+//    apiUseTime("addPropertyKey",addPropertyKey)
+//    apiUseTime("getNodeById",getNodeById)
+//    apiUseTime("getNodeById1",getNodeById1)
+//    apiUseTime("getNodeLabelsById",getNodeLabelsById)
+//    apiUseTime("hasLabels",hasLabels)
+//
+//    apiUseTime("nodeAddLabel",nodeAddLabel)
+//    apiUseTime("nodeRemoveLabel",nodeRemoveLabel)
+//    apiUseTime("nodeSetProperty",nodeSetProperty)
+//    apiUseTime("nodeRemoveProperty",nodeRemoveProperty)
+//    apiUseTime("addNode",addNode)
+//    apiUseTime("deleteNode",deleteNode)
+//    apiUseTime("deleteNodes",deleteNodes)
+//    apiUseTime("NodeCount",NodeCount)
+
+    statisticsStrore.close()
+    relationshipStore.close()
     nodeStore.close()
   }
 }

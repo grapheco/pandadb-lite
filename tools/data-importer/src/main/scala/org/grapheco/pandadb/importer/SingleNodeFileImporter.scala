@@ -1,8 +1,9 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, Sblob, MinioCoordinateBlobClient, SBlobPointer}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, MinioCoordinateBlobClient, SBlobPointer, Sblob}
 import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
 
@@ -67,7 +68,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   val estNodeCount = globalArgs.estNodeCount
   val NONE_LABEL_ID = -1
   lazy private val blobStore = MinioCoordinateBlobClient
-
+//  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB)
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
   writeOptions.setIgnoreMissingColumnFamilies(true)
@@ -81,7 +82,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
 
     while (importerFileReader.notFinished) {
       val batchData = importerFileReader.getLines
-      batchData.foreach(line => {
+      batchData.foreach(line => try{
         val lineArr = line.getAsArray
         val node = _wrapNode(lineArr)
         val sblobs = new mutable.HashMap[Int, Array[Blob]]()
@@ -90,10 +91,14 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
           case (propId,propValue)=>
             propValue match {
               case blobImpl: Blob => {
-                val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-                val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-                blobs.put(propId, Array(blobWithId))
-                (propId, blobWithId)
+                if(blobImpl.streamSource==null){
+                  (propId,"")
+                }else{
+                  val blobId = BlobIdGenerator.generateBlobId(blobImpl)
+                  val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+                  blobs.put(propId, Array(blobWithId))
+                  (propId, blobWithId)
+                }
               }
               case blobImplArr: Array[Blob] => {
                 val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
@@ -121,6 +126,11 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
           labelBatch.put(pair._2, Array.emptyByteArray)
         })
 
+      } catch {
+        case e:Exception => {
+          logger.info(line.getAsString)
+          throw e
+        }
       })
       val f1: Future[Unit] = Future{nodeDB.write(writeOptions, nodeBatch)}
       val f2: Future[Unit] = Future{nodeLabelDB.write(writeOptions, labelBatch)}
@@ -131,6 +141,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
       labelBatch.clear()
       globalArgs.importerStatics.nodeCountAddBy(batchData.length)
       globalArgs.importerStatics.nodePropCountAddBy(batchData.length*propHeadMap.size)
+      propHeadMap.foreach(kv=>globalArgs.importerStatics.nodePropCountByNameAdd(kv._2._1, batchData.length))
     }
 
     innerTaskNodeCountByLabel.foreach(kv => _countMapAdd(innerFileNodeCountByLabel, kv._1, kv._2))

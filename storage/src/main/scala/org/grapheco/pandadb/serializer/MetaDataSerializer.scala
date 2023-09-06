@@ -44,9 +44,9 @@ object MetaDataSerializer extends BaseSerializer {
   }
 
 
-  def encodeNodePropertyIndexMetaValue(name: String, status: Int, driver: String): Array[Byte] = {
+  def encodeNodePropertyIndexMetaValue(id: Int, status: Int, driver: String): Array[Byte] = {
     val _bytebuf = _allocator.directBuffer()
-    BaseSerializer.encodeString(name, _bytebuf)
+    _bytebuf.writeInt(id)
     _bytebuf.writeInt(status)
     BaseSerializer.encodeString(driver, _bytebuf)
     BaseSerializer.releaseBuf(_bytebuf)
@@ -63,14 +63,14 @@ object MetaDataSerializer extends BaseSerializer {
     (lableId, propertyIds)
   }
 
-  def decodeNodePropertyIndexMetaValue(bytes: Array[Byte]): (String, Int, String) = {
+  def decodeNodePropertyIndexMetaValue(bytes: Array[Byte]): (Int, Int, String) = {
     val _bytebuf = _allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
-    val name = BaseSerializer.decodeStringWithFlag(_bytebuf)
+    val id = _bytebuf.readInt()
     val status = _bytebuf.readInt()
     val driver = BaseSerializer.decodeStringWithFlag(_bytebuf)
     _bytebuf.release()
-    (name, status, driver)
+    (id, status, driver)
   }
 
   def decodeCurrentId(bytes: Array[Byte]): Long = {

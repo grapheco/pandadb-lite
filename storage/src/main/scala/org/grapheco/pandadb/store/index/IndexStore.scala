@@ -1,53 +1,55 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.serializer.MetaDataSerializer
-import org.grapheco.pandadb.store.meta.TypeManager.KeyType
+import org.grapheco.pandadb.serializer.KeyConverter
+import org.grapheco.pandadb.serializer.KeyConverter.{IndexId, NodeId}
 import org.grapheco.pandadb.store.storage.KeyValueDB
 import org.grapheco.pandadb.util.Logging
+import org.rocksdb.{WriteBatch, WriteOptions}
 
-import scala.collection.mutable
+class IndexStore(db: KeyValueDB) extends Logging{
 
-class IndexStore(db: KeyValueDB) extends Logging {
-
-  private def encodeKey(index: Index) = MetaDataSerializer.encodeNodePropertyIndexMetaKey(index.labelId, index.propertyIds.toArray)
-
-  private def encodeValue(index: Index) = MetaDataSerializer.encodeNodePropertyIndexMetaValue(index.name, index.status, index.driver)
-
-  def add(index: Index): Unit = {
-    db.put(encodeKey(index), encodeValue(index))
+  /**
+   * Single Column Index:
+   * ╔══════════════════════════════════════════╗
+   * ║                   key                    ║
+   * ╠═════════╦══════════╦══════════╦══════════╣
+   * ║ indexId ║ typeCode ║  value   ║  nodeId  ║
+   * ╚═════════╩══════════╩══════════╩══════════╝
+   */
+  def set(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Unit = {
+    db.put(KeyConverter.toIndexKey(indexId, typeCode, value, nodeId), Array.emptyByteArray)
   }
 
-  def delete(index: Index): Unit = {
-    db.delete(encodeKey(index))
-  }
-
-  def changeStatus(index: Index, status: Int): Index = {
-    val newIndex =  Index(index.name, index.labelId, index.propertyIds, status, index.driver)
-    db.put(encodeKey(newIndex), encodeValue(newIndex))
-    newIndex
-  }
-
-  def getAll(): mutable.ListBuffer[Index] = {
-    val all = mutable.ListBuffer[Index]()
-    db.newIterator()
-    val iter = db.newIterator()
-    val prefix = Array(KeyType.NodePropertyIndexMeta.id.toByte)
-    iter.seek(prefix)
-    while (iter.isValid && iter.key().startsWith(prefix)) {
-      val (labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
-      val (name, status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
-      val index = Index(name, labelId, propertyIds.toSet, status, driver)
-      logger.debug(s"existing $index detected")
-      all.append(index)
-      iter.next()
+  def set(indexId: IndexId, data: Iterator[(Any, Long)]): Unit = {
+    val writeOpt = new WriteOptions()
+    val batch = new WriteBatch()
+    var i = 0
+    while (data.hasNext) {
+      val d = data.next()
+      batch.put(
+        KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(d._1), IndexEncoder.encode(d._1), d._2),
+        Array.emptyByteArray)
+      if (i % 100000 == 0) {
+        db.write(writeOpt, batch)
+        batch.clear()
+      }
+      i += 1
     }
-    all
+    db.write(writeOpt, batch)
   }
 
-  def close(): Unit = {
-    db.close()
+  def delete(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Unit = {
+    db.delete(KeyConverter.toIndexKey(indexId, typeCode, value, nodeId))
   }
 
+  def deleteRange(indexId: IndexId): Unit = {
+    db.deleteRange(KeyConverter.toIndexKey(indexId, 0, Array.emptyByteArray, 0.toLong),
+      KeyConverter.toIndexKey(indexId, Byte.MaxValue, Array.emptyByteArray, -1.toLong))
+  }
+
+  def update(indexId: IndexId, typeCode: Byte, value: Array[Byte],
+             nodeId: NodeId, newTypeCode: Byte, newValue: Array[Byte]): Unit = {
+    delete(indexId, typeCode, value, nodeId)
+    set(indexId, newTypeCode, newValue, nodeId)
+  }
 }
-
-

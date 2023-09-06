@@ -3,16 +3,17 @@ package org.grapheco.pandadb.facade
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, NodeFilter, RelationshipFilter, Statistics, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, EQUAL, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer, MinioCoordinateBlobClient, CoordinateBlobClient}
+import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, CoordinateBlobClient, MinioCoordinateBlobClient, SBlobPointer}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
-import org.grapheco.pandadb.store.index.{FulltextIndexManager, IndexStore}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
+import org.grapheco.pandadb.store.index.{IndexStoreAPI, IndexMetaStore, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
@@ -32,14 +33,14 @@ import scala.collection.mutable
  */
 class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
-                  blobStore: CoordinateBlobClient,
-                  indexStore: IndexStore,
+                  blobStore: BlobStoreAPI,
+                  indexStoreAPI: IndexStoreAPI,
                   statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit,
                   //                  esClientAPI: Option[ESClientAPI]=Option.empty
                  ) extends Logging with GraphModelPlusImpl {
 
-  override val indexManager = new FulltextIndexManager(indexStore, nodeStore)
+  override val indexManager = new PandaDBIndexManager(indexStoreAPI, nodeStore)
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -154,9 +155,11 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           case sBlobPointer: SBlobPointer=>
             (mapLynxPropKeyOfNodes(keyId).value,LynxList(sBlobPointer.getBlob(node.id, keyId).map(LynxBlob).toList))
           case blobId:BlobId =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(node.id,blobId)))
+            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobStore.getBlob(node.id,blobId)))
+//            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(node.id,blobId)))
           case blobIds:Array[BlobId]=>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobIds(0).getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobStore.getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
+//            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobIds(0).getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
@@ -175,9 +178,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
           case sBlobPointer: SBlobPointer =>
             (mapLynxPropKeyOfRelationships(keyId).value, LynxList(sBlobPointer.getBlob(rel.id, keyId).map(LynxBlob).toList))
           case blobId: BlobId =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobId.getBlob(rel.id, blobId)))
+            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobStore.getBlob(rel.id, blobId)))
           case blobIds: Array[BlobId] =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobIds(0).getBlobs(rel.id, blobIds.toIterator).map(LynxBlob).toList))
+            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobStore.getBlobs(rel.id, blobIds.toIterator).map(LynxBlob).toList))
           case _ => (mapLynxPropKeyOfRelationships(keyId).value, LynxValue(value))
         }
       })
@@ -220,17 +223,14 @@ class GraphFacade(nodeStore: NodeStoreSPI,
    */
   override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
 
-//  def getESPropertyIndexManager(): ESPropertyIndexManager = {
-//    new ESPropertyIndexManager(nodeStore, relationStore, esClientAPI.orNull)
-//  }
-
   /*
     * Filter the nodes.
     * Returns: An iterator of filtered nodes.
     * */
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
+    val labels = nodeFilter.labels
     val properties = nodeFilter.properties.keys.toSet
-    val indexHandlerOption = indexManager.findIndexHandler(nodeFilter.labels, properties, true)
+    val indexHandlerOption = indexManager.findIndexHandler(labels, properties, true)
     logger.debug(s"try to filter nodes using NodeFilter $nodeFilter and IndexHandler $indexHandlerOption")
     if (indexHandlerOption.nonEmpty){
       val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
@@ -242,23 +242,14 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches)
-    } else {
+    } else if(labels.length>0){
+      labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get)).reduce(_++_).map(n=>mapNode(n))
+    }else{
       nodes().filter(nodeFilter.matches)
     }
   }
 
   override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
-    //    same as nodes(filter)
-//    val typeNames = relationshipFilter.types.map(x => x.value)
-//    val kvs = relationshipFilter.properties.map(x => (x._1.value, x._2.value))
-
-//    var relationshipsIter: Iterator[PathTriple] = null
-//    if (getESPropertyIndexManager.hasIndex(typeNames, kvs.keys.toSeq)) {
-//      relationshipsIter = getESPropertyIndexManager.searchRelationshipsByIndex(typeNames, kvs)
-//        .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-//    } else {
-//
-//    }
     relationships().filter(f => relationshipFilter.matches(f.storedRelation))
   }
 
@@ -327,37 +318,52 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   override def expand(id: LynxId, filter: RelationshipFilter, direction: SemanticDirection): Iterator[PathTriple] = {
+    val relType:Option[Int] = {
+      if(filter.types.isEmpty){
+        None
+      }else{
+        relationStore.getRelationTypeId(filter.types.head.value)
+      }
+    }
     direction match {
-      case BOTH => getOutRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value))
-        .++(getInRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value)).map(_.revert))
-      case INCOMING => getInRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value)).map(_.revert)
-      case OUTGOING => getOutRelationships(id.value.asInstanceOf[Long], relationStore.getRelationTypeId(filter.types.head.value))
+      case BOTH => getOutRelationships(id.value.asInstanceOf[Long],relType )
+        .++(getInRelationships(id.value.asInstanceOf[Long], relType).map(_.revert))
+      case INCOMING => getInRelationships(id.value.asInstanceOf[Long], relType).map(_.revert)
+      case OUTGOING => getOutRelationships(id.value.asInstanceOf[Long], relType)
     }
   }
 
   override def expand(nodeId: LynxId, relationshipFilter: RelationshipFilter, endNodeFilter: NodeFilter, direction: SemanticDirection): Iterator[PathTriple] = {
-    direction match {
-      case BOTH =>
-        nodes(endNodeFilter).map(endNode =>{
-          getOutRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-          ,endNode.id.value.asInstanceOf[Long]
-          ,relationStore.getRelationTypeId(relationshipFilter.types.head.value))
-            .++(getInRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-            , endNode.id.value.asInstanceOf[Long]
-            , relationStore.getRelationTypeId(relationshipFilter.types.head.value)).map(_.revert))
-        }).flatMap(x=>x)
-      case INCOMING =>
-        nodes(endNodeFilter).map(endNode => {
-          getInRelationshipsBetween(nodeId.value.asInstanceOf[Long]
+    if(indexManager.findIndexHandler(endNodeFilter.labels, endNodeFilter.properties.keys.toSet, true).nonEmpty){
+      direction match {
+        case BOTH =>
+          nodes(endNodeFilter).map(endNode => {
+            getOutRelationshipsBetween(nodeId.value.asInstanceOf[Long]
+              , endNode.id.value.asInstanceOf[Long]
+              , relationStore.getRelationTypeId(relationshipFilter.types.head.value))
+              .++(getInRelationshipsBetween(nodeId.value.asInstanceOf[Long]
+                , endNode.id.value.asInstanceOf[Long]
+                , relationStore.getRelationTypeId(relationshipFilter.types.head.value)).map(_.revert))
+          }).flatMap(x => x)
+        case INCOMING =>
+          nodes(endNodeFilter).map(endNode => {
+            getInRelationshipsBetween(nodeId.value.asInstanceOf[Long]
               , endNode.id.value.asInstanceOf[Long]
               , relationStore.getRelationTypeId(relationshipFilter.types.head.value)).map(_.revert)
-        }).flatMap(x => x)
-      case OUTGOING =>
-        nodes(endNodeFilter).map(endNode => {
-          getOutRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-            , endNode.id.value.asInstanceOf[Long]
-            , relationStore.getRelationTypeId(relationshipFilter.types.head.value))
-        }).flatMap(x => x)
+          }).flatMap(x => x)
+        case OUTGOING =>
+          nodes(endNodeFilter).map(endNode => {
+            getOutRelationshipsBetween(nodeId.value.asInstanceOf[Long]
+              , endNode.id.value.asInstanceOf[Long]
+              , relationStore.getRelationTypeId(relationshipFilter.types.head.value))
+          }).flatMap(x => x)
+      }
+    }else{
+      expand(nodeId: LynxId, relationshipFilter: RelationshipFilter, direction: SemanticDirection)
+        .filter(p=>{
+          nodeAt(p.endNode.id.value.asInstanceOf[Long]).forall(endNodeFilter.matches)
+        })
+        .map(rel=>PathTriple(nodeAt(rel.startNode.id.value.asInstanceOf[Long]).get, rel.storedRelation, nodeAt(rel.endNode.id.value.asInstanceOf[Long]).get))
     }
   }
 
@@ -546,9 +552,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     indexManager.close()
     nodeStore.close()
     relationStore.close()
-    indexStore.close()
     statisticsStore.flush()
     statisticsStore.close()
+    blobStore.close()
   }
 
   override def statistics: Statistics = new Statistics {
@@ -556,9 +562,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       statisticsStore.nodeCount
     }
 
-    override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
-      statisticsStore.getNodeLabelCountByName(labelName.value).get
-    }
+    override def numNodeByLabelOrProperty(labelName: LynxNodeLabel, propertyKey: LynxPropertyKey): Long = ???
 
     override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
 

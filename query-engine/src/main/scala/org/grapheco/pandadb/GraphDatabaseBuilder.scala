@@ -2,7 +2,8 @@ package org.grapheco.pandadb
 
 import org.grapheco.pandadb.blob.{CoordinateBlobClient, MinioCoordinateBlobClient}
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.index.{ESClientAPI, IndexStore}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
+import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI}
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -39,37 +40,24 @@ object GraphDatabaseBuilder extends Logging {
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
       s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
 
-    val blobStore:CoordinateBlobClient = MinioCoordinateBlobClient
+//    val blobStore:CoordinateBlobClient = MinioCoordinateBlobClient
+    val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
+    val blobStore = new BlobStoreAPI(blobStoreDB)
 
     val indexMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.indexMetaDB}")
-    val indexStore = new IndexStore(indexMetaDB)
+    val indexStoreAPI = new IndexStoreAPI(dataPath)
 
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     statisticsStrore.init()
-    var graphFacade:GraphFacade = null
-    if(PandaInstanceContext.keys.contains("esHostName")&&PandaInstanceContext.keys.contains("esPort")){
-      graphFacade = new GraphFacade(
-        nodeStore,
-        relationStore,
-        blobStore,
-        indexStore,
-        statisticsStrore,
-        () => {},
-//        Some(new ESClientAPI(PandaInstanceContext.getESHostName(),PandaInstanceContext.getESPort())) //TODO use abs index store api
-      )
-    }else{
-      graphFacade = new GraphFacade(
-        nodeStore,
-        relationStore,
-        blobStore,
-        indexStore,
-        statisticsStrore,
-        () => {},
-      )
-    }
-    graphFacade
-
+    new GraphFacade(
+      nodeStore,
+      relationStore,
+      blobStore,
+      indexStoreAPI,
+      statisticsStrore,
+      () => {},
+    )
   }
 
   private def checkDir(dir: String): Unit = {

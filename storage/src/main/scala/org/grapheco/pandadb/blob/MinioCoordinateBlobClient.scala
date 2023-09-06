@@ -110,6 +110,6 @@ object MinioCoordinateBlobClient extends CoordinateBlobClient {
   }
 
   override protected def getServer(nodeOrRelationId: NodeId): Int = {
-    (nodeOrRelationId % num).toInt
+    Math.abs(nodeOrRelationId % num).toInt
   }
 }

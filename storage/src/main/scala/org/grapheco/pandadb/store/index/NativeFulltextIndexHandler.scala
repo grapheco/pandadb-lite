@@ -5,45 +5,51 @@ import org.apache.commons.io.FileUtils
 import org.apache.lucene.analysis.standard.StandardAnalyzer
 import org.apache.lucene.document.{Document, Field, StringField, TextField}
 import org.apache.lucene.index.{IndexWriter, IndexWriterConfig, Term}
-import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, Query, SearcherManager, Sort, TermQuery, LRUQueryCache, QueryCachingPolicy}
+import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, LRUQueryCache, Query, SearcherManager, Sort, TermQuery}
 import org.apache.lucene.store.FSDirectory
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 import org.grapheco.pandadb.util.Logging
 
 import java.io.File
+import scala.collection.mutable.ArrayBuffer
 
 class NativeFulltextIndexHandler extends IndexHandler with Logging{
 
   private var fileDir: File = _
-  private var dir: FSDirectory = null
   private var analyzer: StandardAnalyzer = null
-  private var writer: IndexWriter = null
-  private var searcherManager: SearcherManager = null
-  private var _index: Index = null
+  private var searcherManagers: Seq[SearcherManager] = null
+  private var _index: PandadbIndex = null
 
-  override def open(index: Index, path: String): IndexHandler = this.synchronized {
+  private var directoryPaths: Seq[String] = _
+  private var writers: Seq[IndexWriter] = _
+
+  override def open(index: PandadbIndex, path: String, shardsNum:Int=4): IndexHandler = this.synchronized {
     logger.debug(s"opening $index from $path")
     _index = index
     fileDir = new File(path)
-    dir = FSDirectory.open(Paths.get(path))
     analyzer = new StandardAnalyzer()
-    val writerConfig = new IndexWriterConfig(analyzer)
-    val writerBufferSize = Runtime.getRuntime().maxMemory() / 20 / (1024*1024)
+
     val queryCacheSize = Runtime.getRuntime().maxMemory() / 5
-    writerConfig.setRAMBufferSizeMB(writerBufferSize)
-    writerConfig.setMaxBufferedDocs(10240)
-    writer = new IndexWriter(dir, writerConfig)
     val queryCache = new LRUQueryCache(100000, queryCacheSize)
     IndexSearcher.setDefaultQueryCache(queryCache)
-    searcherManager = new SearcherManager(writer, true, true, null)
+
+    directoryPaths = for(i <- 0 to shardsNum-1) yield path+s"/shard$i"
+    writers = directoryPaths.map(path => new IndexWriter(FSDirectory.open(Paths.get(path)), getWriterConfig))
+    searcherManagers = writers.map(new SearcherManager(_, true, true, null))
     this
+  }
+  def getWriterConfig(): IndexWriterConfig ={
+    val writerConfig: IndexWriterConfig = new IndexWriterConfig(analyzer)
+    val writerBufferSize = Runtime.getRuntime().maxMemory() / 20 / (1024 * 1024)
+    writerConfig.setRAMBufferSizeMB(writerBufferSize)
+    writerConfig.setMaxBufferedDocs(10240)
+    writerConfig
   }
 
   override def close(): Unit = {
-    searcherManager.close()
-    writer.close()
     analyzer.close()
-    dir.close()
+    writers.foreach(_.close())
+    searcherManagers.foreach(_.close())
   }
 
   private def indexNodeWithoutCommit(node: StoredNodeWithProperty, forExactlySearch: Boolean) = {
@@ -63,17 +69,18 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
         case false => doc.add(new TextField(kv._1, kv._2, Field.Store.NO))
       }
     }
-    writer.addDocument(doc)
+    val writer_sub = writers(Math.abs(node.id % writers.length).toInt)
+    writer_sub.addDocument(doc)
   }
 
   override def indexNode(node: StoredNodeWithProperty, forExactlySearch:Boolean) = {
     indexNodeWithoutCommit(node, forExactlySearch)
-    writer.commit()
+    writers.foreach(_.commit())
   }
 
   override def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean) = {
     nodes.foreach(indexNodeWithoutCommit(_, forExactlySearch))
-    writer.commit()
+    writers.foreach(_.commit())
   }
 
   private def buildQuery(kv: Map[String, String]): Query = {
@@ -85,13 +92,13 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   }
 
   def delete(kv: Map[String, String]): Unit = {
-    writer.deleteDocuments(buildQuery(kv))
-    writer.commit()
+    writers.foreach(_.deleteDocuments(buildQuery(kv)))
+    writers.foreach(_.commit())
   }
 
   private def deleteAll(): Unit = {
-    writer.deleteAll()
-    writer.commit()
+    writers.foreach(_.deleteAll())
+    writers.foreach(_.commit())
   }
 
 
@@ -100,20 +107,25 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
   }
 
   override def search(terms: Map[String, String]): Iterator[Long] = {//todo optimize count query
-    var searcher: IndexSearcher = null
+    val searchers = new ArrayBuffer[IndexSearcher]
     try {
-      searcherManager.maybeRefresh()
-      searcher = searcherManager.acquire()//; val reader = DirectoryReader.open(writer); new IndexSearcher(reader)}
+      searcherManagers.foreach(s=>{
+        s.maybeRefresh()
+        searchers.append(s.acquire())
+      })
       val query = buildQuery(terms)
-      val docs = searcher.search(query, Int.MaxValue, Sort.INDEXORDER)
-      logger.debug(s"searching $query, ${docs.totalHits}")
-      val iter = docs.scoreDocs.map(d => {
-        getNodeByDocId(searcher, d.doc)
-      }).toIterator
-      iter
+      searchers.map(searcher=>{
+        val docs = searcher.search(query, Int.MaxValue, Sort.INDEXORDER)
+        logger.debug(s"searching $query, ${docs.totalHits}")
+        val iter = docs.scoreDocs.map(d => {
+          getNodeByDocId(searcher, d.doc)
+        }).toIterator
+        iter
+      }).reduce(_++_)
     }
     finally {
-      searcherManager.release(searcher)
+      searcherManagers.zip(searchers)
+        .map(x=>x._1.release(x._2))
     }
   }
 

@@ -24,7 +24,9 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
 
   private val _port: Int = bindPort
   private val _queryServer = new QueryServiceImpl(dbPath)
-  private val _rpcServer: Server = NettyServerBuilder.forPort(_port).addService(_queryServer).build()
+  private val _rpcServer: Server = NettyServerBuilder.forPort(_port)
+    .maxInboundMessageSize(1024*1024*1024)
+    .addService(_queryServer).build()
 
   def start(): Unit = {
     _rpcServer.start()

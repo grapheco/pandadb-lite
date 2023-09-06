@@ -3,18 +3,18 @@ package org.grapheco.pandadb.APITest
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.index.{IndexStore, Index}
+import org.grapheco.pandadb.store.index.{IndexMetaStore, PandadbIndex}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, Before, Test}
 
 import java.io.File
 
-class IndexStoreTest {
+class IndexMetaStoreTest {
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/indexStoreTest"
 //  val outputRoot: String = "/home/wanghuajin/panda-test-data/ldbc1.db"
   var metaDB: KeyValueDB = _
-  var indexStore: IndexStore = _
+  var indexStore: IndexMetaStore = _
 
   val labelIds1: Array[Int] = Array(1, 2)
   val labelIds2: Array[Int] = Array(2)
@@ -30,7 +30,7 @@ class IndexStoreTest {
 
 
     metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
-    indexStore = new IndexStore(metaDB)
+    indexStore = new IndexMetaStore(metaDB)
   }
 
   @After

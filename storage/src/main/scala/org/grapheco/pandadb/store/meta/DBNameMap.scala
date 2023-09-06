@@ -18,6 +18,7 @@ object DBNameMap {
   val statisticsDB = "statistics"
   val indexDB = "indexDB"
   val indexMetaDB = "indexMeta"
+  val unstructuredDB = "unstructuredDB"
 
   val undoLogName = "undoLog.txt"
   val guardLogName = "guardLog.txt"

@@ -2,11 +2,9 @@ package org.pandadb.FacadeTest
 
 import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
-import org.grapheco.pandadb.facade.IndexedNodeFilter
 import org.grapheco.lynx.types.structural._
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.time.LynxDate
-import org.grapheco.pandadb.facade._
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.util.TimeUtil
 import org.junit.{After, BeforeClass, Test}
@@ -15,11 +13,13 @@ import java.time.LocalDate
 
 object GraphFacadeESIndexTest{
   var db: GraphFacade = _
-  var dbPath = "/data/renhao/ldbc_testTime/ldbc0.003.db/"
+  var dbPath = "/home/renhao/bio/bio.db"
   @BeforeClass
   def onStart(): Unit = {
-//    PandaInstanceContext.setESHostName("10.0.82.141")
-//    PandaInstanceContext.setESPort(9200)
+    PandaInstanceContext.setMinioEndPoint("http://10.0.82.143:9001,http://10.0.82.145:9001,http://10.0.82.146:9001,http://10.0.82.147:9001,http://10.0.82.148:9001")
+    PandaInstanceContext.setMinioAccessKey("myminioadmin")
+    PandaInstanceContext.setMinioSecretKey("myminioadmin")
+    PandaInstanceContext.setMinioBucketName("bio-blob")
     db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }
@@ -28,27 +28,24 @@ class GraphFacadeESIndexTest {
 
   @Test
   def test(): Unit ={
-    //29sec
-//    GraphFacadeESIndexTest.db.cypher("drop index on :comment(locationIP)")
-//    GraphFacadeESIndexTest.db.cypher("create index on :comment(locationIP)")
-//    Thread.sleep(30000)
-//    GraphFacadeESIndexTest.db.cypher(
-//      """
-//        |match ()-[n]->() return count(n)
-//        |""".stripMargin)
-//      .show()
     GraphFacadeESIndexTest.db.cypher(
       """
-        |match (n)-[r:likes]->(m) return count(r)
-        |""".stripMargin)
-      .show()
-  }
+        |match  (n) return count(n.fasta_seq)
+        |""".stripMargin).show(1000)
 
+  }
   @Test
   def indexingTest(): Unit = {
     GraphFacadeESIndexTest.db.cypher("create index on :person(firstName)")
     GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
     GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
+  }
+
+  @Test
+  def dropIndex(): Unit ={
+    GraphFacadeESIndexTest.db.cypher("drop index on :person(firstName)")
+    GraphFacadeESIndexTest.db.cypher("drop index on :tag(name)")
+    GraphFacadeESIndexTest.db.cypher("drop index on :person(gender)")
   }
 
   @Test

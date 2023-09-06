@@ -9,7 +9,7 @@ import org.grapheco.lynx.types.structural.HasProperty
 import org.grapheco.pandadb.PandaInstanceContext
 import org.opencypher.v9_0.expressions.VerNum
 
-import java.io.File
+import java.io.{ByteArrayInputStream, File, BufferedReader, InputStreamReader}
 import scala.language.postfixOps
 
 /**
@@ -21,9 +21,23 @@ import scala.language.postfixOps
 trait GraphModelPlusImpl extends GraphModelPlus {
   lazy val aipmClient: AIPMRPCClient = new AIPMRPCClient(PandaInstanceContext.getAIPMClientIP)
 
+  private def getFistLine(lynxBlob: LynxBlob): String ={
+    val fis = new ByteArrayInputStream(lynxBlob.blob.toBytes())
+    val reader = new BufferedReader(new InputStreamReader(fis))
+    var firstLine = ""
+    try {
+      firstLine = reader.readLine()
+    } catch {
+      case e: Exception => println("Error reading the file: " + e.getMessage)
+    } finally {
+      reader.close()
+    }
+    firstLine
+  }
+
   override def getSubProperty(value: LynxValue, subPropertyKey: String): LynxValue = {
     value match {
-      case lynxBlob: LynxBlob => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxBlob].blob.toBytes()))
+      case lynxBlob: LynxBlob => LynxValue(getFistLine(value.asInstanceOf[LynxBlob]))
       case _ => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxList].v.head.asInstanceOf[LynxBlob].blob.toBytes()))
     }
   }

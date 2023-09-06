@@ -2,7 +2,7 @@ package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobPointer, BlobSerializer, BlobWithId, SBlobPointer}
+import org.grapheco.pandadb.blob.{BlobId, BlobPointer, BlobWithId, SBlobPointer}
 import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, decodeStringWithFlag, encodeString}
 
 import java.io.ByteArrayOutputStream
@@ -114,6 +114,24 @@ object BaseSerializer extends BaseSerializer {
 * All the methods of it requires a byteBuf.
 * */
 trait BaseSerializer {
+
+  protected def _encodeBlobWithId(blob:BlobWithId, byteBuf: ByteBuf): ByteBuf = {
+    byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+    _encodeString(blob.blobId.id1, byteBuf)
+    byteBuf
+  }
+
+  protected def _decodeBlobWithId(byteBuf: ByteBuf): BlobId = {
+    BlobId(_decodeStringWithFlag(byteBuf))
+  }
+
+  protected def _encodeSblobPointer(sblob:SBlobPointer, byteBuf: ByteBuf): ByteBuf = {
+    byteBuf.writeByte(SerializerDataType.SBLOBPOINTER.id.toByte)
+    byteBuf
+  }
+  protected def _decodeSBlobPointer(byteBuf: ByteBuf): SBlobPointer = {
+    SBlobPointer()
+  }
 
   protected def _encodeString(content: String, byteBuf: ByteBuf): ByteBuf = {
     val contentInBytes: Array[Byte] = content.getBytes
@@ -248,28 +266,7 @@ trait BaseSerializer {
     val propNum: Int = byteBuf.readByte().toInt
     val propsMap: Map[Int, _] = new Array[Int](propNum).map(item => {
       val propId: Int = byteBuf.readInt()
-      val propType: Int = byteBuf.readByte().toInt
-      val propValue = SerializerDataType(propType) match {
-        case SerializerDataType.STRING => _decodeStringWithoutFlag(byteBuf)
-        case SerializerDataType.INT => byteBuf.readInt()
-        case SerializerDataType.LONG => byteBuf.readLong()
-        case SerializerDataType.DOUBLE => byteBuf.readDouble()
-        case SerializerDataType.FLOAT => byteBuf.readFloat()
-        case SerializerDataType.BOOLEAN => byteBuf.readBoolean()
-        case SerializerDataType.DATE => _decodeDate(byteBuf)
-        case SerializerDataType.TEXT => _decodeText(byteBuf)
-        case SerializerDataType.BLOBPOINTER => BlobSerializer.decodeBlobPointer(byteBuf)
-        case SerializerDataType.SBLOBPOINTER => BlobSerializer.decodeSBlobPointer(byteBuf)
-        case SerializerDataType.ARRAY_STRING => decodeArray[String](byteBuf, SerializerDataType.ARRAY_STRING)
-        case SerializerDataType.ARRAY_INT => decodeArray[Int](byteBuf, SerializerDataType.ARRAY_INT)
-        case SerializerDataType.ARRAY_LONG => decodeArray[Long](byteBuf, SerializerDataType.ARRAY_LONG)
-        case SerializerDataType.ARRAY_DOUBLE => decodeArray[Double](byteBuf, SerializerDataType.ARRAY_DOUBLE)
-        case SerializerDataType.ARRAY_FLOAT => decodeArray[Float](byteBuf, SerializerDataType.ARRAY_FLOAT)
-        case SerializerDataType.ARRAY_BOOLEAN => decodeArray[Boolean](byteBuf, SerializerDataType.ARRAY_BOOLEAN)
-        case SerializerDataType.ARRAY_BLOBPOINTER => decodeArray[BlobPointer](byteBuf, SerializerDataType.ARRAY_BLOBPOINTER)
-        case SerializerDataType.ARRAY_ANY => decodeArray[Any](byteBuf, SerializerDataType.ARRAY_ANY)
-        case _ => throw new Exception(s"Unexpected TypeId ${propType}")
-      }
+      val propValue = _decodeAny(byteBuf)
       propId -> propValue
     }).toMap
     propsMap
@@ -288,52 +285,12 @@ trait BaseSerializer {
       case SerializerDataType.ARRAY_FLOAT => new Array[Float](length).map(_ => byteBuf.readFloat())
       case SerializerDataType.ARRAY_LONG => new Array[Long](length).map(_ => byteBuf.readLong())
       case SerializerDataType.ARRAY_BOOLEAN => new Array[Boolean](length).map(_ => byteBuf.readBoolean())
-      case SerializerDataType.ARRAY_BLOBPOINTER => new Array[BlobId](length).map(_ => BlobSerializer.decodeBlobPointer(byteBuf))
+      case SerializerDataType.ARRAY_BLOBPOINTER => new Array[BlobId](length).map(_ => _decodeBlobWithId(byteBuf))
       case SerializerDataType.ARRAY_ANY => new Array[Any](length).map(_ => _decodeAny(byteBuf))
     }
   }
 
-  protected def _encodeAny(value: Any, byteBuf: ByteBuf): Unit = {
-    value match {
-      case stringValue: String => _encodeString(stringValue, byteBuf)
-      case intValue: Int => {
-        byteBuf.writeByte(SerializerDataType.INT.id.toByte)
-        byteBuf.writeInt(intValue)
-      }
-      case longValue: Long => {
-        byteBuf.writeByte(SerializerDataType.LONG.id.toByte)
-        byteBuf.writeLong(longValue)
-      }
-      case doubleValue: Double => {
-        byteBuf.writeByte(SerializerDataType.DOUBLE.id.toByte)
-        byteBuf.writeDouble(doubleValue)
-      }
-      case floatValue: Float => {
-        byteBuf.writeByte(SerializerDataType.FLOAT.id.toByte)
-        byteBuf.writeFloat(floatValue)
-      }
-      case boolValue: Boolean => {
-        byteBuf.writeByte(SerializerDataType.BOOLEAN.id.toByte)
-        byteBuf.writeBoolean(boolValue)
-      }
-    }
-  }
-
-  protected def _decodeAny[_](byteBuf: ByteBuf): Any = {
-    val typeFlag = SerializerDataType(byteBuf.readByte().toInt)
-    typeFlag match {
-      case SerializerDataType.INT => byteBuf.readInt()
-      case SerializerDataType.LONG => byteBuf.readLong()
-      case SerializerDataType.STRING => _decodeStringWithoutFlag(byteBuf)
-      case SerializerDataType.DOUBLE => byteBuf.readDouble()
-      case SerializerDataType.FLOAT => byteBuf.readFloat()
-      case SerializerDataType.BOOLEAN => byteBuf.readBoolean()
-      case _ => throw new Exception(s"Unexpected type for typeId ${typeFlag.id}")
-    }
-  }
-
-  protected def _writeKV(keyId: Int, value: Any, byteBuf: ByteBuf): ByteBuf = {
-    byteBuf.writeInt(keyId)
+  protected def _encodeAny(value: Any, byteBuf: ByteBuf): ByteBuf = {
     value match {
       case int: Int => {
         byteBuf.writeByte(SerializerDataType.INT.id.toByte)
@@ -360,27 +317,52 @@ trait BaseSerializer {
       }
       case date: Date => {
         byteBuf.writeByte(SerializerDataType.DATE.id.toByte)
-
         _encodeString(date.toString, byteBuf)
       }
-      case sBlobPointer: SBlobPointer.type =>{
+      case sBlobPointer: SBlobPointer.type => {
         byteBuf.writeByte(SerializerDataType.SBLOBPOINTER.id.toByte)
-      }
-      case blobPointer: BlobPointer => {
-        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
       }
       case blob: Blob => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
       }
-      case blob:BlobWithId=>{
+      case blob: BlobWithId => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-        _encodeString(blob.blobId.id1,byteBuf)
+        _encodeString(blob.blobId.id1, byteBuf)
       }
       case array: Array[_] => encodeArray(array, byteBuf)
-
       case _ => _encodeString(value.asInstanceOf[String], byteBuf)
     }
     byteBuf
+  }
+
+  protected def _decodeAny[_](byteBuf: ByteBuf): Any = {
+    val typeFlag = SerializerDataType(byteBuf.readByte().toInt)
+    typeFlag match {
+      case SerializerDataType.STRING => _decodeStringWithoutFlag(byteBuf)
+      case SerializerDataType.INT => byteBuf.readInt()
+      case SerializerDataType.LONG => byteBuf.readLong()
+      case SerializerDataType.DOUBLE => byteBuf.readDouble()
+      case SerializerDataType.FLOAT => byteBuf.readFloat()
+      case SerializerDataType.BOOLEAN => byteBuf.readBoolean()
+      case SerializerDataType.DATE => _decodeDate(byteBuf)
+      case SerializerDataType.TEXT => _decodeText(byteBuf)
+      case SerializerDataType.BLOBPOINTER => _decodeBlobWithId(byteBuf)
+      case SerializerDataType.SBLOBPOINTER => _decodeSBlobPointer(byteBuf)
+      case SerializerDataType.ARRAY_STRING => decodeArray[String](byteBuf, SerializerDataType.ARRAY_STRING)
+      case SerializerDataType.ARRAY_INT => decodeArray[Int](byteBuf, SerializerDataType.ARRAY_INT)
+      case SerializerDataType.ARRAY_LONG => decodeArray[Long](byteBuf, SerializerDataType.ARRAY_LONG)
+      case SerializerDataType.ARRAY_DOUBLE => decodeArray[Double](byteBuf, SerializerDataType.ARRAY_DOUBLE)
+      case SerializerDataType.ARRAY_FLOAT => decodeArray[Float](byteBuf, SerializerDataType.ARRAY_FLOAT)
+      case SerializerDataType.ARRAY_BOOLEAN => decodeArray[Boolean](byteBuf, SerializerDataType.ARRAY_BOOLEAN)
+      case SerializerDataType.ARRAY_BLOBPOINTER => decodeArray[BlobPointer](byteBuf, SerializerDataType.ARRAY_BLOBPOINTER)
+      case SerializerDataType.ARRAY_ANY => decodeArray[Any](byteBuf, SerializerDataType.ARRAY_ANY)
+      case _ => throw new Exception(s"Unexpected TypeId ${typeFlag}")
+    }
+  }
+
+  protected def _writeKV(keyId: Int, value: Any, byteBuf: ByteBuf): ByteBuf = {
+    byteBuf.writeInt(keyId)
+    _encodeAny(value, byteBuf)
   }
 
   def releaseBuf(byteBuf: ByteBuf): Array[Byte] = {

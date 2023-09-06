@@ -104,9 +104,21 @@ object ByteUtils {
     bytes
   }
 
+  def longToBytes(num: Long): Array[Byte] = {
+    val bytes = new Array[Byte](8)
+    ByteUtils.setLong(bytes, 0, num)
+    bytes
+  }
+
   def doubleToBytes(num: Double): Array[Byte] = {
     val bytes = new Array[Byte](8)
     ByteUtils.setDouble(bytes, 0, num)
+    bytes
+  }
+
+  def intToBytes(num: Int): Array[Byte] = {
+    val bytes = new Array[Byte](4)
+    ByteUtils.setInt(bytes, 0, num)
     bytes
   }
 

@@ -29,7 +29,7 @@
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>6.25.3</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
-        <cypherplus.version>0.1-SNAPSHOT-20230516</cypherplus.version>
+        <cypherplus.version>0.1-SNAPSHOT-202307181718</cypherplus.version>
         <minio.version>8.4.3</minio.version>
         <yitter-idgenerator.version>1.0.6</yitter-idgenerator.version>
     </properties>

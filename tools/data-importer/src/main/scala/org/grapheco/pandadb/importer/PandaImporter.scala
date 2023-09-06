@@ -75,12 +75,14 @@ object PandaImporter extends Logging {
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statistics: StatisticsStoreAPI = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
 
+    val unstructuredDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
+
     val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),
       importerStatics,
       estNodeCount, estRelCount,
       nodeDB, nodeLabelDB = nodeLabelDB,
       relationDB = relationDB, inRelationDB = inRelationDB,
-      outRelationDB = outRelationDB, relationTypeDB = relationTypeDB, statistics
+      outRelationDB = outRelationDB, relationTypeDB = relationTypeDB, statistics, unstructuredDB
     )
     logger.info(s"Import task started. $time")
     service.scheduleAtFixedRate(nodeCountProgressLogger, 0, 30, TimeUnit.SECONDS)
@@ -110,6 +112,8 @@ object PandaImporter extends Logging {
     val timeUsed: String = TimeUtil.millsSecond2Time(endTime - startTime)
 
     // Transfer the importerStatics into Statistics.
+    importerStatics.getNodePropCount.foreach(kv => globalArgs.statistics.setNodePropCountById(kv._1, kv._2))
+    importerStatics.getRelPropCount.foreach(kv=> globalArgs.statistics.setRelPropCountById(kv._1, kv._2))
     importerStatics.getNodeCountByLabel.foreach(kv => globalArgs.statistics.setNodeLabelCount(kv._1, kv._2))
     importerStatics.getRelCountByType.foreach(kv => globalArgs.statistics.setRelationTypeCount(kv._1, kv._2))
     globalArgs.statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()

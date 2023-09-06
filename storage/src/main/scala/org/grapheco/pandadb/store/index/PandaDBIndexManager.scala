@@ -1,0 +1,112 @@
+package org.grapheco.pandadb.store.index
+
+import org.grapheco.lynx
+import org.grapheco.lynx.runner.{Index, IndexManager}
+import org.grapheco.lynx.func.LynxProcedure
+import org.grapheco.lynx.types.LynxValue
+import org.grapheco.pandadb.store.node.NodeStoreSPI
+import org.grapheco.lynx.types.property.LynxString
+import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
+
+class PandaDBIndexManager(indexStoreAPI: IndexStoreAPI, _nodeStore: NodeStoreSPI) extends IndexManager with IndexHandlerCache{
+
+  nodeStore = _nodeStore
+
+  val indexMetaStore = indexStoreAPI.getIndexMetaStore()
+
+  initCache(indexStoreAPI)
+
+  import scala.concurrent.ExecutionContext.Implicits.global
+
+  private def initPandaIndex(index: lynx.runner.Index, status: Int, driver: String) = {
+    val labelId: Int = nodeStore.getLabelId(index.labelName.value).getOrElse(throw new Exception(s"lynxIndex2Index: no labelName ${index.labelName}"))
+    val ids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value).getOrElse(throw new Exception(s"lynxIndex2Index: propertyName $propertyKey missing")))
+    PandadbIndex(indexMetaStore.getPandaDBIndexId(), labelId, ids, status, driver)
+  }
+
+
+  def createIndex(pandaIndex: PandadbIndex, indexName:String, handler: IndexHandler): Unit = this.synchronized {
+
+    indexMetaStore.add(pandaIndex)
+    indexingQueue = indexingQueue andThen {
+      case _ => try {
+        handler.indexBatch(nodeStore.getNodesByLabel(pandaIndex.labelId))
+        putCache(handler, indexMetaStore.changeStatus(pandaIndex, IndexStatus.ready.id))
+        logger.info(s"Index $indexName building finished")
+      } catch {
+        case e: Exception => {
+          val err = s"Index $indexName building failed: $e"
+          logger.error(err)
+          removeCache(handler)
+          handler.destroy()
+          logger.info(s"Index $indexName building reverted")
+          indexMetaStore.delete(pandaIndex)
+          throw IndexFailedException(e.getMessage)
+        }
+      }
+    }
+  }
+
+  override def createIndex(index: Index): Unit = {
+    if (getPandaIndexAgainstLynxIndex(index).nonEmpty) {
+      throw IndexDuplicatedException(index.toString)
+    }
+    val pandaIndex = initPandaIndex(index, IndexStatus.indexing.id, "NativePandaDBIndexHandler")
+    createIndex(pandaIndex, getLynxIndexName(index), initPandaDBIndexHandler(pandaIndex, indexStoreAPI))
+  }
+  override def dropIndex(index: Index): Unit = {
+    val handler = getIndexHandlersAgainstLynxIndex(index).getOrElse {
+      throw IndexNotFoundException(index.toString)
+    }
+    val pandaIndex = getPandaIndexAgainstLynxIndex(index).getOrElse {
+      throw IndexNotFoundException(index.toString)
+    }
+    if (pandaIndex.status != IndexStatus.ready.id) throw IndexUnReadyException()
+    removeCache(handler)
+    indexMetaStore.changeStatus(pandaIndex, IndexStatus.deleting.id)
+    handler.destroy()
+    indexMetaStore.delete(pandaIndex)
+    logger.info(s"Index $index has been dropped")
+  }
+
+  override def indexes: Array[Index] = ???
+
+  @LynxProcedure(name = "db.index.fulltext.queryNodes")
+  def queryNodes(labelName: LynxString, properties: Set[LynxString]): LynxValue = {
+    //TODO:
+    null
+  }
+
+  @LynxProcedure(name = "db.index.fulltext.createNodeIndex")
+  def createFullTextIndex(labelName: LynxNodeLabel, properties: Set[LynxPropertyKey]): Unit = {
+    val index = Index(labelName,properties)
+    if (getPandaIndexAgainstLynxIndex(index).nonEmpty) {
+      throw IndexDuplicatedException(index.toString)
+    }
+    val pandaIndex = initPandaIndex(index, IndexStatus.indexing.id,"NativeFulltextIndexHandler")
+    val handler = initIndexHandler(pandaIndex, nodeStore.getDBPath())
+
+  }
+  @LynxProcedure(name = "db.index.fulltext.dropNodeIndex")
+  def dropFullTextIndex(labelName: LynxNodeLabel, properties: Set[LynxPropertyKey]): Unit = {
+    val index = Index(labelName,properties)
+    val handler = getIndexHandlersAgainstLynxIndex(index).getOrElse {
+      throw IndexNotFoundException(index.toString)
+    }
+    val pandaIndex = getPandaIndexAgainstLynxIndex(index).getOrElse {
+      throw IndexNotFoundException(index.toString)
+    }
+    if (pandaIndex.status != IndexStatus.ready.id) throw IndexUnReadyException()
+    removeCache(handler)
+    indexMetaStore.changeStatus(pandaIndex, IndexStatus.deleting.id)
+    handler.destroy()
+    indexMetaStore.delete(pandaIndex)
+    logger.info(s"Index $index has been dropped")
+  }
+
+}
+
+case class IndexDuplicatedException(message: String) extends  Exception (message)
+case class IndexNotFoundException(message: String="") extends  Exception (message)
+case class IndexFailedException(message: String) extends  Exception (message)
+case class IndexUnReadyException(message: String="") extends  Exception (message)

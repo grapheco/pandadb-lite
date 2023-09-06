@@ -5,7 +5,6 @@ import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.graph.LynxNodeId
-import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{AfterClass, Assert, BeforeClass, Test}
 import org.pandadb.FacadeTest.GraphFacadeStatisticsTest.{db, nodeId, relationId, statistics}
@@ -43,10 +42,10 @@ class GraphFacadeStatisticsTest {
   @Test
   def test1(): Unit = {
     db.setNodesLabels(Iterator(LynxNodeId(nodeId)), Array("star"))
-    Assert.assertEquals(1, statistics.numNodeByLabel(LynxNodeLabel("star")))
+    Assert.assertEquals(1, statistics.numNodeByLabelOrProperty(LynxNodeLabel("star")))
 
     db.removeNodesLabels(Iterator(LynxNodeId(nodeId)), Array("star"))
-    Assert.assertEquals(0, statistics.numNodeByLabel(LynxNodeLabel("star")))
+    Assert.assertEquals(0, statistics.numNodeByLabelOrProperty(LynxNodeLabel("star")))
   }
 
   @Test

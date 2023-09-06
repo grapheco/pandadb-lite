@@ -3,7 +3,7 @@
   <parent>
     <artifactId>PandaDB-Embedded</artifactId>
     <groupId>org.grapheco</groupId>
-    <version>0.4</version>
+    <version>0.4.6</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
   <artifactId>packaging</artifactId>
@@ -11,11 +11,10 @@
     <profile>
       <id>server-jar</id>
       <build>
-        <finalName>pandadb-server-all-in-one-${project.parent.version}</finalName>
         <plugins>
           <plugin>
             <artifactId>maven-shade-plugin</artifactId>
-            <version>3.2.1</version>
+            <version>3.4.1</version>
             <executions>
               <execution>
                 <phase>package</phase>
@@ -23,6 +22,20 @@
                   <goal>shade</goal>
                 </goals>
                 <configuration>
+                  <outputDirectory>/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/packaging/target</outputDirectory>
+                  <transformers>
+                    <transformer>
+                      <resource>META-INF/spring.handlers</resource>
+                    </transformer>
+                    <transformer>
+                      <mainClass>org.grapheco.pandadb.server.PandaDBStarter</mainClass>
+                    </transformer>
+                    <transformer>
+                      <resource>META-INF/spring.schemas</resource>
+                    </transformer>
+                    <transformer />
+                  </transformers>
+                  <finalName>pandadb-server-all-in-one-0.4.6</finalName>
                   <artifactSet>
                     <includes>
                       <include>*:*</include>
@@ -38,12 +51,94 @@
                       </excludes>
                     </filter>
                   </filters>
+                </configuration>
+              </execution>
+            </executions>
+            <configuration>
+              <finalName>pandadb-server-all-in-one-0.4.6</finalName>
+              <artifactSet>
+                <includes>
+                  <include>*:*</include>
+                </includes>
+              </artifactSet>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+      <dependencies>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>server</artifactId>
+          <version>0.4.6</version>
+          <scope>compile</scope>
+        </dependency>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>client</artifactId>
+          <version>0.4.6</version>
+          <scope>compile</scope>
+        </dependency>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>data-importer</artifactId>
+          <version>0.4.6</version>
+          <scope>compile</scope>
+        </dependency>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>performance-test</artifactId>
+          <version>0.4.6</version>
+          <scope>compile</scope>
+        </dependency>
+        <dependency>
+          <groupId>org.scala-lang</groupId>
+          <artifactId>scala-library</artifactId>
+          <version>2.12.8</version>
+          <scope>compile</scope>
+        </dependency>
+      </dependencies>
+      <properties>
+        <os.detected.arch>x86_64</os.detected.arch>
+        <os.detected.release.like.centos>true</os.detected.release.like.centos>
+        <os.detected.classifier>linux-x86_64</os.detected.classifier>
+        <os.detected.release.like.fedora>true</os.detected.release.like.fedora>
+        <os.detected.release.like.rhel>true</os.detected.release.like.rhel>
+        <os.detected.release>centos</os.detected.release>
+        <os.detected.release.version>7</os.detected.release.version>
+        <os.detected.name>linux</os.detected.name>
+      </properties>
+    </profile>
+    <profile>
+      <id>server-unix-dist</id>
+      <build>
+        <plugins>
+          <plugin>
+            <artifactId>maven-shade-plugin</artifactId>
+            <version>3.2.1</version>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals>
+                  <goal>shade</goal>
+                </goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/unix/lib</outputDirectory>
                   <transformers>
                     <transformer>
                       <resource>META-INF/spring.handlers</resource>
                     </transformer>
                     <transformer>
-                      <mainClass>cn.pandadb.server.PandaServerStarter</mainClass>
+                      <mainClass>org.grapheco.pandadb.server.PandaDBStarter</mainClass>
                     </transformer>
                     <transformer>
                       <resource>META-INF/spring.schemas</resource>
@@ -53,6 +148,65 @@
                 </configuration>
               </execution>
             </executions>
+            <configuration>
+              <finalName>pandadb-dist-${project.parent.version}</finalName>
+              <outputDirectory>${project.build.directory}</outputDirectory>
+              <shadedArtifactAttached>true</shadedArtifactAttached>
+              <artifactSet>
+                <includes>
+                  <include>*:*</include>
+                </includes>
+              </artifactSet>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </plugin>
+          <plugin>
+            <artifactId>maven-assembly-plugin</artifactId>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals>
+                  <goal>single</goal>
+                </goals>
+                <configuration>
+                  <attach>false</attach>
+                  <finalName>pandadb-server-${project.parent.version}</finalName>
+                  <appendAssemblyId>true</appendAssemblyId>
+                  <includeEmptyDirectories>true</includeEmptyDirectories>
+                  <outputDirectory>${project.build.directory}</outputDirectory>
+                  <descriptors>
+                    <descriptor>src/main/assemblies/unix-dist.xml</descriptor>
+                  </descriptors>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>copy-shell</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+                <configuration>
+                  <target>
+                    <ant />
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+            <inherited>false</inherited>
           </plugin>
         </plugins>
       </build>
@@ -64,22 +218,126 @@
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
-          <artifactId>network-commons</artifactId>
+          <artifactId>client</artifactId>
           <version>${project.parent.version}</version>
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
-          <artifactId>query-engine</artifactId>
+          <artifactId>data-importer</artifactId>
           <version>${project.parent.version}</version>
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
-          <artifactId>storage</artifactId>
+          <artifactId>performance-test</artifactId>
+          <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+          <groupId>org.scala-lang</groupId>
+          <artifactId>scala-library</artifactId>
+        </dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <id>server-win-dist</id>
+      <build>
+        <plugins>
+          <plugin>
+            <artifactId>maven-shade-plugin</artifactId>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals>
+                  <goal>shade</goal>
+                </goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/win/lib</outputDirectory>
+                  <transformers>
+                    <transformer>
+                      <resource>META-INF/spring.handlers</resource>
+                    </transformer>
+                    <transformer>
+                      <mainClass>org.grapheco.pandadb.server.PandaDBStarter</mainClass>
+                    </transformer>
+                    <transformer>
+                      <resource>META-INF/spring.schemas</resource>
+                    </transformer>
+                    <transformer />
+                  </transformers>
+                </configuration>
+              </execution>
+            </executions>
+            <configuration>
+              <finalName>pandadb-dist-${project.parent.version}</finalName>
+              <outputDirectory>${project.build.directory}</outputDirectory>
+              <shadedArtifactAttached>true</shadedArtifactAttached>
+              <artifactSet>
+                <includes>
+                  <include>*:*</include>
+                </includes>
+              </artifactSet>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </plugin>
+          <plugin>
+            <artifactId>maven-assembly-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>windows-dist</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>single</goal>
+                </goals>
+                <configuration>
+                  <descriptors>
+                    <descriptor>src/main/assemblies/windows-dist.xml</descriptor>
+                  </descriptors>
+                </configuration>
+              </execution>
+            </executions>
+            <configuration>
+              <attach>false</attach>
+              <finalName>pandadb-server-${project.parent.version}</finalName>
+              <includeEmptyDirectories>true</includeEmptyDirectories>
+              <appendAssemblyId>true</appendAssemblyId>
+              <outputDirectory>${project.build.directory}</outputDirectory>
+              <archive>
+                <manifest>
+                  <addClasspath>true</addClasspath>
+                  <mainClass>org.grapheco.pandadb.server.PandaDBStarter</mainClass>
+                </manifest>
+              </archive>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+      <dependencies>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>server</artifactId>
           <version>${project.parent.version}</version>
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
-          <artifactId>tools</artifactId>
+          <artifactId>client</artifactId>
+          <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>data-importer</artifactId>
+          <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+          <groupId>org.grapheco</groupId>
+          <artifactId>performance-test</artifactId>
           <version>${project.parent.version}</version>
         </dependency>
         <dependency>

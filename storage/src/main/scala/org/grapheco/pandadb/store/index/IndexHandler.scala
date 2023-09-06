@@ -1,23 +1,23 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.util.Logging
-import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
-
+import org.apache.commons.io.FileUtils
 import org.grapheco.lynx
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
+import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.util.Logging
 
 import java.io.File
-import org.apache.commons.io.FileUtils
+import scala.collection.mutable.ArrayBuffer
 
-trait IndexHandler{
+trait IndexHandler {
 
-  def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean)
+  def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch: Boolean = false)
 
-  def indexNode(node: StoredNodeWithProperty, forExactlySearch: Boolean)
+  def indexNode(node: StoredNodeWithProperty, forExactlySearch: Boolean = false)
 
   def search(terms: Map[String, String]): Iterator[Long]
 
-  def open(index: Index, path: String): IndexHandler
+  def open(index: PandadbIndex, path: String, shardsNum: Int = 4): IndexHandler
 
   def close()
 
@@ -27,13 +27,13 @@ trait IndexHandler{
 trait IndexHandlerCache extends Logging {
 
   import scala.collection.mutable.{Map, Set}
-  import scala.concurrent.{Future, Await}
-  import scala.concurrent.duration.Duration
   import scala.concurrent.ExecutionContext.Implicits.global
+  import scala.concurrent.duration.Duration
+  import scala.concurrent.{Await, Future}
   protected var nodeStore: NodeStoreSPI = _
   protected var indexingQueue = Future(0)
-  //Map[IndexHandler, (LynxNodeLabel, Set[LynxPropertyKey], isUnderBuilding)]
-  private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey], Index)] = Map()
+
+  private val indexHandlerDict: Map[IndexHandler, (LynxNodeLabel, collection.immutable.Set[LynxPropertyKey], PandadbIndex)] = Map()
   private val indexHandlerDict4Search: Map[(LynxNodeLabel, LynxPropertyKey), Set[IndexHandler]] = Map()
   private val indexOfLabelCache: Map[String, Set[IndexHandler]] = Map()
   private val indexHitCache: Map[(Seq[LynxNodeLabel], collection.immutable.Set[LynxPropertyKey]), Option[(IndexHandler, LynxNodeLabel, collection.immutable.Set[LynxPropertyKey])]] = Map()
@@ -47,13 +47,13 @@ trait IndexHandlerCache extends Logging {
   protected def getLynxIndexDriverName(index: lynx.runner.Index) = {
     "NativeFulltextIndexHandler"
   }
-  implicit def index2LynxIndex(index: Index): lynx.runner.Index = {
+  implicit def index2LynxIndex(index: PandadbIndex): lynx.runner.Index = {
     val label = nodeStore.getLabelName(index.labelId).getOrElse(throw new Exception(s"index2LynxIndex: no labelId ${index.labelId}"))
     val lynxProperties = index.propertyIds.map{ id => nodeStore.getPropertyKeyName(id).getOrElse(throw new Exception(s"index2LynxIndex: propertyId $id missing")) } map LynxPropertyKey
     lynx.runner.Index(LynxNodeLabel(label), lynxProperties)
   }
 
-  private def putIndexHandlerDict4Search(index: Index, handler: IndexHandler) = {
+  private def putIndexHandlerDict4Search(index: PandadbIndex, handler: IndexHandler) = {
     index.properties.foreach(p => {
       indexHandlerDict4Search.get(index.labelName, p).getOrElse {
         val s = Set[IndexHandler]()
@@ -92,10 +92,14 @@ trait IndexHandlerCache extends Logging {
     }
   }
 
-  def initIndexHandler(index: Index, parentPath: String): IndexHandler = {
+  def initPandaDBIndexHandler(pandaIndex: PandadbIndex, indexStoreAPI: IndexStoreAPI): IndexHandler = {
+    new NativePandaDBIndexHandler(indexStoreAPI).open(pandaIndex)
+  }
+
+  def initIndexHandler(index: PandadbIndex, parentPath: String): IndexHandler = {
     val driverClassName = s"${this.getClass.getPackageName}.${index.driver}"
     val driver = Class.forName(driverClassName).getDeclaredConstructor().newInstance().asInstanceOf[IndexHandler]
-    val path = s"$parentPath/${index.name}"
+    val path = s"$parentPath/${index.id}"
     logger.debug(s"initializing $index handler from $path")
     val handler = driver.open(index, path)
     indexHandlerDict.put(handler, (index.labelName, index.properties, index))
@@ -103,14 +107,14 @@ trait IndexHandlerCache extends Logging {
     handler
   }
 
-  private def deleteIndexData(indexStore: IndexStore, index: Index, parentPath: String) = {
-    val fileDir = new File(s"$parentPath/${index.name}")
+  private def deleteIndexData(indexMetaStore: IndexMetaStore, index: PandadbIndex, parentPath: String) = {
+    val fileDir = new File(s"$parentPath/${index.id}")
     if (fileDir.exists()) FileUtils.deleteDirectory(fileDir)
-    indexStore.delete(index)
+    indexMetaStore.delete(index)
     logger.warn(s"$index deleted!")
   }
 
-  def putCache(handler: IndexHandler, index: Index) = this.synchronized {
+  def putCache(handler: IndexHandler, index: PandadbIndex) = this.synchronized {
     indexHitCache.filter(pair => pair._1._1.contains(index.labelName)).foreach { pair =>
       indexHitCache.remove(pair._1)
     }
@@ -137,7 +141,17 @@ trait IndexHandlerCache extends Logging {
   }
 
   private def findOptimalIndexHandler(labels: Seq[LynxNodeLabel], properties: collection.immutable.Set[LynxPropertyKey]): Option[IndexHandler] = {
-    val handlers = labels.flatMap { l => properties.map { p => indexHandlerDict4Search.get(l, p).getOrElse(Set()) }.flatten }.groupBy(h => h).mapValues(_.size)
+    val newLabels = new ArrayBuffer[LynxNodeLabel]()
+    if(labels.isEmpty)(
+      indexHandlerDict4Search.keys.foreach(x=>{
+        if(properties.contains(x._2)){
+          newLabels.append(x._1)
+        }
+      })
+    )else{
+      newLabels.++=(labels)
+    }
+    val handlers = newLabels.flatMap { l => properties.map { p => indexHandlerDict4Search.get(l, p).getOrElse(Set()) }.flatten }.groupBy(h => h).mapValues(_.size)
     logger.debug(s"get handlers ${handlers}")
     if (handlers.nonEmpty)
       Option(handlers.maxBy(_._2)._1)
@@ -169,35 +183,45 @@ trait IndexHandlerCache extends Logging {
   def getIndexHandlersAgainstLynxIndex(index: lynx.runner.Index): Option[IndexHandler] = {
     val name = getLynxIndexName(index)
     indexHandlerDict.filter{item => {
-      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.name == name
+      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.id == name
     }}.map(_._1).headOption
   }
 
-  def getPandaIndexAgainstLynxIndex(index: lynx.runner.Index): Option[Index] = {
-    val name = getLynxIndexName(index)
+  def getPandaIndexAgainstLynxIndex(index: lynx.runner.Index): Option[PandadbIndex] = {
     indexHandlerDict.filter { item => {
-      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.name == name
+      (item._2._1 == index.labelName && item._2._2 == index.properties)
     }
     }.map(_._2._3).headOption
   }
 
-  def initCache(indexStore: IndexStore): Unit = indexStore.getAll().foreach{index => {
-    if(index.status==IndexStatus.indexing.id ) {
-      logger.warn(s"deleting censored indexing $index")
-      deleteIndexData(indexStore, index, nodeStore.getDBPath())
-      indexStore.delete(index)
-    } else if (index.status==IndexStatus.deleting.id) {
-      logger.warn(s"deleting legacy $index")
-      deleteIndexData(indexStore, index, nodeStore.getDBPath())
-      indexStore.delete(index)
-    } else if(index.status==IndexStatus.ready.id){
-      val h = initIndexHandler(index, nodeStore.getDBPath())
-      putCache(h, index)
-      logger.info(s"$index loaded!")
-    } else {
-      throw new Exception(s"unknown $index")
+  def initCache(indexStoreAPI: IndexStoreAPI): Unit ={
+    val indexMetaStore = indexStoreAPI.getIndexMetaStore()
+    indexMetaStore.getAll().foreach { index => {
+      if (index.status == IndexStatus.indexing.id) {
+        logger.warn(s"deleting censored indexing $index")
+        deleteIndexData(indexMetaStore, index, nodeStore.getDBPath())
+        indexMetaStore.delete(index)
+      } else if (index.status == IndexStatus.deleting.id) {
+        logger.warn(s"deleting legacy $index")
+        deleteIndexData(indexMetaStore, index, nodeStore.getDBPath())
+        indexMetaStore.delete(index)
+      } else if (index.status == IndexStatus.ready.id) {
+        var h: IndexHandler = null
+        if(index.driver=="NativeFulltextIndexHandler"){
+          h = initIndexHandler(index, nodeStore.getDBPath())
+        }else if (index.driver=="NativePandaDBIndexHandler"){
+          h = initPandaDBIndexHandler(index, indexStoreAPI)
+        }else{
+          throw new Exception("No matching index driver")
+        }
+        putCache(h, index)
+        logger.info(s"$index loaded!")
+      } else {
+        throw new Exception(s"unknown $index")
+      }
     }
-  }}
+    }
+  }
 
   def close(): Unit = {
     if(!indexingQueue.isCompleted){

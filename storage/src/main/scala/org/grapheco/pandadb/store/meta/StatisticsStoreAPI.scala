@@ -2,6 +2,7 @@ package org.grapheco.pandadb.store.meta
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI._
+import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.node.NodeStoreSPI
 import org.grapheco.pandadb.store.relationship.RelationStoreSPI
 import org.grapheco.pandadb.store.storage.KeyValueDB
@@ -21,6 +22,8 @@ object StatisticsStoreAPI {
   val NODECOUNTBYLABEL: Byte = 3
   val RELATIONCOUNTBYTYPE: Byte = 4
   val PROPERTYCOUNTBYINDEX: Byte = 5
+  val NODEPROPCOUNTBYID: Byte = 6
+  val RELPROPCOUNTBYID: Byte = 7
 
   val emptyLong: Array[Byte] = BaseSerializer.encodeLong(0)
 }
@@ -33,10 +36,18 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
   private var _relationCountByType: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
   private var _propertyCountByIndex: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
 
+  private var _nodePropCountById: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
+  private var _relPropCountById: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
 
   def getNodeLabelCountMap: Map[Int, Long] = _nodeCountByLabel.toMap
 
   def getRelationTypeCountMap: Map[Int, Long] = _relationCountByType.toMap
+
+  def getPropertyCountByIndex: Map[Int, Long] = _propertyCountByIndex.toMap
+
+  def getNodePropCountById: Map[Int, Long] = _nodePropCountById.toMap
+
+  def getRelPropCountById: Map[Int, Long] = _relPropCountById.toMap
 
   private def getKey(prefix: Byte, key: Int): Array[Byte] = {
     val res = new Array[Byte](5)
@@ -66,9 +77,13 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
     _nodeCountByLabel.clear()
     _relationCountByType.clear()
     _propertyCountByIndex.clear()
+    _nodePropCountById.clear()
+    _relPropCountById.clear()
     _nodeCountByLabel = getMap(Array(NODECOUNTBYLABEL))
     _relationCountByType = getMap(Array(RELATIONCOUNTBYTYPE))
     _propertyCountByIndex = getMap(Array(PROPERTYCOUNTBYINDEX))
+    _nodePropCountById = getMap(Array(NODEPROPCOUNTBYID))
+    _relPropCountById = getMap(Array(RELPROPCOUNTBYID))
   }
 
   def flush(): Unit = {
@@ -86,6 +101,15 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
       kv =>
         db.put(getKey(PROPERTYCOUNTBYINDEX, kv._1), BaseSerializer.encodeLong(kv._2))
     }
+    _nodePropCountById.foreach {
+      kv =>
+        db.put(getKey(NODEPROPCOUNTBYID, kv._1), BaseSerializer.encodeLong(kv._2))
+    }
+    _relPropCountById.foreach {
+      kv =>
+        db.put(getKey(RELPROPCOUNTBYID, kv._1), BaseSerializer.encodeLong(kv._2))
+    }
+
     db.flush()
   }
 
@@ -136,6 +160,41 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
   def decreaseRelationLabelCount(typeId: Int, count: Long): Unit = this.synchronized {
     _relationCountByType += typeId -> (_relationCountByType.getOrElse(typeId, 0L) - count)
   }
+
+
+  def getNodePropCountByPropId(propertyId: Int): Option[Long] = _nodePropCountById.get(propertyId)
+
+  def getNodePropCountByPropName(propName: String): Option[Long] = _nodePropCountById.get(nodeStore.getPropertyKeyId(propName).get)
+
+  def setNodePropCountById(propertyId: Int, count: Long): Unit ={
+    _nodePropCountById += propertyId -> count
+  }
+
+  def increaseNodePropCountById(propertyId: Int, count: Long): Unit ={
+    _nodePropCountById += propertyId -> (_nodePropCountById.getOrElse(propertyId, 0L) + count)
+  }
+
+  def decreaseNodePropCountById(propertyId: Int, count: Long): Unit ={
+    _nodePropCountById += propertyId -> (_nodePropCountById.getOrElse(propertyId, 0L) - count)
+  }
+
+
+  def getRelPropCountByPropId(propertyId: Int): Option[Long] = _relPropCountById.get(propertyId)
+
+  def getRelPropCountByPropName(propName: String): Option[Long] = _relPropCountById.get(relationshipStore.getPropertyKeyId(propName).get)
+
+  def setRelPropCountById(propertyId: Int, count: Long): Unit = {
+    _relPropCountById += propertyId -> count
+  }
+
+  def increaseRelPropCountById(propertyId: Int, count: Long): Unit = {
+    _relPropCountById += propertyId -> (_relPropCountById.getOrElse(propertyId, 0L) + count)
+  }
+
+  def decreaseRelPropCountById(propertyId: Int, count: Long): Unit = {
+    _relPropCountById += propertyId -> (_relPropCountById.getOrElse(propertyId, 0L) - count)
+  }
+
 
   def getIndexPropertyCount(indexId: Int): Option[Long] = _propertyCountByIndex.get(indexId)
 

@@ -155,6 +155,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
         labelBatch.clear()
         globalArgs.importerStatics.relCountAddBy(batchData.length)
         globalArgs.importerStatics.relPropCountAddBy(batchData.length * propHeadMap.size)
+        propHeadMap.foreach(kv=>globalArgs.importerStatics.relPropCountByNameAdd(kv._2._1, batchData.length))
       }
     }
 

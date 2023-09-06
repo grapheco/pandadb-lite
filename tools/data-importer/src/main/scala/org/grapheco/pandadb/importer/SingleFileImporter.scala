@@ -49,9 +49,13 @@ trait SingleFileImporter extends Logging{
           case "string" => lineArr(index).replace("\"", "")
           case "blob" =>
             val blobAddress = lineArr(index).trim
-            val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
-            if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
-            else Blob.fromFile(new File(blobAddress))
+            if(blobAddress=="\"\"" || blobAddress==""){
+              Blob.makeBlob(0,null,null)
+            }else{
+              val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
+              if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
+              else Blob.fromFile(new File(blobAddress))
+            }
           case "sblob" => Sblob(lineArr(index).trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)

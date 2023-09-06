@@ -1,11 +1,13 @@
 package org.grapheco.pandadb.serializer
 
+import java.nio.charset.{Charset, StandardCharsets}
 import io.netty.buffer.PooledByteBufAllocator
 
 class IllegalKeyException(s: String) extends RuntimeException(s) {
 }
 
 object KeyConverter extends BaseSerializer {
+
   object KeyType extends Enumeration {
     type KeyType = Value
 
@@ -83,6 +85,69 @@ object KeyConverter extends BaseSerializer {
   // [KeyType(1Bytes)]
   def indexIdGeneratorKeyToBytes(): Array[Byte] = {
     Array(KeyType.IndexIdGenerator.id.toByte)
+  }
+
+  /**
+   * ╔═════════════════════════════╗
+   * ║              key            ║
+   * ╠═══════╦═══════╦═════════════╣
+   * ║ label ║ props ║   fullText  ║
+   * ╚═══════╩═══════╩═════════════╝
+   */
+  def toIndexMetaKey(labelId: LabelId, props: Array[PropertyId], isFullText: Boolean): Array[Byte] = {
+    val bytes = new Array[Byte](LABEL_ID_SIZE + PROPERTY_ID_SIZE * props.length + IS_FULLTEXT_SIZE)
+    ByteUtils.setInt(bytes, 0, labelId)
+    var index = LABEL_ID_SIZE
+    props.foreach {
+      p =>
+        ByteUtils.setInt(bytes, index, p)
+        index += PROPERTY_ID_SIZE
+    }
+    ByteUtils.setBoolean(bytes, bytes.length - IS_FULLTEXT_SIZE, isFullText)
+    bytes
+  }
+
+  def getIndexMetaFromKey(keyBytes: Array[Byte]): (LabelId, Array[PropertyId], Boolean) = {
+    if (keyBytes.length < LABEL_ID_SIZE + PROPERTY_ID_SIZE + IS_FULLTEXT_SIZE) return null
+    (
+      ByteUtils.getInt(keyBytes, 0),
+      (0 until (keyBytes.length - LABEL_ID_SIZE - IS_FULLTEXT_SIZE) / PROPERTY_ID_SIZE).
+        toArray.map(i => ByteUtils.getInt(keyBytes, LABEL_ID_SIZE + PROPERTY_ID_SIZE * i)),
+      ByteUtils.getBoolean(keyBytes, keyBytes.length - IS_FULLTEXT_SIZE)
+    )
+  }
+
+  /**
+   * ╔══════════════════════════════════════════╗
+   * ║                   key                    ║
+   * ╠═════════╦══════════╦══════════╦══════════╣
+   * ║ indexId ║ typeCode ║  value   ║  nodeId  ║
+   * ╚═════════╩══════════╩══════════╩══════════╝
+   */
+  def toIndexKey(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Array[Byte] = {
+    val bytes = new Array[Byte](INDEX_ID_SIZE + NODE_ID_SIZE + 1 + value.length)
+    ByteUtils.setInt(bytes, 0, indexId)
+    ByteUtils.setByte(bytes, INDEX_ID_SIZE, typeCode)
+    for (i <- value.indices)
+      bytes(INDEX_ID_SIZE + 1 + i) = value(i)
+    ByteUtils.setLong(bytes, bytes.length - NODE_ID_SIZE, nodeId)
+    bytes
+  }
+
+  def toIndexKey(indexId: IndexId, typeCode: Byte, value: Array[Byte]): Array[Byte] = {
+    val bytes = new Array[Byte](INDEX_ID_SIZE + 1 + value.length)
+    ByteUtils.setInt(bytes, 0, indexId)
+    ByteUtils.setByte(bytes, INDEX_ID_SIZE, typeCode)
+    for (i <- value.indices)
+      bytes(INDEX_ID_SIZE + 1 + i) = value(i)
+    bytes
+  }
+
+  def toIndexKey(indexId: IndexId, typeCode: Byte): Array[Byte] = {
+    val bytes = new Array[Byte](INDEX_ID_SIZE + 1)
+    ByteUtils.setInt(bytes, 0, indexId)
+    ByteUtils.setByte(bytes, INDEX_ID_SIZE, typeCode)
+    bytes
   }
 
 }
