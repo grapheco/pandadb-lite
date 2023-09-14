@@ -3,13 +3,13 @@ package org.grapheco.pandadb.facade
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, EQUAL, NodeFilter, RelationshipFilter, Statistics, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, EQUAL, NodeFilter, RelationshipFilter, Statistics, WriteTask, IndexManager}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer}
-import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
@@ -34,12 +34,12 @@ import scala.collection.mutable
 class GraphFacade(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
                   blobStore: BlobStoreAPI,
-                  indexStoreAPI: IndexStoreAPI,
+                  PandaDBindexManager: PandaDBIndexManager,
                   statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit
                  ) extends Logging with GraphModelPlusImpl {
 
-  override val indexManager = new PandaDBIndexManager(indexStoreAPI, nodeStore)
+  override val indexManager = PandaDBindexManager
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -541,7 +541,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
   }
 
-  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this)
+  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this
+    , Seq("org.grapheco.pandadb.store.index.FullTextIndexFunctions"))
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
@@ -559,7 +560,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       statisticsStore.nodeCount
     }
 
-    override def numNodeByLabelOrProperty(labelName: LynxNodeLabel, propertyKey: LynxPropertyKey): Long = ???
+    override def numNodeByLabel(labelName: LynxNodeLabel): Long = ???
 
     override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
 

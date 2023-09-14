@@ -33,7 +33,6 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   private val nodeLabelName = new NodeLabelNameStore(metaDB)
   private val propertyName = new PropertyNameStore(metaDB)
   private val idGenerator = new IdGenerator(nodeLabelDB, 200)
-//  lazy private val blobStore = MinioCoordinateBlobClient
 
   val NONE_LABEL_ID: Int = 0
 

@@ -36,7 +36,7 @@ object KeyConverter extends BaseSerializer {
   type LabelId    = Int
   type TypeId     = Int
   type PropertyId = Int
-  type IndexId    = Int
+  type IndexId    = Long
   type Value      = Array[Byte]
 
   val NODE_ID_SIZE     = 8
@@ -126,7 +126,7 @@ object KeyConverter extends BaseSerializer {
    */
   def toIndexKey(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Array[Byte] = {
     val bytes = new Array[Byte](INDEX_ID_SIZE + NODE_ID_SIZE + 1 + value.length)
-    ByteUtils.setInt(bytes, 0, indexId)
+    ByteUtils.setLong(bytes, 0, indexId)
     ByteUtils.setByte(bytes, INDEX_ID_SIZE, typeCode)
     for (i <- value.indices)
       bytes(INDEX_ID_SIZE + 1 + i) = value(i)
@@ -136,7 +136,7 @@ object KeyConverter extends BaseSerializer {
 
   def toIndexKey(indexId: IndexId, typeCode: Byte, value: Array[Byte]): Array[Byte] = {
     val bytes = new Array[Byte](INDEX_ID_SIZE + 1 + value.length)
-    ByteUtils.setInt(bytes, 0, indexId)
+    ByteUtils.setLong(bytes, 0, indexId)
     ByteUtils.setByte(bytes, INDEX_ID_SIZE, typeCode)
     for (i <- value.indices)
       bytes(INDEX_ID_SIZE + 1 + i) = value(i)
@@ -145,7 +145,7 @@ object KeyConverter extends BaseSerializer {
 
   def toIndexKey(indexId: IndexId, typeCode: Byte): Array[Byte] = {
     val bytes = new Array[Byte](INDEX_ID_SIZE + 1)
-    ByteUtils.setInt(bytes, 0, indexId)
+    ByteUtils.setLong(bytes, 0, indexId)
     ByteUtils.setByte(bytes, INDEX_ID_SIZE, typeCode)
     bytes
   }

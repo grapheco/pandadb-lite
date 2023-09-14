@@ -41,66 +41,10 @@ object PandaInstanceContext extends ContextMap {
     super.get[Int]("bindPort")
   }
 
-  def setESHostName(esHostName:String): Unit ={
-    super.put("esHostName",esHostName)
+  def getObject(objectName: String): Object = {
+    super.get[Object](objectName)
   }
-
-  def getESHostName(): String ={
-    super.get[String]("esHostName")
-  }
-
-  def setESPort(port: Int): Unit ={
-    super.put("esPort",port)
-  }
-
-  def getESPort(): Int = {
-    super.get[Int]("esPort")
-  }
-
-  def setMinioEndPoint(minioEndPoint:String):Unit = {
-    super.put("minioEndPoint",minioEndPoint)
-  }
-
-  def getMinioEndPoint():String = {
-    super.get[String]("minioEndPoint")
-  }
-
-  def setMinioAccessKey(minioAccessKey:String):Unit = {
-    super.put("minioAccessKey",minioAccessKey)
-  }
-
-  def getMinioAccessKey(): String = {
-    super.get[String]("minioAccessKey")
-  }
-
-  def setMinioSecretKey(minioSecretKey: String): Unit = {
-    super.put("minioSecretKey", minioSecretKey)
-  }
-
-  def getMinioSecretKey(): String = {
-    super.get[String]("minioSecretKey")
-  }
-
-  def setMinioBucketName(minioBucketName: String): Unit = {
-    super.put("minioBucketName", minioBucketName)
-  }
-
-  def getMinioBucketName(): String = {
-    super.get[String]("minioBucketName")
-  }
-
-  def getBlobESHostName(): String = {
-    super.get[String]("blobESHostName")
-  }
-
-  def setBlobESHostName(blobESHostName: String): Unit = {
-    super.put("blobESHostName", blobESHostName)
-  }
-  def getBlobESPort(): Int = {
-    super.get[Int]("blobESPort")
-  }
-
-  def setBlobESPort(blobESPort: Int): Unit = {
-    super.put("blobESPort", blobESPort)
+  def setObject(objectName: String, instance: Object): Unit ={
+    super.put[Object](objectName,instance)
   }
 }

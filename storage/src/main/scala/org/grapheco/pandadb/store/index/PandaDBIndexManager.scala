@@ -20,8 +20,8 @@ class PandaDBIndexManager(indexStoreAPI: IndexStoreAPI, _nodeStore: NodeStoreSPI
 
   private def initPandaIndex(index: lynx.runner.Index, status: Int, driver: String) = {
     val labelId: Int = nodeStore.getLabelId(index.labelName.value).getOrElse(throw new Exception(s"lynxIndex2Index: no labelName ${index.labelName}"))
-    val ids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value).getOrElse(throw new Exception(s"lynxIndex2Index: propertyName $propertyKey missing")))
-    PandadbIndex(indexMetaStore.getPandaDBIndexId(), labelId, ids, status, driver)
+    val propids = index.properties.map(propertyKey => nodeStore.getPropertyKeyId(propertyKey.value).getOrElse(throw new Exception(s"lynxIndex2Index: propertyName $propertyKey missing")))
+    PandadbIndex(indexStoreAPI.getPandaDBIndexId(), labelId, propids, status, driver)
   }
 
 
@@ -71,25 +71,30 @@ class PandaDBIndexManager(indexStoreAPI: IndexStoreAPI, _nodeStore: NodeStoreSPI
 
   override def indexes: Array[Index] = ???
 
-  @LynxProcedure(name = "db.index.fulltext.queryNodes")
-  def queryNodes(labelName: LynxString, properties: Set[LynxString]): LynxValue = {
-    //TODO:
-    null
+  def queryNodes(labelName: LynxString, proKey: LynxString, proValue: LynxString): Iterator[Long] = {
+    val index = Index(LynxNodeLabel(labelName.value), Set(LynxPropertyKey(proKey.value)))
+    val handler = getIndexHandlersAgainstLynxIndex(index).getOrElse {
+      throw IndexNotFoundException(index.toString)
+    }
+    val pandaIndex = getPandaIndexAgainstLynxIndex(index).getOrElse {
+      throw IndexNotFoundException(index.toString)
+    }
+    val propertyKeyId = nodeStore.getPropertyKeyId(proKey.value).getOrElse(throw new Exception(s"lynxIndex2Index: propertyName ${proKey.value} missing")).toString
+    handler.search(Map(propertyKeyId->proValue.value))
   }
 
-  @LynxProcedure(name = "db.index.fulltext.createNodeIndex")
-  def createFullTextIndex(labelName: LynxNodeLabel, properties: Set[LynxPropertyKey]): Unit = {
-    val index = Index(labelName,properties)
+  def createFullTextIndex(labelName: LynxString, properties: LynxString): Unit = {
+    val index = Index(LynxNodeLabel(labelName.value),Set(LynxPropertyKey(properties.value)))
     if (getPandaIndexAgainstLynxIndex(index).nonEmpty) {
       throw IndexDuplicatedException(index.toString)
     }
     val pandaIndex = initPandaIndex(index, IndexStatus.indexing.id,"NativeFulltextIndexHandler")
     val handler = initIndexHandler(pandaIndex, nodeStore.getDBPath())
-
+    createIndex(pandaIndex, getLynxIndexName(pandaIndex), handler)
   }
-  @LynxProcedure(name = "db.index.fulltext.dropNodeIndex")
-  def dropFullTextIndex(labelName: LynxNodeLabel, properties: Set[LynxPropertyKey]): Unit = {
-    val index = Index(labelName,properties)
+
+  def dropFullTextIndex(labelName: LynxString, properties: LynxString): Unit = {
+    val index = Index(LynxNodeLabel(labelName.value),Set(LynxPropertyKey(properties.value)))
     val handler = getIndexHandlersAgainstLynxIndex(index).getOrElse {
       throw IndexNotFoundException(index.toString)
     }

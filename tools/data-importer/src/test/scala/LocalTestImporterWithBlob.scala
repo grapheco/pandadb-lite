@@ -18,10 +18,10 @@ import java.io.File
 class LocalTestImporterWithBlob {
   def getRootPath = System.getProperty("user.dir")
   val _dbPath = s"D:/pandadb/graph.db"
-  PandaInstanceContext.setMinioEndPoint("http://10.0.82.148:9001")
-  PandaInstanceContext.setMinioAccessKey("myminioadmin")
-  PandaInstanceContext.setMinioSecretKey("myminioadmin")
-  PandaInstanceContext.setMinioBucketName("tt-bucket")
+//  PandaInstanceContext.setMinioEndPoint("http://10.0.82.148:9001")
+//  PandaInstanceContext.setMinioAccessKey("myminioadmin")
+//  PandaInstanceContext.setMinioSecretKey("myminioadmin")
+//  PandaInstanceContext.setMinioBucketName("tt-bucket")
 
   @Before
   def init(): Unit ={

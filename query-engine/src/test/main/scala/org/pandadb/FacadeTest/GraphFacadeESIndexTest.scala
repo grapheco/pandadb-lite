@@ -16,10 +16,6 @@ object GraphFacadeESIndexTest{
   var dbPath = "/home/renhao/bio/bio.db"
   @BeforeClass
   def onStart(): Unit = {
-    PandaInstanceContext.setMinioEndPoint("http://10.0.82.143:9001,http://10.0.82.145:9001,http://10.0.82.146:9001,http://10.0.82.147:9001,http://10.0.82.148:9001")
-    PandaInstanceContext.setMinioAccessKey("myminioadmin")
-    PandaInstanceContext.setMinioSecretKey("myminioadmin")
-    PandaInstanceContext.setMinioBucketName("bio-blob")
     db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }

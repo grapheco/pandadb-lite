@@ -13,20 +13,17 @@ class IndexMetaStore(db: KeyValueDB) extends Logging {
   /**
    * Index MetaData
    *
-   * ╔═══════════════╦═════════════════════════════════╗
-   * ║      key      ║              value              ║
-   * ╠═══════╦═══════╬═════════════╦══════════╦════════╣
-   * ║ label ║ props ║   indexId   ║  status  ║ driver ║
-   * ╚═══════╩═══════╩═════════════╩══════════╩════════╝
+   * ╔═════════════════════════╦═══════════════════╗
+   * ║              key        ║     value         ║
+   * ╠═════════╦═══════╦═══════╬══════════╦════════╣
+   * ║ indexId ║ label ║ props ║  status  ║ driver ║
+   * ╚═════════╩═══════╩═══════╩══════════╩════════╝
    */
 
-  private def encodeKey(index: PandadbIndex) = MetaDataSerializer.encodeNodePropertyIndexMetaKey(index.labelId, index.propertyIds.toArray)
+  private def encodeKey(index: PandadbIndex) = MetaDataSerializer.encodeNodePropertyIndexMetaKey(index.id, index.labelId, index.propertyIds.toArray)
 
-  private def encodeValue(index: PandadbIndex) = MetaDataSerializer.encodeNodePropertyIndexMetaValue(index.id, index.status, index.driver)
+  private def encodeValue(index: PandadbIndex) = MetaDataSerializer.encodeNodePropertyIndexMetaValue(index.status, index.driver)
 
-  private val indexIdGenerator = new IdGenerator(db, 200)
-
-  def getPandaDBIndexId(): Int = indexIdGenerator.nextId().toInt
 
   def add(index: PandadbIndex): Unit = {
     db.put(encodeKey(index), encodeValue(index))
@@ -46,11 +43,10 @@ class IndexMetaStore(db: KeyValueDB) extends Logging {
     val all = mutable.ListBuffer[PandadbIndex]()
     db.newIterator()
     val iter = db.newIterator()
-    val prefix = Array(KeyType.NodePropertyIndexMeta.id.toByte)
-    iter.seek(prefix)
-    while (iter.isValid && iter.key().startsWith(prefix)) {
-      val (labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
-      val (id, status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
+    iter.seekToFirst()
+    while (iter.isValid) {
+      val (id, labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
+      val (status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
       val index = PandadbIndex(id, labelId, propertyIds.toSet, status, driver)
       logger.debug(s"existing $index detected")
       all.append(index)

@@ -1,9 +1,6 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.serializer.{ByteUtils, KeyConverter}
-import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator}
-import org.grapheco.pandadb.store.storage.RocksDBStorage
-import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 
 class NativePandaDBIndexHandler(indexStoreAPI: IndexStoreAPI) extends IndexHandler {
 

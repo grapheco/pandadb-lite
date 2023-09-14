@@ -36,23 +36,5 @@ object PandaDBStarter extends Logging {
     PandaInstanceContext.setAIPMClientIP(props.getProperty("aipm.ip"))
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
-    if(props.containsKey("esHostName")&&props.containsKey("esPort")){
-      logger.info("Enable  external index engine of elasticsearch")
-      PandaInstanceContext.setESHostName(props.getProperty("esHostName"))
-      PandaInstanceContext.setESPort(props.getProperty("esPort").toInt)
-    }else{
-      logger.info("The external index engine is not started")
-    }
-    if (props.containsKey("minioEndPoint") && props.containsKey("minioAccessKey")
-      && props.containsKey("minioSecretKey")) {
-      PandaInstanceContext.setMinioEndPoint(props.getProperty("minioEndPoint"))
-      PandaInstanceContext.setMinioAccessKey(props.getProperty("minioAccessKey"))
-      PandaInstanceContext.setMinioSecretKey(props.getProperty("minioSecretKey"))
-      PandaInstanceContext.setMinioBucketName(props.getProperty("minioBucketName"))
-      PandaInstanceContext.setMinioBucketName {
-        if (props.containsKey("minioBucketName")) props.getProperty("minioBucketName")
-        else "default"
-      }
-    }
   }
 }

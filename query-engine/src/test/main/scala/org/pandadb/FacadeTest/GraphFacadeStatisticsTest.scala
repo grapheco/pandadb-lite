@@ -42,10 +42,10 @@ class GraphFacadeStatisticsTest {
   @Test
   def test1(): Unit = {
     db.setNodesLabels(Iterator(LynxNodeId(nodeId)), Array("star"))
-    Assert.assertEquals(1, statistics.numNodeByLabelOrProperty(LynxNodeLabel("star")))
+    Assert.assertEquals(1, statistics.numNodeByLabel(LynxNodeLabel("star")))
 
     db.removeNodesLabels(Iterator(LynxNodeId(nodeId)), Array("star"))
-    Assert.assertEquals(0, statistics.numNodeByLabelOrProperty(LynxNodeLabel("star")))
+    Assert.assertEquals(0, statistics.numNodeByLabel(LynxNodeLabel("star")))
   }
 
   @Test

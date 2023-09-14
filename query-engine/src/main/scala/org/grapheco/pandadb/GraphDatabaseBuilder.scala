@@ -2,7 +2,7 @@ package org.grapheco.pandadb
 
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI}
+import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -39,12 +39,12 @@ object GraphDatabaseBuilder extends Logging {
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
       s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
 
-//    val blobStore:CoordinateBlobClient = MinioCoordinateBlobClient
     val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
     val blobStore = new BlobStoreAPI(blobStoreDB)
 
-    val indexMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.indexMetaDB}")
     val indexStoreAPI = new IndexStoreAPI(dataPath)
+    val indexManager: PandaDBIndexManager = new PandaDBIndexManager(indexStoreAPI, nodeStore)
+    PandaInstanceContext.setObject("PandaDBIndexManager", indexManager)
 
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
@@ -53,7 +53,7 @@ object GraphDatabaseBuilder extends Logging {
       nodeStore,
       relationStore,
       blobStore,
-      indexStoreAPI,
+      indexManager,
       statisticsStrore,
       () => {},
     )

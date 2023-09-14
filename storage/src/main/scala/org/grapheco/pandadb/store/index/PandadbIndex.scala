@@ -3,7 +3,7 @@ package org.grapheco.pandadb.store.index
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, PropertyId}
 
 //todo extend with lynxindex
-case class PandadbIndex(id: Int, labelId: LabelId, propertyIds: Set[PropertyId], status: Int, driver: String)
+case class PandadbIndex(id: Long, labelId: LabelId, propertyIds: Set[PropertyId], status: Int, driver: String)
 
 object IndexStatus extends Enumeration {
   val ready = Value(1)

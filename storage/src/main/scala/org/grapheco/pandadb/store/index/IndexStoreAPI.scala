@@ -7,7 +7,7 @@ import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 
 class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) {
 
-  type IndexId   = Int
+  type IndexId   = Long
 
   private val metaDB = RocksDBStorage.getDB(metaDBPath, rocksdbConfigPath = metaDBConfigPath)
   private val indexMetaStore = new IndexMetaStore(metaDB)
@@ -17,6 +17,10 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
   def this(dbPath: String, rocksdbCfgPath: String = "default") {
     this(s"${dbPath}/${DBNameMap.indexMetaDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.indexDB}", rocksdbCfgPath)
   }
+
+  private val indexIdGenerator = new IdGenerator(metaDB, 200)
+
+  def getPandaDBIndexId(): Long = indexIdGenerator.nextId()
 
   def getIndexMetaStore(): IndexMetaStore ={
     indexMetaStore
