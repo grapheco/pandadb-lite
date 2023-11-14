@@ -17,7 +17,7 @@ class NativePandaDBIndexHandler(indexStoreAPI: IndexStoreAPI) extends IndexHandl
     indexStoreAPI.insertIndexRecord(pandadbIndex.id, data, nodeId)
   }
 
-  override def search(terms: Map[String, String]): Iterator[Long] = {
+  override def search(terms: Map[String, Any]): Iterator[Long] = {
     indexStoreAPI.find(pandadbIndex.id, terms.head._2)
   }
 

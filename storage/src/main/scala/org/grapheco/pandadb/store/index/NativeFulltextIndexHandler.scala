@@ -106,14 +106,14 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     searcher.doc(docId).get("_ID").toLong
   }
 
-  override def search(terms: Map[String, String]): Iterator[Long] = {//todo optimize count query
+  override def search(terms: Map[String, Any]): Iterator[Long] = {//todo optimize count query
     val searchers = new ArrayBuffer[IndexSearcher]
     try {
       searcherManagers.foreach(s=>{
         s.maybeRefresh()
         searchers.append(s.acquire())
       })
-      val query = buildQuery(terms)
+      val query = buildQuery(terms.map(x=>(x._1, x._2.asInstanceOf[String])))
       searchers.map(searcher=>{
         val docs = searcher.search(query, Int.MaxValue, Sort.INDEXORDER)
         logger.debug(s"searching $query, ${docs.totalHits}")

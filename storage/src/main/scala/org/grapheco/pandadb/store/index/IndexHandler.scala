@@ -15,7 +15,7 @@ trait IndexHandler {
 
   def indexNode(node: StoredNodeWithProperty, forExactlySearch: Boolean = false)
 
-  def search(terms: Map[String, String]): Iterator[Long]
+  def search(terms: Map[String, Any]): Iterator[Long]
 
   def open(index: PandadbIndex, path: String, shardsNum: Int = 4): IndexHandler
 

@@ -44,7 +44,7 @@ object KeyConverter extends BaseSerializer {
   val LABEL_ID_SIZE    = 4
   val TYPE_ID_SIZE     = 4
   val PROPERTY_ID_SIZE = 4
-  val INDEX_ID_SIZE    = 4
+  val INDEX_ID_SIZE    = 8
   val IS_FULLTEXT_SIZE = 1
 
   val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
