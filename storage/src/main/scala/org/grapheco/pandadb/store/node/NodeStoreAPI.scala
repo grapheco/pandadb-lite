@@ -3,6 +3,7 @@ package org.grapheco.pandadb.store.node
 import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
 import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, NodeLabelNameStore, PropertyNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -20,7 +21,7 @@ import scala.collection.mutable.ArrayBuffer
 // NodeStoreAPI is supplied for the Query Engine
 class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
                    nodeLabelDBPath: String, nodeLabelConfigPath: String,
-                   metaDB: KeyValueDB) extends NodeStoreSPI {
+                   metaDB: KeyValueDB, blobStore :BlobStoreAPI) extends NodeStoreSPI {
 
   private val nodeDB = RocksDBStorage.getDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
   private val writeOptions = new WriteOptions()
@@ -36,8 +37,8 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
 
   val NONE_LABEL_ID: Int = 0
 
-  def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
-    this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath, metaDB)
+  def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB, blobStore: BlobStoreAPI) {
+    this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath, metaDB, blobStore)
   }
 
   override def getDBPath() = nodeDBPath
@@ -123,17 +124,22 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
     propertyValue match {
       case blobImpl: Blob =>
         blobs.put(propertyKeyId, Array(BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)))
-      case blobImplArr: List[LynxBlob] => {
-        val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-        blobs.put(propertyKeyId, blobWithIds)
+      case blobImplArr: List[_] =>{
+        if(blobImplArr.forall(_.isInstanceOf[LynxBlob])){
+          val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.asInstanceOf[LynxBlob].blob), item.asInstanceOf[LynxBlob].blob)).toArray
+          blobs.put(propertyKeyId, blobWithIds)
+        }
       }
-      case blobImplArr: Array[Blob] =>
-        blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
+      case blobImplArr: Array[_] =>
+        if(blobImplArr.forall(_.isInstanceOf[Blob])){
+          blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob.asInstanceOf[Blob]), blob.asInstanceOf[Blob])))
+        }
+
       case _ =>
     }
-//    if (blobs.nonEmpty) {
-//      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-//    }
+    if (blobs.nonEmpty) {
+      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
+    }
     getNodeById(nodeId)
       .foreach { node => {
         propertyValue match {
@@ -142,15 +148,20 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
               node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)(0)))
             nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
           }
-          case blobImplArr: List[LynxBlob] => {
-            val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
-              node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
-            nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
+          case blobImplArr: List[_] => {
+            if(blobImplArr.forall(_.isInstanceOf[LynxBlob])){
+              val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
+                node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
+              nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
+            }
+
           }
           case blobImplArr: Array[Blob] => {
-            val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
-              node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
-            nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
+            if(blobImplArr.forall(_.isInstanceOf[Blob])){
+              val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,
+                node.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
+              nodeStore.set(new StoredNodeWithProperty(node.id, node.labelIds, nodeInBytes))
+            }
           }
           case _ => {
             val nodeInBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(node.id, node.labelIds,

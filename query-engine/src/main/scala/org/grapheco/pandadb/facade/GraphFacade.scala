@@ -3,17 +3,17 @@ package org.grapheco.pandadb.facade
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, EQUAL, NodeFilter, RelationshipFilter, Statistics, WriteTask, IndexManager}
+import org.grapheco.lynx.runner.{CypherRunner, EQUAL, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
-import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.lynx.types.structural.{HasProperty, LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.index.{IndexStoreAPI, IndexMetaStore, PandaDBIndexManager}
+import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
@@ -235,12 +235,13 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs, nodeFilter.propOps)
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
-        nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value.asInstanceOf[String]
+        nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value
       }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches)
     } else if(labels.length>0){
       labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get)).reduce(_++_).map(n=>mapNode(n))
+        .filter(nodeFilter.matches)
     }else{
       nodes().filter(nodeFilter.matches)
     }
@@ -271,6 +272,16 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
   }
 
+  def mapLynxPath(path:LynxPath): LynxPath ={
+    LynxPath(path.elements.map(e => {
+      e match {
+        case pandaNode: PandaNode => nodeAt(pandaNode.id).get
+        case pandaRelationship: PandaRelationship => relationshipAt(pandaRelationship.id).get
+        case lynxElement: LynxElement => lynxElement
+      }
+    }))
+  }
+
   override def paths(startNodeFilter: NodeFilter,
                      relationshipFilter: RelationshipFilter,
                      endNodeFilter: NodeFilter,
@@ -278,33 +289,56 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                      upperLimit: Int,
                      lowerLimit: Int): Iterator[LynxPath] = {
     val originStations = nodes(startNodeFilter)
-    var endIdSet = Set.empty[LynxId]
     if(!endNodeFilter.properties.isEmpty){
-      nodes(endNodeFilter).map(n=>n.id).foreach(endIdSet += _)
+      if(upperLimit==lowerLimit){
+        val endNodeIds = nodes(endNodeFilter).map(_.id)
+        return originStations.flatMap(originStation=> expandNonStop(originStation, relationshipFilter, direction, lowerLimit))
+          .filter(p=>endNodeIds.contains(p.endNode.get.id))
+          .map(mapLynxPath(_))
+      }
+      val leftPaths = originStations.flatMap(originStation=> expandNonStop(originStation, relationshipFilter, direction, lowerLimit)).toList
+      val leftSteps = Math.min(upperLimit, 100) - lowerLimit
+      return nodes(endNodeFilter).flatMap(extendPathByStop(leftPaths,relationshipFilter,_,direction,leftSteps))
+        .map(mapLynxPath(_))
     }
     originStations.flatMap { originStation =>
       val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
       val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
       firstStop.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
     }
-      .filter(
-        p=> {
-          if(endIdSet.isEmpty){
-            nodeAt(p.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)
-          }else{
-            endIdSet.contains(p.endNode.get.id)
-          }
+      .filter(p=> { nodeAt(p.endNode.get.id.toString().toLong).forall(endNodeFilter.matches)})
+      .map(x=>{
+        if(x.elements.length==1){
+          val pandaNode: PandaNode = x.elements(0).asInstanceOf[PandaNode]
+          LynxPath(Seq(nodeAt(pandaNode.id).get,relationshipAt(1232L).get,nodeAt(pandaNode.id).get))//TODO Zero jump relationship
+        }else{
+          mapLynxPath(x)
         }
-    )
-      .map(x=>LynxPath(x.elements.map(e=>{
-      e match {
-              case pandaNode: PandaNode=>nodeAt(pandaNode.id).get
-              case pandaRelationship: PandaRelationship=>relationshipAt(pandaRelationship.id).get
-              case lynxElement:LynxElement => lynxElement
-            }
-    })))
-//      .filter(_.endNode.forall(endNodeFilter.matches))
-  } // path 新增节点的不能是已有的节点!!!
+      })
+  } // path：The newly added node cannot be an existing node!!!
+
+  def extendPathByStop(paths: List[LynxPath], relationshipFilter: RelationshipFilter, stop: LynxNode, direction: SemanticDirection, steps: Int): Iterator[LynxPath] = {
+    val reversal_direction = direction match {
+      case BOTH => BOTH
+      case INCOMING => OUTGOING
+      case OUTGOING => INCOMING
+    }
+    val rightPaths = expand(stop.id, relationshipFilter, reversal_direction).map(_.toLynxPath)
+      .map(extendPath(_ ,relationshipFilter, reversal_direction, steps-1))
+      .flatMap(p=>p).map(_.reversed)
+    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
+    val resultPaths = paths.map(path=>{
+      val leftNode: LynxNode = path.endNode.get
+      if (rightMap.get(leftNode.id).nonEmpty) {
+        rightMap.get(leftNode.id).get.map(_.connectLeft(path))
+      }else if(leftNode.id==stop.id){
+        List(path)
+      } else{
+        List.empty[LynxPath]
+      }
+    }).flatMap(p=>p)
+    resultPaths.toIterator
+  }
 
   override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {
     direction match {
@@ -542,7 +576,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   private val runner: CypherRunnerPlus = new CypherRunnerPlus(this
-    , Seq("org.grapheco.pandadb.store.index.FullTextIndexFunctions"))
+    , Seq("org.grapheco.pandadb.store.index.FullTextIndexFunctions","org.grapheco.pandadb.functions.PandadbStatics"))
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
@@ -560,7 +594,9 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       statisticsStore.nodeCount
     }
 
-    override def numNodeByLabel(labelName: LynxNodeLabel): Long = ???
+    override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
+      statisticsStore.getNodeLabelCountByName(labelName.value).get
+    }
 
     override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
 
@@ -572,6 +608,5 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       statisticsStore.getRelationTypeCountByName(typeName.value).get
     }
   }
-
 
 }

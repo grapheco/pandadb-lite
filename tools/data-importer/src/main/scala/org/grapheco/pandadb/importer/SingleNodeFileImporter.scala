@@ -21,16 +21,29 @@ import scala.concurrent.{Await, Future}
  * @Date: Created at 10:20 2021/1/15
  * @Modified By:
  */
-class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
+class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
 
-  override val csvFile: File = file
+
+  var fileLabels: String = _
+  override val csvFile: File = {
+    if(file.contains("=")){
+      fileLabels = file.split("=")(0)
+      new File(file.split("=")(1))
+    }else{
+      new File(file)
+    }
+  }
   override val cmd: ImportCmd = importCmd
-  override val importerFileReader: ImporterFileReader = new ImporterFileReader(file, importCmd.delimeter)
+  override val importerFileReader: ImporterFileReader = new ImporterFileReader(csvFile, importCmd.delimeter)
   override val headLine: Array[String] = importerFileReader.getHead.getAsArray
   override val idIndex: Int = {
     val columnID = headLine.indexWhere(item => item.contains(":ID"))
     if (columnID == -1) throw new Exception(s"no `:ID` column specify in ${csvFile.getName} file")
     columnID
+  }
+  var relLabel = ""
+  if(headLine(idIndex).contains("\\(")){
+    val relLabel = headLine(idIndex).split("\\(")(1).replace(")","")
   }
   override val labelIndex: Int = headLine.indexWhere(item => item.contains(":LABEL"))
   override val estLineCount: Long = estLineCount(csvFile)
@@ -45,7 +58,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
           val pair = item._1.split(":")
           if(pair(0)=="") throw new Exception(s"Missed property name in column ${item._2}.")
           val propId = PDBMetaData.getPropId(pair(0))
-          val propType = "string"
+          val propType = "long"
           (item._2, (propId, propType))
         }
       } else {
@@ -138,7 +151,7 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
 
       nodeBatch.clear()
       labelBatch.clear()
-      globalArgs.importerStatics.nodeCountAddBy(batchData.length)
+//      globalArgs.importerStatics.nodeCountAddBy(batchData.length)
       globalArgs.importerStatics.nodePropCountAddBy(batchData.length*propHeadMap.size)
       propHeadMap.foreach(kv=>globalArgs.importerStatics.nodePropCountByNameAdd(kv._2._1, batchData.length))
     }
@@ -152,15 +165,17 @@ class SingleNodeFileImporter(file: File, importCmd: ImportCmd, globalArgs: Globa
   }
 
   private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any]) = {
-    val id = lineArr(idIndex).toLong
+    val id = globalArgs.importerStatics.nodeCountAddBy(1L)
+    val labelId = lineArr(idIndex).toLong
     val labels: Array[String] = {
       if (labelIndex == -1){
-        new Array[String](0)
+        (relLabel.split(":")++fileLabels.split(":")).distinct
       }
       else{
-        lineArr(labelIndex).split(importCmd.arrayDelimeter)
+        (lineArr(labelIndex).split(":")++relLabel.split(":")++fileLabels.split(":")).distinct
       }
     }
+    labels.foreach(globalArgs.importerStatics.putIdMap(_,labelId,id))
     val labelIds: Array[Int] = labels.map(label => PDBMetaData.getLabelId(label))
     val propMap: Map[Int, Any] = _getPropMap(lineArr, propHeadMap)
     (id, labelIds, propMap)

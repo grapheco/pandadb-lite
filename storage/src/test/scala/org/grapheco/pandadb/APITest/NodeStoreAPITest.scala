@@ -4,6 +4,7 @@ import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.SerializerTest.SerializerTestBase
 import org.grapheco.pandadb
 import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -23,6 +24,7 @@ class NodeStoreAPITest {
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/nodeStoreTest"
   var metaDB: KeyValueDB = _
   var nodeStore: NodeStoreAPI = _
+  var blobStoreDB: KeyValueDB = _
 
   val labelIds1: Array[Int] = Array(1, 2)
   val labelIds2: Array[Int] = Array(2)
@@ -37,8 +39,9 @@ class NodeStoreAPITest {
     if (file.exists()) FileUtils.deleteDirectory(file)
 
     metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
+    blobStoreDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.unstructuredDB}")
     nodeStore = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
-      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)
+      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB, new BlobStoreAPI(blobStoreDB))
   }
 
   @After

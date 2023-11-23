@@ -24,20 +24,19 @@ case class ImportCmd(args: Array[String]) extends Logging{
     new File(path)
   }
 
-  val nodeFileList: List[File] = {
+  val nodeFileList: Array[String] = {
     val nodesFilesPath: Array[String] = _getArgByName("nodes").split(",")
     if(nodesFilesPath(0) == "") {
       throw new DataImportException("No node file detected.")
-    } else {
-      nodesFilesPath.map(filePath => new File(filePath)).toList
     }
+    nodesFilesPath
   }
-  val relFileList: List[File] = {
+  val relFileList: Array[String] = {
     val relsFilesPath: Array[String] = _getArgByName("relationships").split(",")
     if (relsFilesPath(0) == "") {
-      List[File]()
-    } else {
-      relsFilesPath.map(filePath => new File(filePath)).toList
+      new Array[String](0)
+    }else{
+      relsFilesPath
     }
   }
   val exportDBPath: File = {
@@ -131,26 +130,6 @@ case class ImportCmd(args: Array[String]) extends Logging{
     props.load(new FileReader(configFile))
     PandaInstanceContext.setDataPath(props.getProperty("datapath"))
     PandaInstanceContext.setPort(props.getProperty("port").toInt)
-//    if (props.containsKey("esHostName") && props.containsKey("esPort")) {
-//      PandaInstanceContext.setESHostName(props.getProperty("esHostName"))
-//      PandaInstanceContext.setESPort(props.getProperty("esPort").toInt)
-//    }
-//    if (props.containsKey("minioEndPoint") && props.containsKey("minioAccessKey")
-//      && props.containsKey("minioSecretKey")) {
-//      PandaInstanceContext.setMinioEndPoint(props.getProperty("minioEndPoint"))
-//      logger.info(s"minioEndPoint:${PandaInstanceContext.getMinioEndPoint()}")
-//      PandaInstanceContext.setMinioAccessKey(props.getProperty("minioAccessKey"))
-//      PandaInstanceContext.setMinioSecretKey(props.getProperty("minioSecretKey"))
-//      PandaInstanceContext.setMinioBucketName(props.getProperty("minioBucketName"))
-//      PandaInstanceContext.setMinioBucketName {
-//        if (props.containsKey("minioBucketName")) props.getProperty("minioBucketName")
-//        else "default"
-//      }
-//    }
-//    if (props.containsKey("blobESHostName") && props.containsKey("blobESPort")) {
-//      PandaInstanceContext.setBlobESHostName(props.getProperty("blobESHostName"))
-//      PandaInstanceContext.setBlobESPort(props.getProperty("blobESPort").toInt)
-//    }
   }
 
 }

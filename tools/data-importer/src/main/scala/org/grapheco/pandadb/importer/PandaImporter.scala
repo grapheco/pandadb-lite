@@ -1,5 +1,6 @@
 package org.grapheco.pandadb.importer
 
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -41,12 +42,12 @@ object PandaImporter extends Logging {
     val importCmd: ImportCmd = ImportCmd(args)
 
     val estNodeCount: Long = {
-      importCmd.nodeFileList.map(file => {
+      importCmd.nodeFileList.map(new java.io.File(_)).map(file => {
         CSVIOTools.estLineCount(file)
       }).sum
     }
     val estRelCount: Long = {
-      importCmd.relFileList.map(file => {
+      importCmd.relFileList.map(new java.io.File(_)).map(file => {
         CSVIOTools.estLineCount(file)
       }).sum
     }
@@ -60,8 +61,9 @@ object PandaImporter extends Logging {
     val outRelationDBPath ={if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}"}
     val relationTypeDBPath ={if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}"}
 
+    val unstructuredDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
     val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
-    val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB)
+    val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB, new BlobStoreAPI(unstructuredDB))
     val nodeDB = nodeStore.getDBs()("nodeDB")
     val nodeLabelDB = nodeStore.getDBs()("nodeLabelDB")
     val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
@@ -74,8 +76,6 @@ object PandaImporter extends Logging {
 
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statistics: StatisticsStoreAPI = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
-
-    val unstructuredDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
 
     val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),
       importerStatics,

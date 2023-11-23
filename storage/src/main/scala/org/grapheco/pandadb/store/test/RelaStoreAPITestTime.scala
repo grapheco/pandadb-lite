@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.store.test
 
 import org.grapheco.pandadb.serializer.{NodeSerializer, RelationshipSerializer}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.meta.TypeManager.TypeId
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
@@ -16,16 +17,22 @@ object RelaStoreAPITestTime {
   private var nodeStore: NodeStoreAPI = _
   private var relationshipStore: RelationshipStoreAPI = _
 
-  private def initDB(dbPath:String): Unit ={
+  var blobStoreDB: KeyValueDB = _
+
+
+  private def initDB(dbPath: String): Unit = {
     nodeMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.nodeMetaDB}")
     relationMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
+    blobStoreDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.unstructuredDB}")
 
+    val blobStore = new BlobStoreAPI(blobStoreDB)
     nodeStore = new NodeStoreAPI(s"${dbPath}/${DBNameMap.nodeDB}", "default",
-      s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
+      s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStore)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
       s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
   }
+
   var startTime = 0L
   var endTime = 0L
   var useTime = 0.0

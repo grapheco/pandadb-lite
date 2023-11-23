@@ -11,6 +11,7 @@ service PandaQueryService {
 
 message QueryRequest {
   string statement = 1;
+  map<string, bytes> parameters = 2;
 }
 
 message QueryResponse {

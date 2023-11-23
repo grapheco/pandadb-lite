@@ -4,6 +4,7 @@ import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.APITest.RelationshipStoreAPITest.{nodeStore, relationshipStore}
 import org.grapheco.pandadb.test.TestUtils
 import org.grapheco.pandadb.serializer.{NodeSerializer, RelationshipSerializer}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.meta.TypeManager.TypeId
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
@@ -24,6 +25,7 @@ object RelationshipStoreAPITest {
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/relationshipStoreTest"
   var metaDB: KeyValueDB = _
   var nodeStore: NodeStoreAPI = _
+  var blobStoreDB: KeyValueDB = _
 
   var relationshipStore: RelationshipStoreAPI = _
 
@@ -33,8 +35,9 @@ object RelationshipStoreAPITest {
     if (file.exists()) FileUtils.deleteDirectory(file)
 
     metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
+    blobStoreDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.unstructuredDB}")
     nodeStore = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
-      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)
+      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB, new BlobStoreAPI(blobStoreDB))
     relationshipStore = new RelationshipStoreAPI(s"${outputRoot}/${DBNameMap.relationDB}", "default",
       s"${outputRoot}/${DBNameMap.inRelationDB}", "default", s"${outputRoot}/${DBNameMap.outRelationDB}", "default",
       s"${outputRoot}/${DBNameMap.relationLabelDB}", "default", metaDB)

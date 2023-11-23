@@ -31,24 +31,28 @@ object GraphDatabaseBuilder extends Logging {
       }
     }
 
+    val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
+    val blobStore = new BlobStoreAPI(blobStoreDB)
+
     val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
     val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",
-      s"${dataPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
+      s"${dataPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStore)
     val relationMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(s"${dataPath}/${DBNameMap.relationDB}", "default",
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
       s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
 
-    val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
-    val blobStore = new BlobStoreAPI(blobStoreDB)
-
     val indexStoreAPI = new IndexStoreAPI(dataPath)
     val indexManager: PandaDBIndexManager = new PandaDBIndexManager(indexStoreAPI, nodeStore)
     PandaInstanceContext.setObject("PandaDBIndexManager", indexManager)
+    PandaInstanceContext.setObject("nodeStore", nodeStore)
+    PandaInstanceContext.setObject("relationStore", relationStore)
 
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     statisticsStrore.init()
+    PandaInstanceContext.setObject("statisticsStrore", statisticsStrore)
+
     new GraphFacade(
       nodeStore,
       relationStore,

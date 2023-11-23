@@ -6,6 +6,7 @@ import org.grapheco.pandadb.store.storage.KeyValueDB
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import scala.collection.convert.ImplicitConversions._
+import scala.collection.mutable.SortedMap
 
 /**
  * @Author: Airzihao
@@ -33,6 +34,15 @@ case class ImporterStatics() {
 
   private val nodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   private val relCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
+
+  private val idMapByLabel: SortedMap[(String,Long),Long] = SortedMap()
+
+  def putIdMap(label:String,labelId:Long,nodeId:Long): Unit ={
+    idMapByLabel.put((label,labelId),nodeId)
+  }
+  def getNodeIdByIdMap(label:String,labelId:Long): Long ={
+    idMapByLabel.get((label,labelId)).get
+  }
 
   def getGlobalNodeCount = globalNodeCount
   def getGlobalRelCount = globalRelCount

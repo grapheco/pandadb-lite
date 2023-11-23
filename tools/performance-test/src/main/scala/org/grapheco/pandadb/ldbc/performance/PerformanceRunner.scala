@@ -1,5 +1,6 @@
 package org.grapheco.pandadb.ldbc.performance
 
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -15,16 +16,20 @@ import org.grapheco.pandadb.util.Logging
 class PerformanceRunner(dbPath: String, testScanAllNodeData: Boolean) extends Logging{
   private var nodeMetaDB: KeyValueDB = _
   private var relationMetaDB: KeyValueDB = _
+  private var unstructuredDB: KeyValueDB = _
 
   private var nodeStore: NodeStoreAPI = _
   private var relationshipStore: RelationshipStoreAPI = _
+  private var blobStore: BlobStoreAPI = _
 
   private def initDB(): Unit = {
     nodeMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.nodeMetaDB}")
     relationMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
+    unstructuredDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.unstructuredDB}")
 
+    blobStore = new BlobStoreAPI(unstructuredDB)
     nodeStore = new NodeStoreAPI(s"${dbPath}/${DBNameMap.nodeDB}", "default",
-      s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
+      s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStore)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
       s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
@@ -50,5 +55,6 @@ class PerformanceRunner(dbPath: String, testScanAllNodeData: Boolean) extends Lo
   private def closeDB(): Unit = {
     nodeStore.close()
     relationshipStore.close()
+    blobStore.close()
   }
 }

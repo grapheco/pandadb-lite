@@ -1,6 +1,7 @@
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.importer.PandaImporter
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -49,9 +50,10 @@ class TestImporter {
 
     PandaImporter.main(script)
 
+    val unstructuredDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.unstructuredDB}")
     val nodeMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.nodeMetaDB}")
     nodeStore = new NodeStoreAPI(s"${_dbPath}/${DBNameMap.nodeDB}", "default",
-      s"${_dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
+      s"${_dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, new BlobStoreAPI(unstructuredDB))
     Assert.assertEquals(860, nodeStore.allNodes().size)
 
     val relationMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.relationMetaDB}")

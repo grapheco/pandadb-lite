@@ -21,28 +21,43 @@ import scala.concurrent.{Await, Future}
  * @Date: Created in 21:18 2021/1/15
  * @Modified By:
  */
-class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
+class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
 
-  override val csvFile: File = file
+  var fileTypes: String = _
+  override val csvFile: File = {
+    if(file.contains("=")){
+      fileTypes = file.split("=")(0)
+      new File(file.split("=")(1))
+    }else{
+      new File(file)
+    }
+  }
   override val cmd: ImportCmd = importCmd
   override val importerFileReader: ImporterFileReader = new ImporterFileReader(csvFile, importCmd.delimeter)
   override val headLine: Array[String] = importerFileReader.getHead.getAsArray
   override val idIndex: Int = {
     val columnId: Int = headLine.indexWhere(item => item.contains("REL_ID"))
-    if (columnId == -1) throw new Exception("No :REL_ID column.")
+//    if (columnId == -1) throw new Exception("No :REL_ID column.")
     columnId
   }
   override val labelIndex: Int = {
     val columnId: Int = headLine.indexWhere(item => item.contains(":TYPE"))
-    if (columnId == -1) throw new Exception("No :TYPE column.")
+//    if (columnId == -1) throw new Exception("No :TYPE column.")
     columnId
   }
   override val estLineCount: Long = estLineCount(csvFile)
   override val taskCount: Int = globalArgs.coreNum / 4
 
   val fromIdIndex: Int = headLine.indexWhere(item => item.contains(":START_ID"))
+  var fromLabel: String = ""
+  if(headLine(fromIdIndex).contains("\\(")){
+    fromLabel = headLine(fromIdIndex).split("\\(")(1).replace(")","")
+  }
   val toIdIndex: Int = headLine.indexWhere(item => item.contains(":END_ID"))
-
+  var toLabel:String = ""
+  if(headLine(toIdIndex).contains("\\(")){
+    toLabel = headLine(toIdIndex).split("\\(")(1).replace(")","")
+  }
   override val propHeadMap: Map[Int, (Int, String)] = {
     headLine.zipWithIndex.map(item => {
       if (item._2 == idIndex || item._2 == labelIndex || item._2 == fromIdIndex || item._2 == toIdIndex) {
@@ -52,7 +67,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
           val pair = item._1.split(":")
           if (pair(0) == "") throw new Exception(s"Missed property name in column ${item._2}.")
           val propId = PDBMetaData.getPropId(pair(0))
-          val propType = "string"
+          val propType = "long"
           (item._2, (propId, propType))
         }
       } else {
@@ -154,7 +169,7 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
         inBatch.clear()
         outBatch.clear()
         labelBatch.clear()
-        globalArgs.importerStatics.relCountAddBy(batchData.length)
+//        globalArgs.importerStatics.relCountAddBy(batchData.length)
         globalArgs.importerStatics.relPropCountAddBy(batchData.length * propHeadMap.size)
         propHeadMap.foreach(kv=>globalArgs.importerStatics.relPropCountByNameAdd(kv._2._1, batchData.length))
       }
@@ -181,10 +196,23 @@ class SingleRelationFileImporter(file: File, importCmd: ImportCmd, globalArgs: G
   }
 
   private def _wrapEdge(lineArr: Array[String]) = {
-    val relId: Long = lineArr(idIndex).toLong
-    val fromId: Long = lineArr(fromIdIndex).toLong
-    val toId: Long = lineArr(toIdIndex).toLong
-    val edgeType: Int = PDBMetaData.getTypeId(lineArr(labelIndex))
+    var relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
+    if(idIndex != -1){
+      relId = lineArr(idIndex).toLong
+    }
+    val fromLabelId: Long = lineArr(fromIdIndex).toLong
+    val fromId: Long = globalArgs.importerStatics.getNodeIdByIdMap(fromLabel, fromLabelId)
+
+    val toLabelId: Long = lineArr(toIdIndex).toLong
+    val toId: Long = globalArgs.importerStatics.getNodeIdByIdMap(toLabel, toLabelId)
+
+    val edgeType: Int = {
+      if(labelIndex == -1){
+        PDBMetaData.getTypeId(fileTypes)
+      }else{
+        PDBMetaData.getTypeId(lineArr(labelIndex))
+      }
+    }
     val propMap: Map[Int, Any] = _getPropMap(lineArr, propHeadMap)
 
     (relId, fromId, toId, edgeType, propMap)

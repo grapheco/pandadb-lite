@@ -106,6 +106,30 @@ object BaseSerializer extends BaseSerializer {
     _bytebuf.clear()
     int
   }
+  def encodeAny(value: Any): Array[Byte] = {
+    val _bytebuf = allocator.directBuffer()
+    _encodeAny(value,_bytebuf)
+    BaseSerializer.releaseBuf(_bytebuf)
+  }
+  def decodeAny(bytes: Array[Byte]): Any ={
+    val _bytebuf = allocator.directBuffer()
+    _bytebuf.writeBytes(bytes)
+    val typeFlag = SerializerDataType(_bytebuf.readByte().toInt)
+    typeFlag match {
+      case SerializerDataType.STRING => _decodeStringWithoutFlag(_bytebuf)
+      case SerializerDataType.INT => _bytebuf.readInt()
+      case SerializerDataType.LONG => _bytebuf.readLong()
+      case SerializerDataType.ARRAY_STRING => decodeArray[String](_bytebuf, SerializerDataType.ARRAY_STRING)
+      case SerializerDataType.ARRAY_INT => decodeArray[Int](_bytebuf, SerializerDataType.ARRAY_INT)
+      case SerializerDataType.ARRAY_LONG => decodeArray[Long](_bytebuf, SerializerDataType.ARRAY_LONG)
+      case SerializerDataType.ARRAY_DOUBLE => decodeArray[Double](_bytebuf, SerializerDataType.ARRAY_DOUBLE)
+      case SerializerDataType.ARRAY_FLOAT => decodeArray[Float](_bytebuf, SerializerDataType.ARRAY_FLOAT)
+      case SerializerDataType.ARRAY_BOOLEAN => decodeArray[Boolean](_bytebuf, SerializerDataType.ARRAY_BOOLEAN)
+      case SerializerDataType.ARRAY_BLOBPOINTER => decodeArray[BlobPointer](_bytebuf, SerializerDataType.ARRAY_BLOBPOINTER)
+      case SerializerDataType.ARRAY_ANY => decodeArray[Any](_bytebuf, SerializerDataType.ARRAY_ANY)
+      case _ => throw new Exception("unexcepted type flag")
+    }
+  }
 
 }
 
@@ -328,6 +352,10 @@ trait BaseSerializer {
       case blob: BlobWithId => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
         _encodeString(blob.blobId.id1, byteBuf)
+      }
+      case blobId: BlobId => {
+        byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
+        _encodeString(blobId.id1, byteBuf)
       }
       case array: Array[_] => encodeArray(array, byteBuf)
       case _ => _encodeString(value.asInstanceOf[String], byteBuf)
