@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
+import org.grapheco.pandadb.store.node.NodeIdMapStore
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
 import java.util.concurrent.ConcurrentHashMap
@@ -14,7 +15,7 @@ import scala.collection.mutable.SortedMap
  * @Date: Created at 15:07 2021/1/20
  * @Modified By:
  */
-case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(),
+case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(), nodeIdMapStore: NodeIdMapStore,
                       importerStatics : ImporterStatics,
                       estNodeCount: Long, estRelCount: Long,
                       nodeDB: KeyValueDB, nodeLabelDB: KeyValueDB,

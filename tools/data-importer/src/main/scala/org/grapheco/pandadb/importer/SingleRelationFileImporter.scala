@@ -50,12 +50,12 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
 
   val fromIdIndex: Int = headLine.indexWhere(item => item.contains(":START_ID"))
   var fromLabel: String = ""
-  if(headLine(fromIdIndex).contains("\\(")){
+  if(headLine(fromIdIndex).contains("(")){
     fromLabel = headLine(fromIdIndex).split("\\(")(1).replace(")","")
   }
   val toIdIndex: Int = headLine.indexWhere(item => item.contains(":END_ID"))
   var toLabel:String = ""
-  if(headLine(toIdIndex).contains("\\(")){
+  if(headLine(toIdIndex).contains("(")){
     toLabel = headLine(toIdIndex).split("\\(")(1).replace(")","")
   }
   override val propHeadMap: Map[Int, (Int, String)] = {
@@ -201,10 +201,12 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
       relId = lineArr(idIndex).toLong
     }
     val fromLabelId: Long = lineArr(fromIdIndex).toLong
-    val fromId: Long = globalArgs.importerStatics.getNodeIdByIdMap(fromLabel, fromLabelId)
+//    val fromId: Long = globalArgs.importerStatics.getNodeIdByIdMap(fromLabel, fromLabelId)
+    val fromId: Long = globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(fromLabel), fromLabelId)
 
     val toLabelId: Long = lineArr(toIdIndex).toLong
-    val toId: Long = globalArgs.importerStatics.getNodeIdByIdMap(toLabel, toLabelId)
+//    val toId: Long = globalArgs.importerStatics.getNodeIdByIdMap(toLabel, toLabelId)
+    val toId: Long = globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(toLabel), toLabelId)
 
     val edgeType: Int = {
       if(labelIndex == -1){

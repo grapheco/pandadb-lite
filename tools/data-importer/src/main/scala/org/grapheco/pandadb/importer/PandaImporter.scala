@@ -2,7 +2,7 @@ package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
-import org.grapheco.pandadb.store.node.NodeStoreAPI
+import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI}
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
@@ -77,7 +77,10 @@ object PandaImporter extends Logging {
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statistics: StatisticsStoreAPI = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
 
-    val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),
+    val nodeIdMapDB = RocksDBStorage.getDB(s"${importCmd.database}/nodeIdMapDB")
+    val nodeIdMapStore = new NodeIdMapStore(nodeIdMapDB)
+
+    val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),nodeIdMapStore,
       importerStatics,
       estNodeCount, estRelCount,
       nodeDB, nodeLabelDB = nodeLabelDB,
@@ -101,6 +104,7 @@ object PandaImporter extends Logging {
     inRelationDB.close()
     outRelationDB.close()
     relationTypeDB.close()
+    nodeIdMapStore.close()
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 

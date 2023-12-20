@@ -291,7 +291,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     val originStations = nodes(startNodeFilter)
     if(!endNodeFilter.properties.isEmpty){
       if(upperLimit==lowerLimit){
-        val endNodeIds = nodes(endNodeFilter).map(_.id)
+        val endNodeIds = nodes(endNodeFilter).map(_.id).toList
         return originStations.flatMap(originStation=> expandNonStop(originStation, relationshipFilter, direction, lowerLimit))
           .filter(p=>endNodeIds.contains(p.endNode.get.id))
           .map(mapLynxPath(_))
@@ -310,7 +310,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       .map(x=>{
         if(x.elements.length==1){
           val pandaNode: PandaNode = x.elements(0).asInstanceOf[PandaNode]
-          LynxPath(Seq(nodeAt(pandaNode.id).get,relationshipAt(1232L).get,nodeAt(pandaNode.id).get))//TODO Zero jump relationship
+          LynxPath(Seq(nodeAt(pandaNode.id).get,relationshipAt(1L).get,nodeAt(pandaNode.id).get))//TODO Zero jump relationship
         }else{
           mapLynxPath(x)
         }

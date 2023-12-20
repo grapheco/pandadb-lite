@@ -13,7 +13,7 @@ import java.io.File
 class PerformanceTest extends Logging{
   @Test
   def performanceRunner(): Unit ={
-    val file = new File("/home/pandadb/ldbc/ldbc1.db")
+    val file = new File("/home/renhao/ldbc0.003/ldbc0.003.db")
     if (file.exists()){
       val runner = new PerformanceRunner(file.getAbsolutePath, true)
       runner.run()

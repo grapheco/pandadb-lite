@@ -2,8 +2,8 @@ package org.grapheco.pandadb.store.test
 
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
+import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.junit.Assert
@@ -16,30 +16,46 @@ object NodeStoreAPITestTime {
   private var nodeStore: NodeStoreAPI = _
   private var relationshipStore: RelationshipStoreAPI = _
 
-  var blobStoreDB: KeyValueDB = _
+  private var blobStoreDB: KeyValueDB = _
+  private var blobStoreAPI: BlobStoreAPI = _
 
+  private var statisticsDB: KeyValueDB = _
+  private var statisticsStrore: StatisticsStoreAPI = _
+
+  private var nodeIdMapDB: KeyValueDB = _
+  private var nodeIdMapStore: NodeIdMapStore  = _
 
   private def initDB(dbPath:String): Unit ={
     nodeMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.nodeMetaDB}")
     relationMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
     blobStoreDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.unstructuredDB}")
+    statisticsDB = RocksDBStorage.getDB(s"$dbPath/${DBNameMap.statisticsDB}")
+    nodeIdMapDB = RocksDBStorage.getDB(s"$dbPath/nodeIdMapDB}")
 
-    val blobStore = new BlobStoreAPI(blobStoreDB)
+    nodeIdMapStore = new NodeIdMapStore(nodeIdMapDB)
+    statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationshipStore)
+    statisticsStrore.init()
+    blobStoreAPI = new BlobStoreAPI(blobStoreDB)
     nodeStore = new NodeStoreAPI(s"${dbPath}/${DBNameMap.nodeDB}", "default",
-      s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStore)
+      s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStoreAPI)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
       s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+  }
+  private def close(): Unit ={
+    nodeStore.close()
+    relationshipStore.close()
+    blobStoreAPI.close()
+    statisticsStrore.close()
+    nodeIdMapStore.close()
   }
   var startTime = 0L
   var endTime = 0L
   var useTime = 0.0
 
   def apiUseTime(apiName:String,f: => Unit): Unit ={
-    /** 获取当前系统时间 */
     startTime = System.currentTimeMillis
     f
-    /** 获取当前的系统时间，与初始时间相减就是程序运行的毫秒数，除以1000就是秒数 */
     endTime = System.currentTimeMillis
     useTime = (endTime - startTime) / 1000.0
     println(apiName+"use time:"+useTime)
@@ -158,58 +174,54 @@ object NodeStoreAPITestTime {
   }
 
   def main(args: Array[String]): Unit = {
-    val dbPath = "/home/renhao/ldbc1/ldbc1_dy.db"
+    val dbPath = "/home/renhao/ldbc1/ldbc100_dy.db"
     initDB(dbPath)
-    val statisticsDB = RocksDBStorage.getDB(s"$dbPath/${DBNameMap.statisticsDB}")
-    val statisticsStrore = new org.grapheco.pandadb.store.meta.StatisticsStoreAPI(statisticsDB, nodeStore, relationshipStore)
-    statisticsStrore.init()
-//
-//    println("_______________________________________________________________________________________________")
-//    println("Count each Property")
-//    println(statisticsStrore.getNodePropCountById)
-//    println(statisticsStrore.getNodePropCountById.map(x=>(nodeStore.getPropertyKeyName(x._1).get, x._2)))
-//    println(statisticsStrore.getRelPropCountById)
-//    println("_______________________________________________________________________________________________")
-////    statisticsStrore.increaseNodePropCountById(nodeStore.getPropertyKeyId("fasta_seq").get, 10000000000L)
-//
-    println("Count each label and relType")
-    println(statisticsStrore.getNodeLabelCountMap.map(x=>(nodeStore.getLabelName(x._1).get,x._2)))
-    println(statisticsStrore.getRelationTypeCountMap.map(x=>(relationshipStore.getRelationTypeName(x._1).get,x._2)))
-//
-//    println(statisticsStrore.nodeCount)
-//    println(statisticsStrore.relationCount)
+    //
+    //    println("_______________________________________________________________________________________________")
+    //    println("Count each Property")
+    //    println(statisticsStrore.getNodePropCountById)
+    //    println(statisticsStrore.getNodePropCountById.map(x=>(nodeStore.getPropertyKeyName(x._1).get, x._2)))
+    //    println(statisticsStrore.getRelPropCountById)
+    //    println("_______________________________________________________________________________________________")
+    ////    statisticsStrore.increaseNodePropCountById(nodeStore.getPropertyKeyId("fasta_seq").get, 10000000000L)
+    //
+    //    println("Count each label and relType")
+    //    println(statisticsStrore.getNodeLabelCountMap.map(x=>(nodeStore.getLabelName(x._1).get,x._2)))
+    //    println(statisticsStrore.getRelationTypeCountMap.map(x=>(relationshipStore.getRelationTypeName(x._1).get,x._2)))
+    //
+    //    println(statisticsStrore.nodeCount)
+    //    println(statisticsStrore.relationCount)
 
-//    statisticsStrore.flush()
-//
-//    apiUseTime("countNodes",countNodes)
-//    apiUseTime("allLabels",allLabels())
-//    apiUseTime("allLabelIds",allLabelIds())
-//    apiUseTime("getLabelIds",getLabelIds)
-//    apiUseTime("addLabel",addLabel)
-//
-//    apiUseTime("allPropertyKeys",allPropertyKeys)
-//    apiUseTime("allPropertyKeyIds",allPropertyKeyIds)
-//    apiUseTime("getPropertyKeyName",getPropertyKeyName)
-//    apiUseTime("getPropertyKeyId",getPropertyKeyId)
-//    apiUseTime("addPropertyKey",addPropertyKey)
-//    apiUseTime("getNodeById",getNodeById)
-//    apiUseTime("getNodeById1",getNodeById1)
-//    apiUseTime("getNodeLabelsById",getNodeLabelsById)
-//    apiUseTime("hasLabels",hasLabels)
-//
-//    apiUseTime("nodeAddLabel",nodeAddLabel)
-//    apiUseTime("nodeRemoveLabel",nodeRemoveLabel)
-//    apiUseTime("nodeSetProperty",nodeSetProperty)
-//    apiUseTime("nodeRemoveProperty",nodeRemoveProperty)
-//    apiUseTime("addNode",addNode)
-//    apiUseTime("deleteNode",deleteNode)
-//    apiUseTime("deleteNodes",deleteNodes)
-//    apiUseTime("NodeCount",NodeCount)
+    //    statisticsStrore.flush()
+    //
+    //    apiUseTime("countNodes",countNodes)
+    //    apiUseTime("allLabels",allLabels())
+    //    apiUseTime("allLabelIds",allLabelIds())
+    //    apiUseTime("getLabelIds",getLabelIds)
+    //    apiUseTime("addLabel",addLabel)
+    //
+    //    apiUseTime("allPropertyKeys",allPropertyKeys)
+    //    apiUseTime("allPropertyKeyIds",allPropertyKeyIds)
+    //    apiUseTime("getPropertyKeyName",getPropertyKeyName)
+    //    apiUseTime("getPropertyKeyId",getPropertyKeyId)
+    //    apiUseTime("addPropertyKey",addPropertyKey)
+    //    apiUseTime("getNodeById",getNodeById)
+    //    apiUseTime("getNodeById1",getNodeById1)
+    //    apiUseTime("getNodeLabelsById",getNodeLabelsById)
+    //    apiUseTime("hasLabels",hasLabels)
+    //
+    //    apiUseTime("nodeAddLabel",nodeAddLabel)
+    //    apiUseTime("nodeRemoveLabel",nodeRemoveLabel)
+    //    apiUseTime("nodeSetProperty",nodeSetProperty)
+    //    apiUseTime("nodeRemoveProperty",nodeRemoveProperty)
+    //    apiUseTime("addNode",addNode)
+    //    apiUseTime("deleteNode",deleteNode)
+    //    apiUseTime("deleteNodes",deleteNodes)
+    //    apiUseTime("NodeCount",NodeCount)
 
-    statisticsStrore.close()
-//    allLabels()
-    relationshipStore.allRelationTypes().foreach(println)
-    relationshipStore.close()
-    nodeStore.close()
+
+    //    allLabels()
+//    relationshipStore.allRelationTypes().foreach(println)
+    close()
   }
 }

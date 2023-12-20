@@ -42,8 +42,8 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
     columnID
   }
   var relLabel = ""
-  if(headLine(idIndex).contains("\\(")){
-    val relLabel = headLine(idIndex).split("\\(")(1).replace(")","")
+  if(headLine(idIndex).contains("(")){
+    relLabel = headLine(idIndex).split("\\(")(1).replace(")","")
   }
   override val labelIndex: Int = headLine.indexWhere(item => item.contains(":LABEL"))
   override val estLineCount: Long = estLineCount(csvFile)
@@ -166,7 +166,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
 
   private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any]) = {
     val id = globalArgs.importerStatics.nodeCountAddBy(1L)
-    val labelId = lineArr(idIndex).toLong
+    val labelNodeId = lineArr(idIndex).toLong
     val labels: Array[String] = {
       if (labelIndex == -1){
         (relLabel.split(":")++fileLabels.split(":")).distinct
@@ -174,9 +174,10 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
       else{
         (lineArr(labelIndex).split(":")++relLabel.split(":")++fileLabels.split(":")).distinct
       }
-    }
-    labels.foreach(globalArgs.importerStatics.putIdMap(_,labelId,id))
+    }.filter(label=>label!="")
+//    labels.foreach(globalArgs.importerStatics.putIdMap(_,labelId,id))
     val labelIds: Array[Int] = labels.map(label => PDBMetaData.getLabelId(label))
+    labelIds.foreach(globalArgs.nodeIdMapStore.set(_, labelNodeId, id))
     val propMap: Map[Int, Any] = _getPropMap(lineArr, propHeadMap)
     (id, labelIds, propMap)
   }
