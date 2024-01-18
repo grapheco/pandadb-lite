@@ -50,7 +50,7 @@ public class SCCG {
             }
 
             // delete temp folder
-//            deleteFolder(tempFolder);
+            deleteFolder(tempFolder);
 
             return mergedContent.toString();
         }
