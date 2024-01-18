@@ -9,7 +9,7 @@ import org.grapheco.lynx.types.structural.HasProperty
 import org.grapheco.pandadb.PandaInstanceContext
 import org.opencypher.v9_0.expressions.VerNum
 
-import java.io.{ByteArrayInputStream, File, BufferedReader, InputStreamReader}
+import java.io.{BufferedReader, ByteArrayInputStream, File, InputStreamReader}
 import scala.language.postfixOps
 
 /**

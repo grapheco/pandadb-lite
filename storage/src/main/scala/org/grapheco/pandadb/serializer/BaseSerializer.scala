@@ -1,11 +1,12 @@
 package org.grapheco.pandadb.serializer
 
+import io.grpc.netty.shaded.io.netty.buffer.Unpooled
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
+import org.grapheco.cypherplus.BioSequence
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobId, BlobPointer, BlobWithId, SBlobPointer}
-import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, decodeStringWithFlag, encodeString}
 
-import java.io.ByteArrayOutputStream
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream, ObjectInputStream}
 import java.time.format.DateTimeFormatter
 import java.time.{LocalDate, ZoneId}
 import java.util.Date
@@ -121,14 +122,25 @@ trait BaseSerializer {
     byteBuf
   }
 
+  protected  def _encodeBioSequence(bioSequence: BioSequence, byteBuf: ByteBuf):ByteBuf={
+    byteBuf.writeByte(SerializerDataType.BIOSEQUENCE.id.toByte)
+    val byteArray = bioSequence.toBytes()
+//    Unpooled.wrappedBuffer(byteArray)
+
+    byteBuf.writeBytes(byteArray)
+    byteBuf
+  }
+
   protected def _decodeBlobWithId(byteBuf: ByteBuf): BlobId = {
     BlobId(_decodeStringWithFlag(byteBuf))
   }
+
 
   protected def _encodeSblobPointer(sblob:SBlobPointer, byteBuf: ByteBuf): ByteBuf = {
     byteBuf.writeByte(SerializerDataType.SBLOBPOINTER.id.toByte)
     byteBuf
   }
+
   protected def _decodeSBlobPointer(byteBuf: ByteBuf): SBlobPointer = {
     SBlobPointer()
   }
@@ -290,6 +302,8 @@ trait BaseSerializer {
     }
   }
 
+
+
   protected def _encodeAny(value: Any, byteBuf: ByteBuf): ByteBuf = {
     value match {
       case int: Int => {
@@ -330,10 +344,29 @@ trait BaseSerializer {
         _encodeString(blob.blobId.id1, byteBuf)
       }
       case array: Array[_] => encodeArray(array, byteBuf)
+      case bioSequence: BioSequence => _encodeBioSequence(bioSequence,byteBuf)
       case _ => _encodeString(value.asInstanceOf[String], byteBuf)
     }
     byteBuf
   }
+
+  // Todo
+  protected def _decodeBioSequence(byteBuf: ByteBuf): BioSequence = {
+//    byteBuf.readByte()
+//    val length = byteBuf.readableBytes()
+//    val byteArray = new Array[Byte](length)
+//    byteBuf.readBytes(byteArray)
+
+    val length = byteBuf.readableBytes()
+    val bos: ByteArrayOutputStream = new ByteArrayOutputStream()
+    byteBuf.readBytes(bos, length)
+
+
+    val bioSequence = BioSequence.fromBytes(bos.toByteArray)
+    bioSequence
+
+  }
+
 
   protected def _decodeAny[_](byteBuf: ByteBuf): Any = {
     val typeFlag = SerializerDataType(byteBuf.readByte().toInt)
@@ -356,6 +389,8 @@ trait BaseSerializer {
       case SerializerDataType.ARRAY_BOOLEAN => decodeArray[Boolean](byteBuf, SerializerDataType.ARRAY_BOOLEAN)
       case SerializerDataType.ARRAY_BLOBPOINTER => decodeArray[BlobPointer](byteBuf, SerializerDataType.ARRAY_BLOBPOINTER)
       case SerializerDataType.ARRAY_ANY => decodeArray[Any](byteBuf, SerializerDataType.ARRAY_ANY)
+      // bio
+      case SerializerDataType.BIOSEQUENCE => _decodeBioSequence(byteBuf)
       case _ => throw new Exception(s"Unexpected TypeId ${typeFlag}")
     }
   }

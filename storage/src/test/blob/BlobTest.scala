@@ -24,12 +24,12 @@ object BlobTest {
   def init(): Unit = {
     val file = new File(_dbPath)
     if (file.exists()) FileUtils.deleteDirectory(file)
-    PandaInstanceContext.setMinioEndPoint("http://49.232.48.155:9000")
-    PandaInstanceContext.setMinioAccessKey("admin")
-    PandaInstanceContext.setMinioSecretKey("admin123456")
-    PandaInstanceContext.setMinioBucketName("test-bucket")
-    PandaInstanceContext.setBlobESHostName("10.0.82.141")
-    PandaInstanceContext.setBlobESPort(9200)
+//    PandaInstanceContext.setMinioEndPoint("http://49.232.48.155:9000")
+//    PandaInstanceContext.setMinioAccessKey("admin")
+//    PandaInstanceContext.setMinioSecretKey("admin123456")
+//    PandaInstanceContext.setMinioBucketName("test-bucket")
+//    PandaInstanceContext.setBlobESHostName("10.0.82.141")
+//    PandaInstanceContext.setBlobESPort(9200)
   }
 
   @AfterClass

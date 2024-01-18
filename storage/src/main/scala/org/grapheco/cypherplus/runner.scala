@@ -1,6 +1,7 @@
 package org.grapheco.cypherplus
 
 import org.grapheco.lynx._
+import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, GraphModelPlus, TypeSystemWithBlob}
 import org.grapheco.lynx.evaluator.{DefaultExpressionEvaluator, ExpressionContext, ExpressionEvaluator}
 import org.grapheco.lynx.procedure.ProcedureRegistry
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel}
@@ -17,15 +18,15 @@ import java.util.Base64
  * @Version
  */
 
-class BioSequenceCypherRunnerPlus(graphModel: GraphModelPlus,proceduresName: Seq[String] = Seq.empty)
-  extends CypherRunner(graphModel, proceduresName: Seq[String]) {
+class BioSequenceCypherRunnerPlus(graphModel: BioSequenceGraphModelPlus,proceduresName: Seq[String] = Seq.empty)
+  extends CypherRunnerPlus(graphModel, proceduresName: Seq[String]) {
   override protected lazy val expressionEvaluator: ExpressionEvaluator = new ExpressionEvaluatorPlus(graphModel, types, procedures)
   override protected lazy val types: TypeSystem = new TypeSystemWithBioSequence()
 
   procedures.registerAnnotatedClass(classOf[DefaultBioSequenceFunctions])
 }
 
-class TypeSystemWithBioSequence extends DefaultTypeSystem {
+class TypeSystemWithBioSequence extends TypeSystemWithBlob {
   override def wrap(value: Any): LynxValue = value match {
     case bioSequence: BioSequence => LynxBioSequence(bioSequence)
     case _ => super.wrap(value)
@@ -43,7 +44,7 @@ case class LynxBioSequence(bioSequence: BioSequence) extends LynxValue {
 
   override def lynxType: LynxType = LynxBioSequenceType
 
-  override def sameTypeCompareTo(o: LynxValue): Int = 1
+  override def sameTypeCompareTo(o: LynxValue): Int = ???
 }
 
 trait SemanticComparator {
@@ -52,21 +53,15 @@ trait SemanticComparator {
   def compare(a: LynxValue, b: LynxValue): Option[Double]
 }
 
-trait GraphModelPlus extends GraphModel {
-  def getSubProperty(value: LynxValue, subPropertyKey: String): LynxValue
-
-  def getSemanticComparator(algoName: Option[String]): SemanticComparator
+trait BioSequenceGraphModelPlus extends GraphModelPlus {
 
   def getInternalBioSequence(bid: String): BioSequence
 
-  def getSubPropertyAtVersion(value: LynxValue, subPropertyKey: String ,versionNumber: VerNum): LynxValue
-
-  def getPropertyAtVersion(hasProperty: HasProperty, propertyKeyName: String, versionNumber: VerNum): LynxValue
 }
 
 case class AlgorithmWithThreshold(algorithm: Option[String], threshold: Option[Double])
 
-class ExpressionEvaluatorPlus(graphModel: GraphModelPlus, types: TypeSystem, procedures: ProcedureRegistry)
+class ExpressionEvaluatorPlus(graphModel: BioSequenceGraphModelPlus, types: TypeSystem, procedures: ProcedureRegistry)
   extends DefaultExpressionEvaluator(graphModel, types, procedures) {
   val base64Decoder = Base64.getDecoder
 

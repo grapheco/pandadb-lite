@@ -69,6 +69,7 @@ object BioSequence {
 
     val length = sequence.length
 
+
     new BioSequenceImpl(length,sequence,new ReferenceFileReader(referenceFilePath).getReferenceInformation,new TargetFileReader(targetFilePath).getFileInformation)
   }
 

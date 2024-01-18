@@ -17,7 +17,7 @@ import java.io.File
  */
 
 object GraphFacadeTest {
-  val outputPath = s"${TestUtils.getModuleRootPath}/testOutput"
+  val outputPath = s"D:/testOutput"
 
   @BeforeClass
   def onStart(): Unit = {
@@ -41,6 +41,13 @@ class GraphFacadeTest {
     val result = db.cypher("Match(n) Where n.name='Bob' return n.age as age").records()
     val age = result.toSeq.head("age").asInstanceOf[LynxInteger].value.toInt
     Assert.assertEquals(30, age)
+  }
+
+  @Test
+  def close():Unit={
+    db.close()
+    val file = new File(outputPath)
+    if (file.exists()) FileUtils.deleteDirectory(file)
   }
 
   @After

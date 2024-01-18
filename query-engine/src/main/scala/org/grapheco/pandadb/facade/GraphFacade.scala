@@ -1,19 +1,20 @@
 package org.grapheco.pandadb.facade
 
+import org.grapheco.cypherplus.biosequence.BioSequenceId
+import org.grapheco.cypherplus.{BioSequence, BioSequenceCypherRunnerPlus, BioSequenceGraphModelPlus, LynxBioSequence}
 import org.grapheco.lynx.LynxResult
-import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, EQUAL, NodeFilter, RelationshipFilter, Statistics, WriteTask, IndexManager}
+import org.grapheco.lynx.runner.{CypherRunner, EQUAL, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
-import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.lynx.cypherplus.{Blob, CypherRunnerPlus, LynxBlob}
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.index.{IndexStoreAPI, IndexMetaStore, PandaDBIndexManager}
+import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
@@ -37,7 +38,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
                   PandaDBindexManager: PandaDBIndexManager,
                   statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit
-                 ) extends Logging with GraphModelPlusImpl {
+                 ) extends Logging with GraphModelPlusImpl with BioSequenceGraphModelPlus {
 
   override val indexManager = PandaDBindexManager
 
@@ -147,6 +148,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   protected def mapNode(node: StoredNode): PandaNode = {
+    println(node.properties.toSeq.map { case (key, value) => s"$key -> $value" })
     PandaNode(node.id,
       node.labelIds.map(mapLynxNodeLabel).toSeq,
       node.properties.toSeq.map {
@@ -157,6 +159,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
             (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobStore.getBlob(node.id,blobId)))
           case blobIds:Array[BlobId]=>
             (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobStore.getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
+          case bioSequence: BioSequence => (mapLynxPropKeyOfNodes(keyId).value, LynxBioSequence(bioSequence))
           case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
         }
       })
@@ -541,8 +544,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
   }
 
-  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this
-    , Seq("org.grapheco.pandadb.store.index.FullTextIndexFunctions"))
+  private val runner: CypherRunnerPlus = new BioSequenceCypherRunnerPlus(this
+    , Seq("org.grapheco.cypherplus.DefaultBioSequenceFunctions"))
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
@@ -573,5 +576,5 @@ class GraphFacade(nodeStore: NodeStoreSPI,
     }
   }
 
-
+  override def getInternalBioSequence(bid: String): BioSequence = BioSequence.EMPTY
 }

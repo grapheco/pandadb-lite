@@ -53,8 +53,14 @@ object SerializerDataType extends Enumeration {
   val BLOBPOINTER = Value(14, "BlobPointer")
   val ARRAY_BLOBPOINTER = Value(-BLOBPOINTER.id, "Array_BlobPointer")
 
+
   //compress node blob-properties to a bigblob
   val SBLOBPOINTER = Value(15, "SBlobPointer")
+
+  // bio
+  val BIOSEQUENCE = Value(16, "BioSequence")
+  val ARRAY_BIOSEQUENCE = Value(-BIOSEQUENCE.id, "Array_BioSequence")
+
 
   val ANY = Value(127, "Any")
   val ARRAY_ANY = Value(-ANY.id, "Array_Any")

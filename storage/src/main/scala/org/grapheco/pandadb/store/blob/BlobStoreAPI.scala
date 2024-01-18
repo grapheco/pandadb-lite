@@ -2,6 +2,8 @@ package org.grapheco.pandadb.store.blob
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.apache.commons.io.IOUtils
+import org.grapheco.cypherplus.BioSequence
+import org.grapheco.cypherplus.biosequence.BioSequenceId
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobId, BlobWithId, CoordinateBlobClient}
 import org.grapheco.pandadb.serializer.BaseSerializer
@@ -16,10 +18,10 @@ class BlobStoreAPI (db: KeyValueDB) extends CoordinateBlobClient with BaseSerial
 
   private val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
 
-  private def encodeKey(nodeOrRelationId: NodeId, bolbId: Long): Array[Byte] ={
+  private def encodeKey(nodeOrRelationId: NodeId, id: Long): Array[Byte] ={
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeLong(nodeOrRelationId)
-    _bytebuf.writeLong(bolbId)
+    _bytebuf.writeLong(id)
     BaseSerializer.releaseBuf(_bytebuf)
   }
   override def putBlobs(nodeOrRelationId: NodeId, blobs: mutable.Iterable[BlobWithId]): Unit = {
@@ -51,9 +53,20 @@ class BlobStoreAPI (db: KeyValueDB) extends CoordinateBlobClient with BaseSerial
     Blob.fromBytes(db.get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
   }
 
+
+
+  def getSequence(nodeOrRelationId: NodeId,bioSequenceId:BioSequenceId):BioSequence = {
+    BioSequence.fromBytes(db.get(encodeKey(nodeOrRelationId,bioSequenceId.id1)))
+
+  }
+
+
   def getBlobs(nodeOrRelationId:NodeId,blobIds:Iterator[BlobId]):Iterator[Blob] = {
     blobIds.map(blobId => Blob.fromBytes(db.get(encodeKey(nodeOrRelationId,blobId.id1.toLong))))
   }
+
+
+
 
   override protected def _getSBlobMetaMap(is: InputStream): Map[String, (Long, Int)] = {
     val metaDataLengthBytes: Array[Byte] = new Array[Byte](4)
