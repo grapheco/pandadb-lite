@@ -62,10 +62,10 @@ object BioSequence {
     val sccg = new SCCG
 
     // compress & get sequence
-//    val sequence = sccg.compress(targetFilePath,referenceFilePath)
+    val sequence = sccg.compress(targetFilePath,referenceFilePath)
 
     // test in windows & no 7za
-    val sequence = "AAAAAAAAAAAAAAAAAAAAA"
+    // val sequence = "AAAAAAAAAAAAAAAAAAAAA"
 
     val length = sequence.length
 
