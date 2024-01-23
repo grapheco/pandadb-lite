@@ -31,7 +31,7 @@ object BioSequence {
   def setId(bioSequence: BioSequence, id: BioSequenceId): BioSequenceWithId =
     new BioSequenceWithIdImpl(bioSequence.length, bioSequence.sequence, bioSequence.referenceInformation, bioSequence.information, id)
 
-  def makeBioSequence( length:Long, bioType:String, sequence:String, reference: mutable.ListMap[String, String], parent: String, information: mutable.ListMap[String, String]): BioSequence =
+  def makeBioSequence( length:Long, sequence:String, reference: mutable.ListMap[String, String], information: mutable.ListMap[String, String]): BioSequence =
     new BioSequenceImpl(length, sequence, reference, information);
 
 
