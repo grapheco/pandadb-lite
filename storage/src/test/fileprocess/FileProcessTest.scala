@@ -1,5 +1,5 @@
 
-import org.grapheco.cypherplus.fileprocess.FileProcess
+import org.grapheco.cypherplusbio.fileprocess.FileProcess
 import org.junit.Test
 
 /**

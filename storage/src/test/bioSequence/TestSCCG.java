@@ -1,4 +1,4 @@
-import org.grapheco.cypherplus.sccg.SCCG;
+import org.grapheco.cypherplusbio.sccg.SCCG;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

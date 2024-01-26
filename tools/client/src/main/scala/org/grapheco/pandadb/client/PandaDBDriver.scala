@@ -2,10 +2,10 @@ package org.grapheco.pandadb.client
 
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
-import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
+import org.grapheco.lynxrpcbio.{LynxByteBufFactory,LynxValueDeserializer}
 
 import java.util.concurrent.TimeUnit
 import scala.collection.JavaConverters._
@@ -18,7 +18,7 @@ import scala.collection.JavaConverters._
  */
 class PandaDBDriver(host: String, port: Int) {
 
-  val channel = NettyChannelBuilder.forAddress(host, port).usePlaintext().build();
+  val channel = NettyChannelBuilder.forAddress(host, port).usePlaintext().maxInboundMessageSize(128 * 1024 * 1024).build();
   val blockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
 
   def query(stat: String): Iterator[Map[String, LynxValue]] = {

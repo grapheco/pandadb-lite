@@ -2,8 +2,8 @@ package org.grapheco.pandadb.store.blob
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.apache.commons.io.IOUtils
-import org.grapheco.cypherplus.BioSequence
-import org.grapheco.cypherplus.biosequence.BioSequenceId
+import org.grapheco.cypherplusbio.BioSequence
+import org.grapheco.cypherplusbio.biosequence.BioSequenceId
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobId, BlobWithId, CoordinateBlobClient}
 import org.grapheco.pandadb.serializer.BaseSerializer

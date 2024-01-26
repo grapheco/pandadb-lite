@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.cypherplus.biosequence.BioSequenceId
-import org.grapheco.cypherplus.{BioSequence, BioSequenceCypherRunnerPlus, BioSequenceGraphModelPlus, LynxBioSequence}
+import org.grapheco.cypherplusbio.biosequence.BioSequenceId
+import org.grapheco.cypherplusbio.{BioSequence, BioSequenceCypherRunnerPlus, BioSequenceGraphModelPlus, LynxBioSequence}
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
 import org.grapheco.lynx.runner.{CypherRunner, EQUAL, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
@@ -545,7 +545,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   private val runner: CypherRunnerPlus = new BioSequenceCypherRunnerPlus(this
-    , Seq("org.grapheco.cypherplus.DefaultBioSequenceFunctions"))
+    , Seq("org.grapheco.cypherplusbio.DefaultBioSequenceFunctions"))
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 

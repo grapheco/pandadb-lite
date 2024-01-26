@@ -1,7 +1,7 @@
 package main.scala.org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
-import org.grapheco.cypherplus.BioSequence
+import org.grapheco.cypherplusbio.BioSequence
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.pandadb.GraphDatabaseBuilder
 import org.junit.{BeforeClass, Test}
@@ -88,7 +88,7 @@ class BioSequenceTest {
 
         println(bioSequence1.toBytes())
         println(BioSequence.fromBytes(bioSequence1.toBytes()))
-      println("------")
+        println("------")
 
         val tarPath2 = "D:/GithubRepository/pandadb-lite/storage/src/test/biosequenceInput/pseudo351_chr1.fa"
         val refPath2 = "D:/GithubRepository/pandadb-lite/storage/src/test/biosequenceInput/pseudo403_chr1.fa"

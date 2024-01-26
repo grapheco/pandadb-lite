@@ -5,11 +5,12 @@ import io.grpc.Server
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
-import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueSerializer}
+import org.grapheco.lynxrpcbio.{LynxByteBufFactory,LynxValueSerializer}
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.facade.GraphFacade
+
 import org.grapheco.pandadb.network.Query.QueryResponse
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging

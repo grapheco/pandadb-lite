@@ -2,7 +2,7 @@ package org.grapheco.pandadb.serializer
 
 import io.grpc.netty.shaded.io.netty.buffer.Unpooled
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
-import org.grapheco.cypherplus.BioSequence
+import org.grapheco.cypherplusbio.BioSequence
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobId, BlobPointer, BlobWithId, SBlobPointer}
 

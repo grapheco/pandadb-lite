@@ -18,7 +18,7 @@ public class JPandaClient {
     private final PandaQueryServiceGrpc.PandaQueryServiceBlockingStub blockingStub;
 
     public JPandaClient(String host, int port){
-        channel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
+        channel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().maxInboundMessageSize(128*1024*1024).build();
         blockingStub = PandaQueryServiceGrpc.newBlockingStub(channel);
     }
 
