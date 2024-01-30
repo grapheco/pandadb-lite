@@ -3,6 +3,9 @@ package org.grapheco.pandadb.store.relationship
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.relationship.RelationDirection.{Direction, IN}
 import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.rocksdb._
+
+import scala.collection.parallel._
 
 /**
  * @Author: Airzihao
@@ -104,9 +107,9 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
     }
   }
 
-  def getRelations(nodeId: Long): Iterator[StoredRelationship] = {
-    val prefix = RelationshipSerializer.encodeRelationshipPrefix(nodeId)
-    new RelationshipIterator(db, prefix)
+  def getRelations(nodeIds: Long*): Iterator[StoredRelationship] = {
+    val prefixes = nodeIds.map(RelationshipSerializer.encodeRelationshipPrefix(_))
+    multiPrefixQueryParallel(prefixes)
   }
 
   def getRelations(nodeId: Long, edgeType: Int): Iterator[StoredRelationship] = {
@@ -123,6 +126,28 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
       if(DIRECTION==IN) Option(StoredRelationship(id, secondNodeId, firstNodeId, edgeType))
       else              Option(StoredRelationship(id, firstNodeId, secondNodeId, edgeType))
     }
+  }
+
+  def getRelationsWithType(keys: Seq[(Long, Int)]): Iterator[StoredRelationship] ={
+    val prefixes = keys.map(key=>RelationshipSerializer.encodeRelationshipPrefix(key._1, key._2))
+    multiPrefixQueryParallel(prefixes)
+  }
+  def getRelationBetween(keys: Seq[(Long, Int, Long)]): Iterator[Option[StoredRelationship]] ={
+    val keysSerializer = keys.map(key=>(key, RelationshipSerializer.encodeDirectedRelationshipKey(key._1, key._2, key._3)))
+    keysSerializer.toParArray.map(key=>(key._1,db.get(key._2))).map(value=>{
+      if(value._2 == null) None
+      else{
+        val id = BaseSerializer.decodeLong(value._2)
+        if (DIRECTION == IN) Option(StoredRelationship(id, value._1._3, value._1._1, value._1._2))
+        else Option(StoredRelationship(id, value._1._1, value._1._3, value._1._2))
+      }
+    }).toIterator
+  }
+
+  def multiPrefixQueryParallel(prefixes: Seq[Array[Byte]]): Iterator[StoredRelationship] ={
+    prefixes.toParArray.map(prefix=>new RelationshipIterator(db, prefix))
+      .map(_.asInstanceOf[Iterator[StoredRelationship]])
+      .reduce(_++_)
   }
 
   class RelationshipIterator(db: KeyValueDB, prefix: Array[Byte]) extends Iterator[StoredRelationship]{

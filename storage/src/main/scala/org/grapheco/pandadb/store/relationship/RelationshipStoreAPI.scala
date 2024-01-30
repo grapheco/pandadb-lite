@@ -178,6 +178,22 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     else inRelationStore.all()
   }
 
+  override def findOutRelations(fromNodeId: Seq[Long]): Iterator[StoredRelationship] = {
+    outRelationStore.getRelations(fromNodeId: _*)
+  }
+
+  override def findInRelations(toNodeId: Seq[Long]): Iterator[StoredRelationship] = {
+    inRelationStore.getRelations(toNodeId: _*)
+  }
+
+  override def findOutRelationsWithType(keys: (Long, Int)*): Iterator[StoredRelationship] = {
+    outRelationStore.getRelationsWithType(keys)
+  }
+
+  override def findInRelationsWithType(keys: (Long, Int)*): Iterator[StoredRelationship] = {
+    inRelationStore.getRelationsWithType(keys)
+  }
+
   override def findOutRelations(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[StoredRelationship] =
     edgeType.map(outRelationStore.getRelations(fromNodeId, _))
       .getOrElse(outRelationStore.getRelations(fromNodeId))

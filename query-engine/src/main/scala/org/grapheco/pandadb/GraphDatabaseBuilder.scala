@@ -1,7 +1,7 @@
 package org.grapheco.pandadb
 
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
+import org.grapheco.pandadb.store.blob.{BlobArrayStoreAPI, BlobStoreAPI}
 import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
@@ -32,6 +32,24 @@ object GraphDatabaseBuilder extends Logging {
     }
 
     val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
+
+//    val blobStoreDB = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB")
+//    val blobStoreDB1 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_1")
+//    val blobStoreDB2 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_2")
+//    val blobStoreDB3 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_3")
+
+//    val blobStoreDB4 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB")
+//    val blobStoreDB5 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_1")
+//    val blobStoreDB6 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_2")
+//
+//    val blobStoreDB7 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB")
+//    val blobStoreDB8 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_1")
+//    val blobStoreDB9 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_2")
+
+//    val arrayDB = Array(blobStoreDB, blobStoreDB1, blobStoreDB2, blobStoreDB3, blobStoreDB5, blobStoreDB6
+//      , blobStoreDB7, blobStoreDB8, blobStoreDB9)
+
+//    val arrayDB = Array(blobStoreDB, blobStoreDB1, blobStoreDB2, blobStoreDB3)
     val blobStore = new BlobStoreAPI(blobStoreDB)
 
     val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")

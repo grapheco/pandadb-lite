@@ -91,7 +91,7 @@ trait IdMapManager {
     val byteBuf: ByteBuf = Unpooled.wrappedBuffer(bytes)
     val maxSize: Int = byteBuf.readInt()
     val count: Int = byteBuf.readInt()
-    val queue: mutable.Queue[Int] = BaseSerializer.decodeArray(byteBuf).asInstanceOf[mutable.Queue[Int]]
+    val queue: mutable.Queue[Int] = mutable.Queue[Int]() ++= BaseSerializer.decodeArray(byteBuf).asInstanceOf[Array[Int]]
     val id2Name: Map[Int, String] = BaseSerializer.decodePropMap(byteBuf).asInstanceOf[Map[Int, String]]
     byteBuf.release()
     val name2Id: Map[String, Int] = for((id, name) <- id2Name) yield (name, id)

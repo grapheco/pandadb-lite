@@ -54,15 +54,13 @@ object PDBMetaData {
     rocksDB.close()
   }
 
-  def init(dbPath: String): Unit = {
-    val rocksDB = RocksDBStorage.getDB(s"${dbPath}/metadata")
+  def init(rocksDB: KeyValueDB): Unit = {
     _nodeIdAllocator.set(BaseSerializer.decodeLong(rocksDB.get("_nodeIdAllocator".getBytes())))
     _relationIdAllocator.set(BaseSerializer.decodeLong(rocksDB.get("_relationIdAllocator".getBytes())))
     _indexIdAllocator.set(BaseSerializer.decodeInt(rocksDB.get("_indexIdAllocator".getBytes())))
     _propIdManager.init(rocksDB.get("_propIdManager".getBytes()))
     _typeIdManager.init(rocksDB.get("_typeIdManager".getBytes()))
     _labelIdManager.init(rocksDB.get("_labelIdManager".getBytes()))
-    rocksDB.close()
   }
 
   def isPropExists(prop: String): Boolean = _propIdManager.isNameExists(prop)

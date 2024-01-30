@@ -24,6 +24,7 @@ object StatisticsStoreAPI {
   val PROPERTYCOUNTBYINDEX: Byte = 5
   val NODEPROPCOUNTBYID: Byte = 6
   val RELPROPCOUNTBYID: Byte = 7
+  val BLOBCOUNT: Byte =8
 
   val emptyLong: Array[Byte] = BaseSerializer.encodeLong(0)
 }
@@ -32,6 +33,7 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
 
   private val _allNodesCount: AtomicLong = new AtomicLong(-1)
   private val _allRelationCount: AtomicLong = new AtomicLong(-1)
+  private val _allBlobCount: AtomicLong = new AtomicLong(-1)
   private var _nodeCountByLabel: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
   private var _relationCountByType: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
   private var _propertyCountByIndex: mutable.Map[Int, Long] = mutable.Map[Int, Long]()
@@ -74,6 +76,7 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
   def init(): Unit = {
     _allNodesCount.set(BaseSerializer.decodeLong(getValue(Array(NODESCOUNT)).getOrElse(emptyLong), 0))
     _allRelationCount.set(BaseSerializer.decodeLong(getValue(Array(RELATIONSCOUNT)).getOrElse(emptyLong), 0))
+    _allBlobCount.set(BaseSerializer.decodeLong(getValue(Array(BLOBCOUNT)).getOrElse(emptyLong), 0))
     _nodeCountByLabel.clear()
     _relationCountByType.clear()
     _propertyCountByIndex.clear()
@@ -89,6 +92,7 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
   def flush(): Unit = {
     db.put(Array(NODESCOUNT), BaseSerializer.encodeLong(_allNodesCount.get()))
     db.put(Array(RELATIONSCOUNT), BaseSerializer.encodeLong(_allRelationCount.get()))
+    db.put(Array(BLOBCOUNT), BaseSerializer.encodeLong(_allBlobCount.get()))
     _nodeCountByLabel.foreach {
       kv =>
         db.put(getKey(NODECOUNTBYLABEL, kv._1), BaseSerializer.encodeLong(kv._2))
@@ -112,6 +116,14 @@ class StatisticsStoreAPI(db: KeyValueDB, nodeStore: NodeStoreSPI, relationshipSt
 
     db.flush()
   }
+
+  def blobCount: Long = _allBlobCount.get()
+
+  def blobCount_=(count: Long): Unit = _allBlobCount.set(count)
+
+  def increaseBlobCount(count: Long): Unit = _allBlobCount.addAndGet(count)
+
+  def decreaseBlobs(count: Long): Unit = _allBlobCount.addAndGet(-count)
 
   def nodeCount: Long = _allNodesCount.get()
 

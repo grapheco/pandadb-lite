@@ -61,6 +61,21 @@ object PandaImporter extends Logging {
     val outRelationDBPath ={if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}"}
     val relationTypeDBPath ={if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}"}
 
+//    val unstructuredDB = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB")
+//    val blobStoreDB1 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_1")
+//    val blobStoreDB2 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_2")
+//    val blobStoreDB3 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_3")
+
+//    val blobStoreDB4 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB")
+//    val blobStoreDB5 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_1")
+//    val blobStoreDB6 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_2")
+//
+//    val blobStoreDB7 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB")
+//    val blobStoreDB8 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_1")
+//    val blobStoreDB9 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_2")
+    //
+//    val arrayDB = Array(unstructuredDB, blobStoreDB1, blobStoreDB2, blobStoreDB3, blobStoreDB5, blobStoreDB6
+//      , blobStoreDB7, blobStoreDB8, blobStoreDB9)
     val unstructuredDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
     val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
     val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB, new BlobStoreAPI(unstructuredDB))
@@ -77,8 +92,18 @@ object PandaImporter extends Logging {
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statistics: StatisticsStoreAPI = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
 
-    val nodeIdMapDB = RocksDBStorage.getDB(s"${importCmd.database}/nodeIdMapDB")
-    val nodeIdMapStore = new NodeIdMapStore(nodeIdMapDB)
+    val nodeIdMapStore = new NodeIdMapStore(s"${importCmd.database}/nodeIdMapDB/")
+
+//    Continuous data import initialization
+//    val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
+//    PDBMetaData.init(metaDB)
+//    statistics.init()
+//    importerStatics.nodeCountAddBy(statistics.nodeCount)
+//    importerStatics.relCountAddBy(statistics.relationCount)
+//    statistics.getNodePropCountById.foreach(x=>importerStatics.nodePropCountByNameAdd(x._1,x._2))
+//    statistics.getRelPropCountById.foreach(x=>importerStatics.relPropCountByNameAdd(x._1,x._2))
+//    statistics.getNodeLabelCountMap.foreach(x=>importerStatics.nodeLabelCountAdd(x._1,x._2))
+//    statistics.getRelationTypeCountMap.foreach(x=>importerStatics.relTypeCountAdd(x._1,x._2))
 
     val globalArgs = GlobalArgs(Runtime.getRuntime().availableProcessors(),nodeIdMapStore,
       importerStatics,

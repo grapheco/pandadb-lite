@@ -24,7 +24,7 @@ import scala.concurrent.{Await, Future}
 class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
 
 
-  var fileLabels: String = _
+  var fileLabels: String = ""
   override val csvFile: File = {
     if(file.contains("=")){
       fileLabels = file.split("=")(0)
@@ -80,7 +80,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
   val innerFileNodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estNodeCount = globalArgs.estNodeCount
   val NONE_LABEL_ID = -1
-  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB)
+  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB, globalArgs.arrayBlobDB)
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
   writeOptions.setIgnoreMissingColumnFamilies(true)
@@ -141,7 +141,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
       } catch {
         case e:Exception => {
           logger.info(line.getAsString)
-          throw e
+          e.printStackTrace()
         }
       })
       val f1: Future[Unit] = Future{nodeDB.write(writeOptions, nodeBatch)}
@@ -175,7 +175,6 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
         (lineArr(labelIndex).split(":")++relLabel.split(":")++fileLabels.split(":")).distinct
       }
     }.filter(label=>label!="")
-//    labels.foreach(globalArgs.importerStatics.putIdMap(_,labelId,id))
     val labelIds: Array[Int] = labels.map(label => PDBMetaData.getLabelId(label))
     labelIds.foreach(globalArgs.nodeIdMapStore.set(_, labelNodeId, id))
     val propMap: Map[Int, Any] = _getPropMap(lineArr, propHeadMap)

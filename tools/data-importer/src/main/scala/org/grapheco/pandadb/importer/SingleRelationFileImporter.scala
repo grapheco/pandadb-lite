@@ -23,7 +23,7 @@ import scala.concurrent.{Await, Future}
  */
 class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs: GlobalArgs) extends SingleFileImporter {
 
-  var fileTypes: String = _
+  var fileTypes: String = ""
   override val csvFile: File = {
     if(file.contains("=")){
       fileTypes = file.split("=")(0)
@@ -94,7 +94,7 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
 
   val innerFileRelCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estEdgeCount: Long = estLineCount
-  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB)
+  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB, globalArgs.arrayBlobDB)
 
   override protected def _importTask(taskId: Int): Boolean = {
     val innerTaskRelCountByType: mutable.HashMap[Int, Long] = new mutable.HashMap[Int, Long]()
@@ -196,17 +196,12 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
   }
 
   private def _wrapEdge(lineArr: Array[String]) = {
-    var relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
-    if(idIndex != -1){
-      relId = lineArr(idIndex).toLong
-    }
+    val relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
     val fromLabelId: Long = lineArr(fromIdIndex).toLong
-//    val fromId: Long = globalArgs.importerStatics.getNodeIdByIdMap(fromLabel, fromLabelId)
-    val fromId: Long = globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(fromLabel), fromLabelId)
-
     val toLabelId: Long = lineArr(toIdIndex).toLong
-//    val toId: Long = globalArgs.importerStatics.getNodeIdByIdMap(toLabel, toLabelId)
-    val toId: Long = globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(toLabel), toLabelId)
+
+    val fromId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(fromLabel), fromLabelId))
+    val toId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(toLabel), toLabelId))
 
     val edgeType: Int = {
       if(labelIndex == -1){
@@ -220,6 +215,16 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
     (relId, fromId, toId, edgeType, propMap)
   }
 
+  import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
+  val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
+  def decodeLong(bytes: Array[Byte], readIndex: Int = 0): Long = {
+    val _bytebuf = allocator.directBuffer()
+    _bytebuf.writeBytes(bytes)
+    _bytebuf.readerIndex(readIndex)
+    val long = _bytebuf.readLong()
+    _bytebuf.release()
+    long
+  }
   override protected def _commitInnerFileStatToGlobal(): Boolean = {
     innerFileRelCountByType.foreach(kv => globalArgs.importerStatics.relTypeCountAdd(kv._1, kv._2))
     true

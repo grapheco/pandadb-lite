@@ -16,6 +16,14 @@ class PandadbStatics {
   def getSchemaStatics(): Map[String,Map[String,Long]] ={
     val nodeMap = staticsStore.getNodeLabelCountMap.map(x => (nodeStore.getLabelName(x._1).get, x._2))
     val relMap = staticsStore.getRelationTypeCountMap.map(x => (relationshipStore.getRelationTypeName(x._1).get, x._2))
-    Map("nodeMap"->nodeMap, "relMap"->relMap)
+    val blobCount = staticsStore.blobCount
+    Map("nodeMap"->nodeMap, "relMap"->relMap, "blobCount"->Map("blobCount"->blobCount))
+  }
+
+  @LynxProcedure(name = "db.blob.schema.statics")
+  def getBlobStatics(): Map[String, Map[String, Long]] = {
+    val nodeMap = staticsStore.getNodeLabelCountMap.map(x => (nodeStore.getLabelName(x._1).get, x._2))
+    val relMap = staticsStore.getRelationTypeCountMap.map(x => (relationshipStore.getRelationTypeName(x._1).get, x._2))
+    Map("nodeMap" -> nodeMap, "relMap" -> relMap)
   }
 }

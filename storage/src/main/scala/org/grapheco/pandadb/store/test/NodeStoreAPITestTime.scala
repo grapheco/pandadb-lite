@@ -30,17 +30,17 @@ object NodeStoreAPITestTime {
     relationMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
     blobStoreDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.unstructuredDB}")
     statisticsDB = RocksDBStorage.getDB(s"$dbPath/${DBNameMap.statisticsDB}")
-    nodeIdMapDB = RocksDBStorage.getDB(s"$dbPath/nodeIdMapDB}")
 
-    nodeIdMapStore = new NodeIdMapStore(nodeIdMapDB)
-    statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationshipStore)
-    statisticsStrore.init()
+    nodeIdMapStore = new NodeIdMapStore(s"$dbPath/nodeIdMapDB/")
     blobStoreAPI = new BlobStoreAPI(blobStoreDB)
     nodeStore = new NodeStoreAPI(s"${dbPath}/${DBNameMap.nodeDB}", "default",
       s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStoreAPI)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
       s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+
+    statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationshipStore)
+    statisticsStrore.init()
   }
   private def close(): Unit ={
     nodeStore.close()
@@ -103,6 +103,10 @@ object NodeStoreAPITestTime {
   }
   def allPropertyKeyIds(): Unit ={
     val PropertyKeyIds = nodeStore.allPropertyKeyIds()
+    PropertyKeyIds.foreach(x=>{
+      println(x)
+      println(nodeStore.getPropertyKeyName(x))
+    })
     Assert.assertTrue(PropertyKeyIds.contains(2))
   }
   def getPropertyKeyName: Unit ={
@@ -174,7 +178,7 @@ object NodeStoreAPITestTime {
   }
 
   def main(args: Array[String]): Unit = {
-    val dbPath = "/home/renhao/ldbc1/ldbc100_dy.db"
+    val dbPath = "/data/renhao/bio/bio_100.db"
     initDB(dbPath)
     //
     //    println("_______________________________________________________________________________________________")
@@ -195,13 +199,23 @@ object NodeStoreAPITestTime {
     //    statisticsStrore.flush()
     //
     //    apiUseTime("countNodes",countNodes)
-    //    apiUseTime("allLabels",allLabels())
-    //    apiUseTime("allLabelIds",allLabelIds())
+//        apiUseTime("allLabels",allLabels())
+//        apiUseTime("allLabelIds",allLabelIds())
     //    apiUseTime("getLabelIds",getLabelIds)
     //    apiUseTime("addLabel",addLabel)
     //
     //    apiUseTime("allPropertyKeys",allPropertyKeys)
-    //    apiUseTime("allPropertyKeyIds",allPropertyKeyIds)
+//        apiUseTime("allPropertyKeyIds",allPropertyKeyIds)
+//    relationshipStore.allRelationTypes().foreach(r=>{
+//      println(r)
+//      println(relationshipStore.getPropertyKeyId(r))
+//    })
+//    relationshipStore.allPropertyKeyIds().foreach(r=>{
+//      println(r)
+//      println(relationshipStore.getPropertyKeyName(r))
+//    })
+//    statisticsStrore.init()
+    println(statisticsStrore.blobCount)
     //    apiUseTime("getPropertyKeyName",getPropertyKeyName)
     //    apiUseTime("getPropertyKeyId",getPropertyKeyId)
     //    apiUseTime("addPropertyKey",addPropertyKey)

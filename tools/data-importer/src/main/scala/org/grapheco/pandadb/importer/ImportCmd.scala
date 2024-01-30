@@ -42,9 +42,9 @@ case class ImportCmd(args: Array[String]) extends Logging{
   val exportDBPath: File = {
     val dbFile = new File(_getArgByName("db-path"))
     if (!dbFile.exists()) dbFile.mkdirs()
-    if (!dbFile.isDirectory || dbFile.listFiles().length != 0) {
-      throw new DataImportException(s"The export db path ${dbFile.getAbsolutePath} is not an empty directory.")
-    }
+//    if (!dbFile.isDirectory || dbFile.listFiles().length != 0) {
+//      throw new DataImportException(s"The export db path ${dbFile.getAbsolutePath} is not an empty directory.")
+//    }
     dbFile
   }
   val advancdeMode: Boolean = {

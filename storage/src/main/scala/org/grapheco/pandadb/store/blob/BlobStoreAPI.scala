@@ -12,9 +12,10 @@ import org.grapheco.pandadb.store.storage.KeyValueDB
 import java.io.{ByteArrayInputStream, InputStream}
 import scala.collection.mutable
 
-class BlobStoreAPI (db: KeyValueDB) extends CoordinateBlobClient with BaseSerializer{
+class BlobStoreAPI (db: KeyValueDB, arrayDB: Array[KeyValueDB]=Array.empty[KeyValueDB]) extends CoordinateBlobClient with BaseSerializer{
 
   private val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
+  private val riNum:Int = 9
 
   private def encodeKey(nodeOrRelationId: NodeId, bolbId: Long): Array[Byte] ={
     val _bytebuf = allocator.directBuffer()
@@ -23,21 +24,42 @@ class BlobStoreAPI (db: KeyValueDB) extends CoordinateBlobClient with BaseSerial
     BaseSerializer.releaseBuf(_bytebuf)
   }
   override def putBlobs(nodeOrRelationId: NodeId, blobs: mutable.Iterable[BlobWithId]): Unit = {
-    blobs.foreach(blob=>db.put(encodeKey(nodeOrRelationId,blob.blobId.id1.toLong),blob.blob.toBytes()))
+    if(arrayDB.nonEmpty){
+      val index = Math.abs(nodeOrRelationId % riNum).toInt
+      blobs.foreach(blob => arrayDB(index).put(encodeKey(nodeOrRelationId, blob.blobId.id1.toLong), blob.blob.toBytes()))
+    }else {
+      blobs.foreach(blob => db.put(encodeKey(nodeOrRelationId, blob.blobId.id1.toLong), blob.blob.toBytes()))
+    }
   }
 
   def putSblobs(nodeOrRelationId: NodeId, stream: InputStream): Unit = {
-    db.put(BaseSerializer.encodeLong(nodeOrRelationId), IOUtils.toByteArray(stream))
+    if(arrayDB.nonEmpty){
+      val index = Math.abs(nodeOrRelationId % riNum).toInt
+      arrayDB(index).put(BaseSerializer.encodeLong(nodeOrRelationId), IOUtils.toByteArray(stream))
+    }else {
+      db.put(BaseSerializer.encodeLong(nodeOrRelationId), IOUtils.toByteArray(stream))
+    }
   }
 
   def getSblobs(nodeOrRelationId: NodeId): Array[Byte] ={
-    db.get(BaseSerializer.encodeLong(nodeOrRelationId))
+    if(arrayDB.nonEmpty){
+      val index = Math.abs(nodeOrRelationId % riNum).toInt
+      arrayDB(index).get(BaseSerializer.encodeLong(nodeOrRelationId))
+    }else{
+      db.get(BaseSerializer.encodeLong(nodeOrRelationId))
+    }
   }
 
   override def rmBlobs(nodeIdOrRelationId: NodeId, blobIds: Iterator[BlobId]): Unit = ???
 
   override def getBlob(nodeId: NodeId, propertyName: String): Iterator[Blob] = {
-    val value = db.get(BaseSerializer.encodeLong(nodeId))
+    var value: Array[Byte] = Array.empty[Byte]
+    if(arrayDB.nonEmpty){
+      val index = Math.abs(nodeId % riNum).toInt
+      value = arrayDB(index).get(BaseSerializer.encodeLong(nodeId))
+    }else{
+      value = db.get(BaseSerializer.encodeLong(nodeId))
+    }
     val is: ByteArrayInputStream = new ByteArrayInputStream(value)
     val sBlobMetaDataList: List[(String, (Long, Int))] = _getSBlobMetaMap(is).filter(_._1.startsWith(s"${propertyName}-")).toList.sortBy(_._2._1)
     val blobs: Iterator[Blob] = _getBlobsByOffsetAndLength(sBlobMetaDataList, is)
@@ -48,11 +70,21 @@ class BlobStoreAPI (db: KeyValueDB) extends CoordinateBlobClient with BaseSerial
   override def getBlob(nodeId: NodeId, propertyName: String, serialNum: Int): Blob = ???
 
   def getBlob(nodeOrRelationId: NodeId,blobId: BlobId):Blob = {
-    Blob.fromBytes(db.get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
+    if(arrayDB.nonEmpty){
+      val index = Math.abs(nodeOrRelationId % riNum).toInt
+      Blob.fromBytes(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
+    }else{
+      Blob.fromBytes(db.get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
+    }
   }
 
   def getBlobs(nodeOrRelationId:NodeId,blobIds:Iterator[BlobId]):Iterator[Blob] = {
-    blobIds.map(blobId => Blob.fromBytes(db.get(encodeKey(nodeOrRelationId,blobId.id1.toLong))))
+    if(arrayDB.nonEmpty){
+      val index = Math.abs(nodeOrRelationId % riNum).toInt
+      blobIds.map(blobId => Blob.fromBytes(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1.toLong))))
+    }else{
+      blobIds.map(blobId => Blob.fromBytes(db.get(encodeKey(nodeOrRelationId,blobId.id1.toLong))))
+    }
   }
 
   override protected def _getSBlobMetaMap(is: InputStream): Map[String, (Long, Int)] = {
@@ -91,6 +123,10 @@ class BlobStoreAPI (db: KeyValueDB) extends CoordinateBlobClient with BaseSerial
   override protected def getServer(nodeOrRelationId: NodeId): Int = ???
 
   def close(): Unit ={
-    db.close()
+    if(arrayDB.nonEmpty){
+      arrayDB.foreach(_.close())
+    }else {
+      db.close()
+    }
   }
 }

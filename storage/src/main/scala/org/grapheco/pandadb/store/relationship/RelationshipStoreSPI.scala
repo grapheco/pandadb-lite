@@ -64,6 +64,14 @@ trait RelationStoreSPI {
 
   def allRelations(withProperty: Boolean = false): Iterator[StoredRelationship]
 
+  def findOutRelations(fromNodeId: Seq[Long]): Iterator[StoredRelationship]
+
+  def findInRelations(toNodeId: Seq[Long]): Iterator[StoredRelationship]
+
+  def findOutRelationsWithType(keys: (Long, Int)*): Iterator[StoredRelationship]
+
+  def findInRelationsWithType(keys: (Long, Int)*): Iterator[StoredRelationship]
+
   def findOutRelations(fromNodeId: Long): Iterator[StoredRelationship] = findOutRelations(fromNodeId, None)
 
   def findOutRelations(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[StoredRelationship]

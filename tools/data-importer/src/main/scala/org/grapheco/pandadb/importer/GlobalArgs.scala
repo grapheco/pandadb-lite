@@ -20,7 +20,7 @@ case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(),
                       estNodeCount: Long, estRelCount: Long,
                       nodeDB: KeyValueDB, nodeLabelDB: KeyValueDB,
                       relationDB: KeyValueDB, inRelationDB: KeyValueDB, outRelationDB: KeyValueDB, relationTypeDB: KeyValueDB
-                      , statistics: StatisticsStoreAPI, unstructuredDB: KeyValueDB)
+                      , statistics: StatisticsStoreAPI, unstructuredDB: KeyValueDB, arrayBlobDB:Array[KeyValueDB]=Array.empty[KeyValueDB])
 
 case class ImporterStatics() {
   private val globalNodeCount: AtomicLong = new AtomicLong(0)
@@ -35,15 +35,6 @@ case class ImporterStatics() {
 
   private val nodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   private val relCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
-
-  private val idMapByLabel: SortedMap[(String,Long),Long] = SortedMap()
-
-  def putIdMap(label:String,labelId:Long,nodeId:Long): Unit ={
-    idMapByLabel.put((label,labelId),nodeId)
-  }
-  def getNodeIdByIdMap(label:String,labelId:Long): Long ={
-    idMapByLabel.get((label,labelId)).get
-  }
 
   def getGlobalNodeCount = globalNodeCount
   def getGlobalRelCount = globalRelCount

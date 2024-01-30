@@ -56,9 +56,11 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     val doc = new Document()
     doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))// TODO opt indexing on node id
     val kvs = try {
+      //TODO Some nodes with the same label do not have this attribute
       _index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
-        throw NodeAttribute404Exception(s"prop ${prop} of index ${_index} Not Indexed")
-      ).asInstanceOf[String]))
+        null
+//        throw NodeAttribute404Exception(s"prop ${prop} of index ${_index} Not Indexed")
+      ).asInstanceOf[String])).filter(prop=>prop._2!=null)
     } catch {
       case e: ClassCastException => throw UnsupportedIndexingFieldTypeException(e.getMessage)// TODO opt indexing on int att
       case e: Exception => throw e
