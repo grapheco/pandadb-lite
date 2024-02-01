@@ -1,6 +1,6 @@
 package org.grapheco.cypherplusbio.fileprocess
 
-import java.io.{FileWriter, IOException}
+import java.io.{File, FileWriter, IOException}
 import java.nio.file.{Files, Path, Paths}
 import scala.collection.mutable
 import scala.io.Source
@@ -19,6 +19,32 @@ class TargetFileReader(filePath: String) {
    * ListMap
    */
   def getFileInformation: mutable.ListMap[String, String] = new BioFileInformation(filePath).getInformation
+
+
+  /***
+   * get sequence information and sequence from file
+   *
+   * @return
+   */
+  def readTargetFile: Map[String, String] = {
+    val source = Source.fromFile(new File(filePath))
+    var dataMap: Map[String, String] = Map.empty
+
+    try {
+      val information = source.getLines().next()
+      val sequence = source.getLines().mkString("\n")
+
+      dataMap += ("information" -> information)
+      dataMap += ("sequence" -> sequence)
+    } finally {
+      source.close()
+    }
+
+    dataMap
+  }
+
+
+
 
 
 //-------------------------File Process------------------------------------

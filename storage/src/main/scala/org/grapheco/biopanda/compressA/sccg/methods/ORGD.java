@@ -1,10 +1,7 @@
-package org.grapheco.cypherplusbio.sccg.methods;
+package org.grapheco.biopanda.compressA.sccg.methods;
 
-
-
-
-import org.grapheco.cypherplusbio.sccg.entity.NewKmer;
-import org.grapheco.cypherplusbio.sccg.entity.Position;
+import org.grapheco.biopanda.compressA.sccg.entity.NewKmer;
+import org.grapheco.biopanda.compressA.sccg.entity.Position;
 
 import java.io.*;
 import java.lang.management.ManagementFactory;
@@ -118,10 +115,7 @@ public class ORGD {
 		out.close();
 	}
 
-	public static long getCpuTime() {
-		ThreadMXBean bean = ManagementFactory.getThreadMXBean();
-		return bean.isCurrentThreadCpuTimeSupported() ? bean.getCurrentThreadCpuTime() : 0L;
-	}
+
 
 	public static void test(String ref, String tar) {
 		for (int i = 0; i < ref.length(); i++) {
@@ -196,9 +190,6 @@ public class ORGD {
 		}
 
 		Date startDate = new Date();
-		long startCpuTimeNano = getCpuTime();
-		System.out.println("Start time: " + startDate);
-		System.out.println(args[1] + " is decompressing...");
 
 		for (int i = 0; i < chrName.length; i++) {
 			reference_file = args[0] + "/" + chrName[i];
@@ -338,9 +329,6 @@ public class ORGD {
 			System.out.println("Decompressed file is " + args[2] + "/" + chrName[i]);
 		}
 
-		long taskCpuTimeNano = getCpuTime() - startCpuTimeNano;
-		System.out.println("Decompressed time: " + (double) taskCpuTimeNano / 1000000000.0 + " seconds.");
-		System.out.println("Done\n" + "----------------------------------------------------------------------------");
 		Runtime.getRuntime().exec("rm -rf " + unzip_folder);
 	}
 
@@ -397,7 +385,6 @@ public class ORGD {
 		ArrayList<String> fileNames;
 		String[] chrName = null;
 
-		System.out.println("-------------");
 
 		File[] files = uzip_path.listFiles();
 		List<File> fileList = new ArrayList<>(Arrays.asList(files));
@@ -416,9 +403,6 @@ public class ORGD {
 		}
 
 		Date startDate = new Date();
-		long startCpuTimeNano = getCpuTime();
-		System.out.println("Start time: " + startDate);
-		System.out.println(args[1] + " is decompressing...");
 
 		for (i = 0; i < chrName.length; i++) {
 			reference_file = args[0] + "/" + chrName[i];
@@ -563,12 +547,8 @@ public class ORGD {
 
 			write(output, final_string);
 
-			System.out.println("Decompressed file is " + args[2] + "/" + chrName[i]);
 		}
 
-		long taskCpuTimeNano = getCpuTime() - startCpuTimeNano;
-		System.out.println("Decompressed time: " + (double) taskCpuTimeNano / 1000000000.0 + " seconds.");
-		System.out.println("Done\n" + "----------------------------------------------------------------------------");
 		Runtime.getRuntime().exec("rm -rf " + unzip_folder);
 	}
 
@@ -1366,14 +1346,6 @@ public class ORGD {
 			int controuble;
 			boolean is_con;
 
-
-			Runtime currRuntime = Runtime.getRuntime();
-			int nMAX = (int) (currRuntime.maxMemory() / 1024 / 1024);
-			System.out.println("MAX RAM :" + nMAX + "M");
-			Date startDate = new Date();
-			long startCpuTimeNano = getCPUTime();
-			System.out.println("Start time: " + startDate);
-
 			int i;
 			for (i = 0; i < chrName.length; i++) {
 				kmer_length = 21;
@@ -1388,7 +1360,6 @@ public class ORGD {
 
 				while (local) {
 					mismatch = 0;
-					System.out.println(target_genome + " is compressing...\n");
 
 					File file = new File(final_file);
 					if (file.exists()) {
@@ -1653,10 +1624,6 @@ public class ORGD {
 			use7zip(final_folder);
 			Runtime.getRuntime().exec("rm -rf " + final_folder);
 
-			System.out.println("All Done");
-			long taskCPUTimeNano = getCPUTime() - startCpuTimeNano;
-			System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
-			System.out.println("-----------------------------------------------------");
 		}
 
 		public static void compress(String reference_path, String target_path, String output_path)
@@ -1704,14 +1671,6 @@ public class ORGD {
 			int controuble;
 			boolean is_con;
 
-
-			Runtime currRuntime = Runtime.getRuntime();
-			int nMAX = (int) (currRuntime.maxMemory() / 1024 / 1024);
-			System.out.println("MAX RAM :" + nMAX + "M");
-			Date startDate = new Date();
-			long startCpuTimeNano = getCPUTime();
-			System.out.println("Start time: " + startDate);
-
 			for (i = 0; i < chrName.length; i++) {
 				kmer_length = 21;
 				controuble = 0;
@@ -1725,7 +1684,6 @@ public class ORGD {
 
 				while (local) {
 					mismatch = 0;
-					System.out.println(target_genome + " is compressing...\n");
 
 					File file = new File(final_file);
 					if (file.exists()) {
@@ -1986,10 +1944,6 @@ public class ORGD {
 			use7zip(final_folder);
 			Runtime.getRuntime().exec("rm -rf " + final_folder);
 
-			System.out.println("All Done");
-			long taskCPUTimeNano = getCPUTime() - startCpuTimeNano;
-			System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
-			System.out.println("-----------------------------------------------------");
 		}
 
 	}

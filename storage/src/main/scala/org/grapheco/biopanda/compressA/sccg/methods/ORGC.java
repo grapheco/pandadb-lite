@@ -1,16 +1,11 @@
-package org.grapheco.cypherplusbio.sccg.methods;
+package org.grapheco.biopanda.compressA.sccg.methods;
 
-
-
-
-import org.grapheco.cypherplusbio.sccg.entity.NewKmer;
-import org.grapheco.cypherplusbio.sccg.entity.Position;
+import org.grapheco.biopanda.compressA.sccg.entity.NewKmer;
+import org.grapheco.biopanda.compressA.sccg.entity.Position;
+import org.grapheco.biopanda.compressA.sccg.tools.CompressTools;
 
 import java.io.*;
-import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadMXBean;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
@@ -37,10 +32,7 @@ public class ORGC {
 		hashmap = new HashMap<Integer, List<NewKmer>>();
 	}
 
-	public static long getCPUTime() {
-		ThreadMXBean bean = ManagementFactory.getThreadMXBean();
-		return bean.isCurrentThreadCpuTimeSupported() ? bean.getCurrentThreadCpuTime() : 0L;
-	}
+
 
 	// read sequence for local matching
 	public static String LreadSeq(String sequenceFileName) throws IOException {
@@ -753,18 +745,9 @@ public class ORGC {
 
 	// 7zip
 	public static void use7zip(String filename) throws IOException {
-		File zipFile = new File(filename);
-		if (!zipFile.exists()) {
-			return;
-		}
-		// String zipname = filename.replaceAll(".txt", "");
-		String exec = "7za a " + filename + ".7z " + filename + " -m0=PPMD";
-		try {
-			Process process = Runtime.getRuntime().exec(exec);
-			process.waitFor();
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+		String outputFileName = filename+".7z";
+
+		CompressTools.compressUse7za(filename,outputFileName);
 	}
 
 	// main
@@ -808,14 +791,6 @@ public class ORGC {
 		int controuble;
 		boolean is_con;
 
-		// 时间内存相关
-		Runtime currRuntime = Runtime.getRuntime();
-		int nMAX = (int) (currRuntime.maxMemory() / 1024 / 1024);
-		System.out.println("MAX RAM :" + nMAX + "M");
-		Date startDate = new Date();
-		long startCpuTimeNano = getCPUTime();
-		System.out.println("Start time: " + startDate);
-
 		int i;
 		for (i = 0; i < chrName.length; i++) {
 			kmer_length = 21;
@@ -830,7 +805,6 @@ public class ORGC {
 
 			while (local) {
 				mismatch = 0;
-				System.out.println(target_genome + " is compressing...\n");
 
 				File file = new File(final_file);
 				if (file.exists()) {
@@ -1033,13 +1007,8 @@ public class ORGC {
 				}
 
 				if (!local) {
-					// long localtime = getCPUTime() - startCpuTimeNano;
-					// System.out.println( "Local attempt time: " + (double) localtime /
-					// 1000000000.0 + " seconds.");
 					break;
 				}
-
-				// post-processing
 
 				postprocess(tempfile, final_file);
 
@@ -1056,8 +1025,6 @@ public class ORGC {
 					file.delete();
 				}
 
-				// load data
-
 				String greference = reference_genome;
 				String gtarget = target_genome;
 				String tempfile = final_folder + "//interim.txt";
@@ -1070,18 +1037,12 @@ public class ORGC {
 					file.delete();
 				}
 
-				// pre-processing
-
 				int kmer_length = ORGC.kmer_length;
 
 				reference = (reference_seq.substring(0, reference_seq.length()));
 				target = (target_seq.substring(0, target_seq.length()));
 
-				// global Matching Phase
-
 				List<Position> list = Gmatch(reference, target, kmer_length);
-
-				// post-processing
 
 				format_matches(list, tempfile);
 				postprocess(tempfile, final_file);
@@ -1095,10 +1056,6 @@ public class ORGC {
 		use7zip(final_folder);
 		Runtime.getRuntime().exec("rm -rf " + final_folder);
 
-		System.out.println("All Done");
-		long taskCPUTimeNano = getCPUTime() - startCpuTimeNano;
-		System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
-		System.out.println("-----------------------------------------------------");
 	}
 
 	public static void compress(String reference_path, String target_path, String output_path)
@@ -1149,10 +1106,6 @@ public class ORGC {
 		// 时间内存相关
 		Runtime currRuntime = Runtime.getRuntime();
 		int nMAX = (int) (currRuntime.maxMemory() / 1024 / 1024);
-		System.out.println("MAX RAM :" + nMAX + "M");
-		Date startDate = new Date();
-		long startCpuTimeNano = getCPUTime();
-		System.out.println("Start time: " + startDate);
 
 		for (i = 0; i < chrName.length; i++) {
 			kmer_length = 21;
@@ -1428,10 +1381,6 @@ public class ORGC {
 		use7zip(final_folder);
 		Runtime.getRuntime().exec("rm -rf " + final_folder);
 
-		System.out.println("All Done");
-		long taskCPUTimeNano = getCPUTime() - startCpuTimeNano;
-		System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
-		System.out.println("-----------------------------------------------------");
 	}
 
 }

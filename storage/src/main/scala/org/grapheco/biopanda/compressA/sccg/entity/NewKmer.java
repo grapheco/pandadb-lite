@@ -1,4 +1,4 @@
-package org.grapheco.cypherplusbio.sccg.entity;
+package org.grapheco.biopanda.compressA.sccg.entity;
 
 public class NewKmer {
     private String kmer;

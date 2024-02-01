@@ -1,17 +1,13 @@
-package org.grapheco.cypherplusbio.sccg.methods;
+package org.grapheco.biopanda.compressA.sccg.methods;
 
 
-
-
-import org.grapheco.cypherplusbio.sccg.entity.NewKmer;
-import org.grapheco.cypherplusbio.sccg.entity.Position;
-import org.grapheco.cypherplusbio.sccg.entity.ProcessInformation;
+import org.grapheco.biopanda.compressA.sccg.entity.NewKmer;
+import org.grapheco.biopanda.compressA.sccg.entity.Position;
+import org.grapheco.biopanda.compressA.sccg.entity.ProcessInformation;
+import org.grapheco.biopanda.compressA.sccg.tools.CompressTools;
 
 import java.io.*;
-import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadMXBean;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
@@ -36,11 +32,6 @@ public class SCCGC {
 	public SCCGC() throws IOException {
 		text = "";
 		hashmap = new HashMap<Integer, List<NewKmer>>();
-	}
-
-	public long getCPUTime() {
-		ThreadMXBean bean = ManagementFactory.getThreadMXBean();
-		return bean.isCurrentThreadCpuTimeSupported() ? bean.getCurrentThreadCpuTime() : 0L;
 	}
 
 	// read sequence for local matching 从文件中读取序列数据并返回该序列
@@ -745,7 +736,6 @@ public class SCCGC {
 		output.write(text);
 		output.flush();
 		output.close();
-
 	}
 
 	public void write(String filename, List<Position> list, boolean append, String auxiliary)
@@ -877,7 +867,6 @@ public class SCCGC {
 
 	}
 
-	// 后处理
 	public String postprocess(String sequence, String final_sequence, String flag) throws IOException {
 		String[] lines = sequence.split("\n");
 		StringBuilder stringBuilder = new StringBuilder();
@@ -936,365 +925,7 @@ public class SCCGC {
 		return final_sequence;
 	}
 
-	public String postprocess1(String sequence, String final_sequence, String flag) throws IOException {
-		String[] lines = sequence.split("\n");
-		StringBuilder stringBuilder = new StringBuilder();
-		List<Integer> list = new ArrayList<Integer>();
-		boolean writeToFinal = true;
 
-		for (String line : lines) {
-			if (line.contains(",")) {
-				String[] parts = line.split(",");
-				int begin = Integer.parseInt(parts[0]);
-				int end = Integer.parseInt(parts[1]);
-				if (list.isEmpty()) {
-					list.add(begin);
-					list.add(end - begin);
-				} else {
-					int prevEnd = list.get(list.size() - 1);
-					list.add(begin - (prevEnd + list.get(list.size() - 2)));
-					list.add(end - begin);
-				}
-			} else if (line.length() > 0) {
-				if (writeToFinal) {
-					if (stringBuilder.length() > 0) {
-						stringBuilder.append("\n");
-					}
-					stringBuilder.append(list.get(0)).append(",").append(list.get(1));
-					if (!line.contains("^")) {
-						stringBuilder.append("\n").append(line);
-					}
-				}
-				list.clear();
-			}
-		}
-
-		if (!list.isEmpty() && writeToFinal) {
-			if (stringBuilder.length() > 0) {
-				stringBuilder.append("\n");
-			}
-			stringBuilder.append(list.get(0)).append(",").append(list.get(1));
-		}
-
-		if (writeToFinal) {
-			final_sequence = stringBuilder.toString();
-		}
-		return final_sequence;
-	}
-
-	// 7zip
-	public void use7zip(String filename) throws IOException {
-		File zipFile = new File(filename);
-		if (!zipFile.exists()) {
-			return;
-		}
-		// String zipname = filename.replaceAll(".txt", "");
-		String exec = "7za a " + filename + ".7z " + filename + " -m0=PPMD";
-		try {
-			Process process = Runtime.getRuntime().exec(exec);
-			process.waitFor();
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-	}
-
-	// main
-	public static void main(String[] args) throws IOException, InterruptedException {
-		kmer_length = 21;
-		int controuble = 0;
-		boolean is_con = false;
-		SCCGC sccgc = new SCCGC();
-
-		if (args.length != 3) {
-			System.out.println("Make sure you have inputted 3 arguments.");
-			System.exit(0);
-		}
-
-		String reference_genome = args[0]; // reference file .fa path
-		String target_genome = args[1]; // target file .fa path
-		String final_folder = args[2];// output file folder
-		String[] chrs = target_genome.split("/");
-		String final_file = final_folder + "/" + chrs[(chrs.length - 1)];
-//		System.out.println("final_file:" + final_file);
-
-		Runtime currRuntime = Runtime.getRuntime();
-		int nMAX = (int) (currRuntime.maxMemory() / 1024 / 1024);
-		System.out.println("MAX RAM :" + nMAX + "M");
-
-		Date startDate = new Date();
-		long startCpuTimeNano = sccgc.getCPUTime();
-		System.out.println("Start time: " + startDate);
-
-		while (local) {
-			mismatch = 0;
-			System.out.println(target_genome + " is compressing...\n");
-
-			File file = new File(final_file);
-			if (file.exists()) {
-				file.delete();
-			}
-
-			// load data
-
-			String greference = reference_genome;
-			String gtarget = target_genome;
-			String tempfile = final_folder + "//interim.txt";
-
-			String reference_seq = sccgc.LreadSeq(greference);
-
-			String target_seq = sccgc.LreadSeq(gtarget);
-			int target_length = target_seq.length();
-
-			if (target_length < sub_length * 5) {
-				local = false;
-				break;
-			} else if (target_length < sub_length * 1333) {
-				T1 = 0.1;
-				T2 = 0;
-			}
-
-			// pre-processing
-
-			String auxiliary = meta_data + "\n" + length + "\n";
-
-			List<Position> L_list = sccgc.lowercase_position(target_seq);
-
-			sccgc.write(final_file, L_list, false, auxiliary);
-			sccgc.write(final_file, "\n", true);
-
-			reference_seq = reference_seq.toUpperCase();
-			target_seq = target_seq.toUpperCase();
-
-			file = new File(tempfile);
-			if (file.exists()) {
-				file.delete();
-			}
-
-			sot = 0;
-			eot = sub_length;
-			sor = 0;
-			eor = sub_length;
-			Position position = new Position();
-
-			while (true) {
-
-				SCCGC utilities = new SCCGC();
-				int kmerlength = SCCGC.kmer_length;
-
-				if (eor > reference_seq.length()) {
-					text = (target_seq.substring(sot));
-					if (text.length() <= 0) {
-						break;
-					} else {
-						sccgc.write(tempfile, text, true);
-						break;
-					}
-				}
-				if (eot > target_seq.length()) {
-					text = (target_seq.substring(sot));
-					if (text.length() <= 0) {
-						break;
-					} else {
-						sccgc.write(tempfile, text, true);
-						break;
-					}
-				}
-
-				reference = (reference_seq.substring(sor, eor));
-				target = (target_seq.substring(sot, eot));
-
-				// segmentation-based Local Matching Phase
-
-				List<Position> list = sccgc.Lmatch(reference, target, kmerlength);
-
-				if (list.size() <= 0) {
-					kmerlength = 11;// k`
-					list = sccgc.Lmatch(reference, target, kmerlength);
-				}
-
-				if (list.size() <= 0) {
-					mismatch++;
-
-					if (eot >= target_seq.length() - 1) {
-						text = (target_seq.substring(sot));
-						sccgc.write(tempfile, text, true);
-						break;
-					}
-
-					if (is_con) {
-						controuble++;
-					}
-					is_con = true;
-
-					text += target + "\n";
-					sccgc.write(tempfile, text, true);
-					sot += sub_length;
-					eot = sot + sub_length;
-					eor += sub_length;
-					int difference = target_seq.length() - sot;
-
-					if (difference <= kmer_length) {
-						text = (target_seq.substring(sot));
-						sccgc.write(tempfile, text, true);
-						break;
-					} else if (difference < sub_length) {
-						eot = target_seq.length() - 1;
-					}
-
-					int difference_ref = reference_seq.length() - sor;
-
-					if (difference_ref < sub_length) {
-						eor = reference_seq.length() - 1;
-					}
-					if (eot >= target_seq.length()) {
-						break;
-					}
-					if (difference_ref <= kmer_length) {
-						text = (target_seq.substring(sot));
-						if (text.length() <= 0) {
-							break;
-						} else {
-							if (text.length() > (sub_length * T1))// T1
-							{
-								mismatch++;
-							}
-							if (mismatch > T2) {// T2
-								local = false;
-								break;
-							}
-							sccgc.write(tempfile, text, true);
-							break;
-						}
-					}
-					continue;
-				}
-
-				is_con = false;
-				if (controuble > 2)
-					mismatch -= controuble;
-				controuble = 1;
-
-				position = sccgc.format_matches(list);
-
-				if (mismatch > T2) {// T2
-					local = false;
-					break;
-				}
-
-				sot += position.getendinTar() + 1;
-				eot = sot + sub_length;
-				sor += endref + 1;
-				endref = 0;
-				eor = sor + sub_length;
-
-				sccgc.write(tempfile, text, true);
-
-				int difference = target_seq.length() - sot;
-
-				if (difference <= kmer_length) {
-					text = (target_seq.substring(sot));
-					if (text.length() <= 0) {
-						break;
-					} else {
-						sccgc.write(tempfile, text, true);
-						break;
-					}
-
-				} else if (difference < sub_length) {
-					eot = target_seq.length() - 1;
-				}
-
-				int difference_ref = reference_seq.length() - sor;
-
-				if (difference_ref < sub_length) {
-					eor = reference_seq.length() - 1;
-				}
-				if (difference_ref <= kmer_length) {
-					text = (target_seq.substring(sot));
-					if (text.length() <= 0) {
-						break;
-					} else {
-						if (text.length() > (sub_length * T1))// T1
-						{
-							mismatch++;
-						}
-						if (mismatch > T2) {// T2
-							local = false;
-							break;
-						}
-						sccgc.write(tempfile, text, true);
-						break;
-					}
-				}
-
-			}
-
-			if (!local) {
-				break;
-			}
-
-			// post-processing
-			sccgc.postprocess(tempfile, final_file);
-			sccgc.use7zip(final_file);
-
-			file = new File(tempfile);
-			file.delete();
-			file = new File(final_file);
-			file.delete();
-
-			long taskCPUTimeNano = sccgc.getCPUTime() - startCpuTimeNano;
-			System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
-			break;
-		}
-
-		if (!local) {
-
-			File file = new File(final_file);
-			if (file.exists()) {
-				file.delete();
-			}
-
-			// load data
-			String greference = reference_genome;
-			String gtarget = target_genome;
-			String tempfile = final_folder + "//interim.txt";
-
-			String reference_seq = sccgc.GreadrefSeq(greference);
-			String target_seq = sccgc.GreadtarSeq(gtarget, final_file);
-
-			file = new File(tempfile);
-			if (file.exists()) {
-				file.delete();
-			}
-
-			// pre-processing
-			int kmer_length = SCCGC.kmer_length;
-
-			reference = (reference_seq.substring(0, reference_seq.length()));
-			target = (target_seq.substring(0, target_seq.length()));
-
-			// global Matching Phase
-			List<Position> list = sccgc.Gmatch(reference, target, kmer_length);
-
-			// post-processing
-			sccgc.format_matches(list, tempfile);
-			sccgc.postprocess(tempfile, final_file);
-
-			sccgc.use7zip(final_file);
-
-			file = new File(tempfile);
-			file.delete();
-
-			file = new File(final_file);
-			file.delete();
-
-			long taskCPUTimeNano = sccgc.getCPUTime() - startCpuTimeNano;
-			System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
-		}
-		System.out.println("Done\n" + "-----------------------------------------------------");
-	}
-
-	// main
 	public static void compress(String ref_file_path, String tar_file_path, String result_file_path) throws IOException, InterruptedException {
 		String[] args = {ref_file_path,tar_file_path,result_file_path};
 
@@ -1304,8 +935,8 @@ public class SCCGC {
 		SCCGC sccgc = new SCCGC();
 
 		if (args.length != 3) {
-			System.out.println("Make sure you have inputted 3 arguments.");
-			System.exit(0);
+			System.out.println("SCCG parameter error!");
+			return;
 		}
 
 		String reference_genome = args[0]; // reference file .fa path
@@ -1314,19 +945,8 @@ public class SCCGC {
 		String[] chrs = target_genome.split("/");
 		String final_file = final_folder + "/" + chrs[(chrs.length - 1)];
 
-		System.out.println("final_file:" + final_file);
-
-		Runtime currRuntime = Runtime.getRuntime();
-		int nMAX = (int) (currRuntime.maxMemory() / 1024 / 1024);
-		System.out.println("MAX RAM :" + nMAX + "M");
-
-		Date startDate = new Date();
-		long startCpuTimeNano = sccgc.getCPUTime();
-		System.out.println("Start time: " + startDate);
-
 		while (local) {
 			mismatch = 0;
-			System.out.println(target_genome + " is compressing...\n");
 
 			File file = new File(final_file);
 			if (file.exists()) {
@@ -1372,32 +992,26 @@ public class SCCGC {
 
 			while (true) {
 
-				SCCGC utilities = new SCCGC();
 				int kmerlength = SCCGC.kmer_length;
 
 				if (eor > reference_seq.length()) {
 					text = (target_seq.substring(sot));
-					if (text.length() <= 0) {
-						break;
-					} else {
+					if (text.length() > 0) {
 						sccgc.write(tempfile, text, true);
-						break;
 					}
+					break;
 				}
 				if (eot > target_seq.length()) {
 					text = (target_seq.substring(sot));
-					if (text.length() <= 0) {
-						break;
-					} else {
+					if (text.length() > 0) {
 						sccgc.write(tempfile, text, true);
-						break;
 					}
+					break;
 				}
 
 				reference = (reference_seq.substring(sor, eor));
 				target = (target_seq.substring(sot, eot));
 
-				// segmentation-based Local Matching Phase
 				List<Position> list = sccgc.Lmatch(reference, target, kmerlength);
 
 				if (list.size() <= 0) {
@@ -1528,15 +1142,13 @@ public class SCCGC {
 
 			// post-processing
 			sccgc.postprocess(tempfile, final_file);
-			sccgc.use7zip(final_file);
+			CompressTools.use7ZipCompress(final_file);
 
 			file = new File(tempfile);
 			file.delete();
 			file = new File(final_file);
 			file.delete();
 
-			long taskCPUTimeNano = sccgc.getCPUTime() - startCpuTimeNano;
-			System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
 			break;
 		}
 
@@ -1571,19 +1183,14 @@ public class SCCGC {
 			// post-processing
 			sccgc.format_matches(list, tempfile);
 			sccgc.postprocess(tempfile, final_file);
-
-			sccgc.use7zip(final_file);
+			CompressTools.use7ZipCompress(final_file);
 
 			file = new File(tempfile);
 			file.delete();
-
 			file = new File(final_file);
 			file.delete();
 
-			long taskCPUTimeNano = sccgc.getCPUTime() - startCpuTimeNano;
-			System.out.println("Compressed time: " + (double) taskCPUTimeNano / 1000000000.0 + " seconds.");
 		}
-		System.out.println("Done\n" + "-----------------------------------------------------");
 	}
 
 }

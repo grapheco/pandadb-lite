@@ -12,8 +12,22 @@ import org.grapheco.lynx.types.property.LynxString
  */
 class DefaultBioSequenceFunctions {
 
+  @LynxProcedure(name = "BioSequence.fromFile", description = "generate a biosequence object from the given file")
+  def fromFile(@LynxProcedureArgument(name = "targetFilePath") targetLynxFilePath: LynxString, @LynxProcedureArgument(name = "referenceFilePath") referenceLynxFilePath: LynxString): BioSequence = {
+    val targetFilePath = targetLynxFilePath.value
+    val referenceFilePath = referenceLynxFilePath.value
+
+    if (targetFilePath == null || targetFilePath.trim.isEmpty)
+      throw ProcedureException(s"invalid target file path: $targetFilePath")
+    else if (referenceFilePath == null
+      || referenceFilePath.trim.isEmpty)
+      throw ProcedureException(s"invalid reference file path: $referenceFilePath")
+
+    BioSequence.fromFile(targetFilePath, referenceFilePath)
+  }
+
   @LynxProcedure(name="BioSequence.fromFile", description = "generate a biosequence object from the given file")
-  def fromFile(@LynxProcedureArgument(name="targetFilePath")targetLynxFilePath:LynxString ,@LynxProcedureArgument(name="referenceFilePath")referenceLynxFilePath:LynxString):BioSequence={
+  def fromFileWithCompress(@LynxProcedureArgument(name="targetFilePath")targetLynxFilePath:LynxString ,@LynxProcedureArgument(name="referenceFilePath")referenceLynxFilePath:LynxString):BioSequence={
     val targetFilePath = targetLynxFilePath.value
     val referenceFilePath = referenceLynxFilePath.value
 

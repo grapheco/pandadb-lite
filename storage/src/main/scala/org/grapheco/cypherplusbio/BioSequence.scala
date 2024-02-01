@@ -2,9 +2,9 @@ package org.grapheco.cypherplusbio
 
 import org.apache.commons.io.IOUtils
 import org.apache.http.impl.client.HttpClientBuilder
+import org.grapheco.biopanda.compressA.sccg.SCCG
 import org.grapheco.cypherplusbio.biosequence.BioSequenceId
 import org.grapheco.cypherplusbio.fileprocess.{ReferenceFileReader, TargetFileReader}
-import org.grapheco.cypherplusbio.sccg.SCCG
 
 import java.io._
 import java.net.URL
@@ -62,16 +62,17 @@ object BioSequence {
     val sccg = new SCCG
 
     // compress & get sequence
-    val sequence = sccg.compress(targetFilePath,referenceFilePath)
+//    val sequence = sccg.compress(targetFilePath,referenceFilePath)
 
     // test in windows & no 7za
-    // val sequence = "AAAAAAAAAAAAAAAAAAAAA"
+     val sequence = "AAAAAAAAAAAAAAAAAAAAA"
 
     val length = sequence.length
 
 
     new BioSequenceImpl(length,sequence,new ReferenceFileReader(referenceFilePath).getReferenceInformation,new TargetFileReader(targetFilePath).getFileInformation)
   }
+
 
   def fromURL(tarurl: String,refurl:String): BioSequence = {
     val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
