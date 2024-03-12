@@ -14,7 +14,7 @@ public class TestSccg {
     String targetFilePath = "D:/GithubRepository/pandadb-lite/storage/src/test/biopanda/compressA/inputdata/pseudo410_chr1.fa";
     String referenceFilePath = "D:/GithubRepository/pandadb-lite/storage/src/test/biopanda/compressA/inputdata/pseudo424_chr1.fa";
     SCCG sccg = new SCCG();
-    String zipFilePath = "D:/GithubRepository/pandadb-lite/storage/src/test/biopanda/compressA/inputdata/pseudo410_chr1.fa.7z";
+    String zipFilePath = "D:/GithubRepository/pandadb-lite/storage/src/test/biopanda/compressA/inputdata/temp/pseudo410_chr1.fa.7z";
     String resultDirectory = "D:/GithubRepository/pandadb-lite/storage/src/test/biopanda/compressA/inputdata/result";
 
 

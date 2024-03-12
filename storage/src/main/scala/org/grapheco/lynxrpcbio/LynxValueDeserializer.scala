@@ -49,12 +49,10 @@ class LynxValueDeserializer extends BaseDeserializer with Logging{
     byteBuf.readBytes(bos, length)
     val bioSequence = BioSequence.fromBytes(bos.toByteArray)
 
-    val len = bioSequence.length
-    val sequencce = bioSequence.sequence
-    val referenceInformation = bioSequence.referenceInformation
     val information = bioSequence.information
+    val blob = bioSequence.file
 
-    LynxBioSequence(BioSequence.makeBioSequence(len,sequencce,referenceInformation,information))
+    LynxBioSequence(BioSequence.makeBioSequence(information,blob))
 
   }
 

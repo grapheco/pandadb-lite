@@ -156,10 +156,8 @@ class LynxValueSerializer extends BaseSerializer with Logging {
   }
 
   protected def _encodeBioSequence(byteBuf: ByteBuf,lynxBioSequence: LynxBioSequence): ByteBuf = {
-    val lenth:Long  = lynxBioSequence.bioSequence.length
-    val sequencce = lynxBioSequence.bioSequence.sequence
-    val referenceInformation = lynxBioSequence.bioSequence.referenceInformation
     val information = lynxBioSequence.bioSequence.information
+    val blob = lynxBioSequence.bioSequence.file
 
 
     val bytes = lynxBioSequence.bioSequence.toBytes()

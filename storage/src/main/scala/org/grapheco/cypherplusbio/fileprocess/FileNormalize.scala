@@ -1,5 +1,10 @@
 package org.grapheco.cypherplusbio.fileprocess
 
+import java.io.{BufferedWriter, FileWriter}
+import scala.io.Source
+import scala.util.matching.Regex
+import scala.xml.dtd.EMPTY
+
 /**
  * @author cai584770
  * @date 2023/12/22 15:20
@@ -14,7 +19,7 @@ object FileNormalize {
    * @return normalize sequence
    */
   def normalize(data: String): String = {
-    val sequence: String = data.grouped(50).mkString("\n")
+    val sequence: String = data.grouped(63).mkString("\n")
     sequence
   }
 
@@ -28,5 +33,16 @@ object FileNormalize {
     val sequence: String = data.replaceAll("\\s", "")
     sequence
   }
+
+
+  def splitString(input: String): Array[String] = {
+    val sections = input.split("(?=>)")
+    val nonEmptySections = sections.filter(_.nonEmpty)
+    val result = nonEmptySections.map(">" + _)
+
+    result
+  }
+
+
 
 }

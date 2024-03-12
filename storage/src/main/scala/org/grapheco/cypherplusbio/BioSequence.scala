@@ -4,7 +4,11 @@ import org.apache.commons.io.IOUtils
 import org.apache.http.impl.client.HttpClientBuilder
 import org.grapheco.biopanda.compressA.sccg.SCCG
 import org.grapheco.cypherplusbio.biosequence.BioSequenceId
-import org.grapheco.cypherplusbio.fileprocess.{ReferenceFileReader, TargetFileReader}
+import org.grapheco.cypherplusbio.fileprocess.{FileProcess, ReferenceFileReader, TargetFileReader}
+import org.grapheco.lynx.cypherplus.Blob.fromURLInputStreamSource
+import org.grapheco.lynx.cypherplus.{Blob, MimeType}
+import org.grapheco.lynx.cypherplus.blob.{InputStreamSource, URLInputStreamSource}
+import org.grapheco.pandadb.blob.BlobValueManager
 
 import java.io._
 import java.net.URL
@@ -18,69 +22,101 @@ import scala.collection.mutable
 object BioSequence {
   val httpClient = HttpClientBuilder.create().build();
 
-  private class BioSequenceImpl(val length:Long,val sequence:String,val referenceInformation: mutable.ListMap[String, String],val information: mutable.ListMap[String, String])
+  private class BioSequenceImpl(val information:String,val file:Blob)
     extends BioSequence {
-    def withId(id: BioSequenceId): BioSequenceWithId = new BioSequenceWithIdImpl( length, sequence, referenceInformation, information, id)
-
+    def withId(id: BioSequenceId): BioSequenceWithId = new BioSequenceWithIdImpl(information, file, id)
   }
 
-  private class BioSequenceWithIdImpl(override val length:Long,override val sequence:String,override val referenceInformation: mutable.ListMap[String, String],override val information: mutable.ListMap[String, String], override val id: BioSequenceId)
+  private class BioSequenceWithIdImpl(override val information: String, override val file:Blob, override val id: BioSequenceId)
     extends BioSequenceWithId {
   }
 
   def setId(bioSequence: BioSequence, id: BioSequenceId): BioSequenceWithId =
-    new BioSequenceWithIdImpl(bioSequence.length, bioSequence.sequence, bioSequence.referenceInformation, bioSequence.information, id)
+    new BioSequenceWithIdImpl(bioSequence.information, bioSequence.file,id)
 
-  def makeBioSequence( length:Long, sequence:String, reference: mutable.ListMap[String, String], information: mutable.ListMap[String, String]): BioSequence =
-    new BioSequenceImpl(length, sequence, reference, information);
+  def makeBioSequence( information:String,file:Blob): BioSequence =
+    new BioSequenceImpl(information,file)
 
 
   def fromBytes(bytes: Array[Byte]): BioSequence = {
-    try {
-      val byteArrayInputStream = new ByteArrayInputStream(bytes)
-      val bioSequenceInputStream = new ObjectInputStream(byteArrayInputStream)
-      val bioSequence = bioSequenceInputStream.readObject().asInstanceOf[BioSequence]
-      bioSequenceInputStream.close()
-      bioSequence
-    } catch {
-      case eofException: EOFException =>
-        EMPTY
-      case ex: Exception =>
-        throw ex
+    val flag = "$".getBytes()
+    val flagIndex = bytes.indexOfSlice(flag)
+
+    if (flagIndex != -1) {
+      val informationBytes = bytes.slice(0, flagIndex)
+      val blobBytes = bytes.slice(flagIndex + flag.length, bytes.length)
+
+      val information = new String(informationBytes)
+      val file: Blob = Blob.fromBytes(blobBytes)
+
+      new BioSequenceImpl(information, file)
+    } else {
+      throw new IllegalArgumentException("Flag not found in the provided bytes.")
     }
   }
 
   val EMPTY: BioSequence = fromBytes(Array[Byte]());
 
   /***
-   *
+   * import sequence file from file
    * @param targetFilePath target file path
-   * @param referenceFilePath reference file path
-   * @return BioSequence(length, bioType, sequence(position code sequence), reference, parent, information)
+   * @return biosequence
    */
-  def fromFile(targetFilePath: String,referenceFilePath:String):BioSequence={
+  def fromFile(targetFilePath: String): BioSequence = {
+    val information = FileProcess.processFile(targetFilePath)
+
+    val targetFile = new File(targetFilePath)
+
+    val file =  fromURLInputStreamSource(new URLInputStreamSource {
+      override val url: String = targetFile.getCanonicalPath
+
+      override def offerStream[T](consume: InputStream => T): T = {
+        val fis = new FileInputStream(targetFile)
+        val t = consume(fis)
+        fis.close()
+        t
+      }
+    },targetFile.length(),None)
+
+    new BioSequenceImpl(information,file)
+  }
+
+  def makeReference(targetFilePath: String):BioSequence={
+    val information = FileProcess.processFile(targetFilePath)
+
+    val targetFile = new File(targetFilePath)
+
+    val file = fromURLInputStreamSource(new URLInputStreamSource {
+      override val url: String = targetFile.getCanonicalPath()
+
+      override def offerStream[T](consume: InputStream => T): T = {
+        val fis = new FileInputStream(targetFile)
+        val t = consume(fis)
+        fis.close()
+        t
+      }
+    }, targetFile.length(), None)
+
+    new BioSequenceImpl(information, file)
+  }
+
+  def fromFileWithCompress(targetFilePath:String,reference:BioSequence):Unit={
     val sccg = new SCCG
 
-    // compress & get sequence
-//    val sequence = sccg.compress(targetFilePath,referenceFilePath)
-
-    // test in windows & no 7za
-     val sequence = "AAAAAAAAAAAAAAAAAAAAA"
-
-    val length = sequence.length
 
 
-    new BioSequenceImpl(length,sequence,new ReferenceFileReader(referenceFilePath).getReferenceInformation,new TargetFileReader(targetFilePath).getFileInformation)
+
+
   }
 
 
-  def fromURL(tarurl: String,refurl:String): BioSequence = {
+  def fromURL(tarurl: String): BioSequence = {
     val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
     val uri = p.findFirstIn(tarurl).getOrElse(tarurl)
 
     val lower = uri.toLowerCase();
    if (lower.startsWith("file://")) {
-      fromFile(tarurl,refurl);
+      fromFile(tarurl);
     }
     else {
       fromBytes(IOUtils.toByteArray(new URL(uri)));
@@ -90,30 +126,25 @@ object BioSequence {
 }
 
 trait BioSequence extends Comparable[BioSequence] with Serializable{
-  val length:Long
-  val sequence:String
-  val referenceInformation:mutable.ListMap[String, String] // reference information
-  val information:mutable.ListMap[String, String]
-
-  override def compareTo(bio: BioSequence) = this.length.compareTo(bio.length);
-
-  override def toString = s"biosequence(length=${length},referenceInformation=${referenceInformation},information=${information}";
+  val information:String
+  val file:Blob
 
   def toBytes(): Array[Byte] = {
-    val byteArrayOutputStream = new ByteArrayOutputStream()
-    val objectOutputStream = new ObjectOutputStream(byteArrayOutputStream)
-    objectOutputStream.writeObject(this)
-    objectOutputStream.close()
-    byteArrayOutputStream.toByteArray
+    val fileBytes = file.toBytes
+    val informationBytes = information.getBytes()
+    val flag = "$".getBytes()
+    val combinedBytes = informationBytes ++ flag ++ fileBytes
+
+    combinedBytes
   }
 
+  override def compareTo(bio: BioSequence) = this.file.length.compareTo(bio.file.length);
+
+  override def toString = s"information=${information}";
+
   override def equals(obj: Any): Boolean = obj match {
-    case biosequence: BioSequence => {
-      length == biosequence.length &&
-        sequence == biosequence.sequence &&
-        referenceInformation == biosequence.referenceInformation &&
-        information == biosequence.information
-    }
+    case biosequence: BioSequence =>
+        information == biosequence.information && biosequence.file.equals(file)
     case _ => false
   }
 

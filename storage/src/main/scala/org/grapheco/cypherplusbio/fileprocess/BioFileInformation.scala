@@ -33,15 +33,7 @@ class BioFileInformation(filePath: String){
       }
     }
 
-    val fileType: String = fileExtension match {
-      case "sam" => "SAM"
-      case "fa" | "fas" | "fasta" => "FASTA"
-      case "fq" | "fastq" => "FASTQ"
-      case "bam" => "BAM"
-      case "sam" => "SAM"
-
-      case _ => "Other"
-    }
+    val fileType: String = this.getFileType(fileExtension)
 
     // get parent name
     val parentFolderName: String = path.getParent.getFileName.toString
@@ -53,5 +45,23 @@ class BioFileInformation(filePath: String){
 
     information
   }
+
+  def getFileType(data:String):String = {
+    val fileType: String = data match {
+      case "sam" => "SAM"
+      case "fa" | "fas" | "fasta" => "FASTA"
+      case "fq" | "fastq" => "FASTQ"
+      case "bam" => "BAM"
+      case "vcf" => "VCF"
+      case "bcf" => "BCF"
+      case "gz" => "GZIP"
+
+      case _ => "Other"
+    }
+
+
+    fileType
+  }
+
 
 }

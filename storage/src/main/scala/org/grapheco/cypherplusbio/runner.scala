@@ -70,7 +70,7 @@ class ExpressionEvaluatorPlus(graphModel: BioSequenceGraphModelPlus, types: Type
       case ASTBioSequenceLiteral(value) =>
         value match {
           case BioSequenceFileURL(targetFilePath,referenceFilePath) =>
-            LynxBioSequence(BioSequence.fromFile(targetFilePath,referenceFilePath))
+            LynxBioSequence(BioSequence.fromFile(targetFilePath))
           case BioSequenceBase64URL(base64) =>
             LynxBioSequence(BioSequence.fromBytes(base64Decoder.decode(base64)))
           case BioSequenceInternalURL(bid) =>

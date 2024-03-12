@@ -364,7 +364,6 @@ trait BaseSerializer {
 
     val bioSequence = BioSequence.fromBytes(bos.toByteArray)
     bioSequence
-
   }
 
 

@@ -13,12 +13,10 @@ import java.util.stream.Stream;
 
 public class SCCG {
 
-
     /***
      * return mid position sequence
      * @param targetFilePath tar
      * @param referenceFilePath ref
-     * @return mid position sequence
      * @throws IOException _
      * @throws InterruptedException _
      */
@@ -35,39 +33,11 @@ public class SCCG {
 
         SCCGC.compress(referenceFilePath,targetFilePath,tempPath);
 
-//        String fileName = file.getName();
-//        String zipFileName = tempPath+"/"+fileName+".7z";
-//
-//
-//        CompressTools.decompressUse7za(zipFileName,tempPath);
-//
-//        String midResultPath = tempPath+"/"+fileName;
-//
-//        try (BufferedReader reader = new BufferedReader(new FileReader(midResultPath))) {
-//            reader.readLine();
-//            reader.readLine();
-//
-//            StringBuilder mergedContent = new StringBuilder();
-//            String line;
-//            while ((line = reader.readLine()) != null) {
-//                mergedContent.append(line).append(System.lineSeparator());
-//            }
-//            System.out.println(tempFolder);
-//            reader.close();
-//            // delete temp folder
-//            deleteFolder(tempFolder);
-//
-//            return mergedContent.toString();
-//        }
     }
 
     public void decompress(String referenceFilePath, String filePath, String decompressDirectory) throws IOException, InterruptedException {
         SCCGD.decompress(referenceFilePath,filePath,decompressDirectory);
     }
-
-
-
-
 
     /***
      * delete folder & all file in folder
