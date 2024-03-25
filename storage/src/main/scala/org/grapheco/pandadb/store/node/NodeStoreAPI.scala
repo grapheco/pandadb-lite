@@ -10,7 +10,7 @@ import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.rocksdb.{WriteBatch, WriteOptions}
 
 import scala.collection.mutable
-import scala.collection.mutable.ArrayBuffer
+import scala.collection.parallel._
 
 /**
  * @Author: Airzihao
@@ -218,9 +218,9 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
           case _ => (key, value)
         }
     }
-//    if (blobs.nonEmpty) {
-//      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-//    }
+    if (blobs.nonEmpty) {
+      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
+    }
     addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithBlobId))
   }
 
@@ -251,12 +251,13 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       if (node.isDefined) nodes.put(nid, node.get)
       labelIds.foreach(lid => {
         nodesWB.delete(NodeSerializer.encodeNodeKey(nid, lid))
+        labelWB.delete(NodeSerializer.encodeNodeLabelKey(nid, lid))
       })
-      labelWB.deleteRange(NodeSerializer.encodeNodeKey(nid, 0),
-        NodeSerializer.encodeNodeKey(nid, -1))
     })
     nodeDB.write(writeOptions, nodesWB) //TODO Important! to guarantee atomic
     nodeLabelDB.write(writeOptions, labelWB) //TODO Important! to guarantee atomic
+    nodeDB.compactRange(null, null)
+    nodeLabelDB.compactRange(null, null)
     nodes.size
   }
 

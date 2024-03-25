@@ -18,7 +18,13 @@ case class PandaNode(longId: Long, labels: Seq[LynxNodeLabel], props: Seq[(Strin
   override val id: LynxId = LynxNodeId(longId)
   def property(name: String): Option[LynxValue] = properties.get(name)
 
-  override def toString: String = s"{<id>:${id.value}, labels:[${labels.mkString(",")}], properties:{${properties.map(kv=>kv._1+": "+kv._2.value.toString).mkString(",")}}"
+  override def toString: String = s"{<id>:${id.value}, labels:[${labels.mkString(",")}], properties:{${properties.map(kv=>{
+    if(kv._2.value==null){
+      kv._1+": null"
+    }else {
+      kv._1 + ": " + kv._2.value.toString
+    }
+  }).mkString(",")}}"
 
   override def keys: Seq[LynxPropertyKey] = props.map(pair => LynxPropertyKey(pair._1))
 
@@ -34,7 +40,14 @@ case class PandaRelationship(_id: Long, startId: Long, endId: Long, relationType
 
   override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = properties.get(propertyKey.value)
 
-  override def toString: String = s"{<id>:${id}, from:${startId}, to:${endId},relType:[${relationType.get.value}], properties:{${props.map(kv=>kv._1+": "+kv._2).mkString(",")}}"
+  override def toString: String = s"{<id>:${id}, from:${startId}, to:${endId},relType:[${relationType.get.value}], properties:{${props.map(kv=>
+  {
+    if (kv._2.value == null) {
+      kv._1 + ": null"
+    } else {
+      kv._1 + ": " + kv._2.value.toString
+    }
+  }).mkString(",")}}"
   override def keys: Seq[LynxPropertyKey] = props.map(pair => LynxPropertyKey(pair._1))
 }
 

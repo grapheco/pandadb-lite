@@ -108,7 +108,7 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
     while (importerFileReader.notFinished) {
       val batchData = importerFileReader.getLines
       if (batchData.nonEmpty) {
-        batchData.foreach(line => {
+        batchData.foreach(line => try{
           val lineArr = line.getAsArray
           val relation = _wrapEdge(lineArr)
           val sblobs = new mutable.HashMap[Int, Array[Blob]]()
@@ -147,7 +147,12 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
           outBatch.put(RelationshipSerializer.encodeDirectedRelationshipKey(relation._2, relation._4, relation._3), BaseSerializer.encodeLong(relation._1))
           labelBatch.put(RelationshipSerializer.encodeRelationshipTypeKey(relation._4, relation._1), Array.emptyByteArray)
 
-        })
+        }
+        catch {
+          case e:Exception => logger.info(line.getAsString)
+            logger.info(e.getMessage)
+        }
+        )
         val f1: Future[Unit] = Future {
           relationDB.write(writeOptions, storeBatch)
         }

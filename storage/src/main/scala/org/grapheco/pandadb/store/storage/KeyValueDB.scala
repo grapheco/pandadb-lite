@@ -8,6 +8,7 @@ package org.grapheco.pandadb.store.storage
  */
 trait KeyValueDB {
   def get(key: Array[Byte]): Array[Byte]
+  def compactRange(start:Array[Byte], end:Array[Byte])
   def put(key: Array[Byte], value: Array[Byte]):Unit
   def write(option: Any, batch: Any):Unit // TODO option and batch trait
   def delete(key: Array[Byte]):Unit

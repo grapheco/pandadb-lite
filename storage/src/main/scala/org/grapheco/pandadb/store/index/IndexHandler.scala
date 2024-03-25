@@ -97,7 +97,7 @@ trait IndexHandlerCache extends Logging {
   }
 
   def initIndexHandler(index: PandadbIndex, parentPath: String): IndexHandler = {
-    val driverClassName = s"${this.getClass.getPackageName}.${index.driver}"
+    val driverClassName = s"${this.getClass.getPackage.getName}.${index.driver}"
     val driver = Class.forName(driverClassName).getDeclaredConstructor().newInstance().asInstanceOf[IndexHandler]
     val path = s"$parentPath/${index.id}"
     logger.debug(s"initializing $index handler from $path")

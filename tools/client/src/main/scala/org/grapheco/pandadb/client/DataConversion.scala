@@ -5,6 +5,7 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.property.{LynxBoolean, LynxFloat, LynxInteger, LynxString}
 import org.grapheco.lynx.types.structural.{LynxElement, LynxNode, LynxPath, LynxRelationship}
+import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
 
 import scala.collection.mutable
 
@@ -51,6 +52,8 @@ object DataConversion {
       case r: LynxNode => mapNode(r.value)
       case r: LynxRelationship => mapRelation(r.value)
       case r: LynxBlob => r.toString
+      case r: LynxDate => r.value
+      case r: LynxDateTime => r.value
       case _ => new Exception(s"Unexpected type of ${lynxValue}")
     }
   }

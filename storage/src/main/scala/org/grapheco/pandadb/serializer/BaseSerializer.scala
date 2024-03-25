@@ -7,7 +7,7 @@ import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, de
 
 import java.io.ByteArrayOutputStream
 import java.time.format.DateTimeFormatter
-import java.time.{LocalDate, ZoneId}
+import java.time.{LocalDate, ZoneId, ZonedDateTime}
 import java.util.Date
 import scala.collection.immutable.Map
 
@@ -185,19 +185,23 @@ trait BaseSerializer {
     byteBuf.writeLong(long)
     byteBuf
   }
-  protected def _encodeDate(date: Date, byteBuf: ByteBuf): ByteBuf = {
-    byteBuf.writeByte(SerializerDataType.DATE.id.toByte)
+  protected def _encodeDate(date: LocalDate, byteBuf: ByteBuf): ByteBuf = {
     _encodeString(date.toString, byteBuf)
   }
 
-  protected def _decodeDate(byteBuf: ByteBuf): Date = {
-    byteBuf.readByte
-    val dataInStr: String = _decodeStringWithoutFlag(byteBuf)
+  protected def _decodeDate(byteBuf: ByteBuf): LocalDate = {
+    val dataInStr: String = decodeStringWithFlag(byteBuf)
     val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd")
-    val localDate = LocalDate.parse(dataInStr, fmt)
-    val zone = ZoneId.systemDefault()
-    val instant = localDate.atStartOfDay().atZone(zone).toInstant
-    Date.from(instant)
+    LocalDate.parse(dataInStr, fmt)
+  }
+
+  protected def _encodeDateTime(dateTime: ZonedDateTime, byteBuf: ByteBuf): ByteBuf = {
+    _encodeString(dateTime.toString, byteBuf)
+  }
+
+  protected def _decodeDateTime(byteBuf: ByteBuf): ZonedDateTime = {
+    val dateTimeStr: String = decodeStringWithFlag(byteBuf)
+    ZonedDateTime.parse(dateTimeStr)
   }
 
   protected def _decodeStringWithoutFlag(byteBuf: ByteBuf): String = {
@@ -339,9 +343,16 @@ trait BaseSerializer {
         byteBuf.writeByte(SerializerDataType.FLOAT.id.toByte)
         byteBuf.writeFloat(float)
       }
-      case date: Date => {
+      case date: LocalDate => {
         byteBuf.writeByte(SerializerDataType.DATE.id.toByte)
-        _encodeString(date.toString, byteBuf)
+        _encodeDate(date, byteBuf)
+      }
+      case dateTime: ZonedDateTime => {
+        byteBuf.writeByte(SerializerDataType.DATE_TIME.id.toByte)
+        _encodeDateTime(dateTime, byteBuf)
+      }
+      case null => {
+        byteBuf.writeByte(SerializerDataType.NULL.id.toByte)
       }
       case sBlobPointer: SBlobPointer.type => {
         byteBuf.writeByte(SerializerDataType.SBLOBPOINTER.id.toByte)
@@ -373,6 +384,8 @@ trait BaseSerializer {
       case SerializerDataType.FLOAT => byteBuf.readFloat()
       case SerializerDataType.BOOLEAN => byteBuf.readBoolean()
       case SerializerDataType.DATE => _decodeDate(byteBuf)
+      case SerializerDataType.DATE_TIME => _decodeDateTime(byteBuf)
+      case SerializerDataType.NULL => null
       case SerializerDataType.TEXT => _decodeText(byteBuf)
       case SerializerDataType.BLOBPOINTER => _decodeBlobWithId(byteBuf)
       case SerializerDataType.SBLOBPOINTER => _decodeSBlobPointer(byteBuf)

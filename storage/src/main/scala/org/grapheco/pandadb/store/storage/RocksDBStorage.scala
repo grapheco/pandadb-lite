@@ -80,6 +80,10 @@ class RocksDBStorage(val rocksDB: RocksDB) extends KeyValueDB {
     rocksDB.get(key)
   }
 
+  override def compactRange(start:Array[Byte], end:Array[Byte]): Unit ={
+    rocksDB.compactRange(start, end)
+  }
+
   override def put(key: Array[Byte], value: Array[Byte]): Unit = rocksDB.put(key, value)
 
   override def write(option: Any, batch: Any): Unit = rocksDB.write(option.asInstanceOf[WriteOptions], batch.asInstanceOf[WriteBatch])

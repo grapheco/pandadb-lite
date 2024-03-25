@@ -134,6 +134,7 @@ object PandaImporter extends Logging {
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
     val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
+//   Persistence of metadata information
     PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath,metaDB,nodeMetaDB,relationMetaDB)
 
     service.shutdown()
@@ -147,6 +148,7 @@ object PandaImporter extends Logging {
     importerStatics.getRelCountByType.foreach(kv => globalArgs.statistics.setRelationTypeCount(kv._1, kv._2))
     globalArgs.statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()
     globalArgs.statistics.relationCount = importerStatics.getGlobalRelCount.get()
+//  Persistence of statistical information
     globalArgs.statistics.flush()
     globalArgs.statistics.close()
 
