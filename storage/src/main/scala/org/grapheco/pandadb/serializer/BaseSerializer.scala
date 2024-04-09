@@ -2,14 +2,12 @@ package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobPointer, BlobWithId, SBlobPointer}
-import org.grapheco.pandadb.serializer.BaseSerializer.{_decodeStringWithFlag, decodeStringWithFlag, encodeString}
+import org.grapheco.lynx.cypherplus.blob.BlobId
+import org.grapheco.pandadb.blob.{BlobPointer, BlobWithId, SBlobPointer}
 
 import java.io.ByteArrayOutputStream
 import java.time.format.DateTimeFormatter
-import java.time.{LocalDate, ZoneId, ZonedDateTime}
-import java.util.Date
-import scala.collection.immutable.Map
+import java.time.{LocalDate, ZonedDateTime}
 
 /**
  * @Author: Airzihao
@@ -139,14 +137,8 @@ object BaseSerializer extends BaseSerializer {
 * */
 trait BaseSerializer {
 
-  protected def _encodeBlobWithId(blob:BlobWithId, byteBuf: ByteBuf): ByteBuf = {
-    byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-    _encodeString(blob.blobId.id1, byteBuf)
-    byteBuf
-  }
-
   protected def _decodeBlobWithId(byteBuf: ByteBuf): BlobId = {
-    BlobId(_decodeStringWithFlag(byteBuf))
+    BlobId(byteBuf.readLong())
   }
 
   protected def _encodeSblobPointer(sblob:SBlobPointer, byteBuf: ByteBuf): ByteBuf = {
@@ -277,7 +269,7 @@ trait BaseSerializer {
         byteBuf.writeByte(SerializerDataType.ARRAY_BLOBPOINTER.id)
         val len: Int = array.length
         byteBuf.writeInt(len)
-        blobArr.foreach(item=>_encodeString(item.blobId.id1,byteBuf))
+        blobArr.foreach(item=>byteBuf.writeLong(item.blobId.id1))
       }
       case anyArr: Array[_] => {
         byteBuf.writeByte(SerializerDataType.ARRAY_ANY.id)
@@ -362,11 +354,11 @@ trait BaseSerializer {
       }
       case blob: BlobWithId => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-        _encodeString(blob.blobId.id1, byteBuf)
+        byteBuf.writeLong(blob.blobId.id1)
       }
       case blobId: BlobId => {
         byteBuf.writeByte(SerializerDataType.BLOBPOINTER.id.toByte)
-        _encodeString(blobId.id1, byteBuf)
+        byteBuf.writeLong(blobId.id1)
       }
       case array: Array[_] => encodeArray(array, byteBuf)
       case _ => _encodeString(value.asInstanceOf[String], byteBuf)

@@ -18,6 +18,16 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.tensorflow</groupId>
+            <artifactId>tensorflow-core-platform</artifactId>
+            <version>0.5.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tensorflow</groupId>
+            <artifactId>tensorflow-core-api</artifactId>
+            <version>0.5.0</version>
+        </dependency>
+        <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>network-commons</artifactId>
             <version>${project.version}</version>
@@ -25,6 +35,11 @@
         <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>storage</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.grapheco</groupId>
+            <artifactId>data-importer</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

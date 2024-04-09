@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
+import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{WriteBatch, WriteOptions}
@@ -202,8 +202,8 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
 
   private def _wrapEdge(lineArr: Array[String]) = {
     val relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
-    val fromLabelId: Long = lineArr(fromIdIndex).toLong
-    val toLabelId: Long = lineArr(toIdIndex).toLong
+    val fromLabelId: Long = lineArr(fromIdIndex).replace("\"","").toLong
+    val toLabelId: Long = lineArr(toIdIndex).replace("\"","").toLong
 
     val fromId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(fromLabel), fromLabelId))
     val toId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(toLabel), toLabelId))

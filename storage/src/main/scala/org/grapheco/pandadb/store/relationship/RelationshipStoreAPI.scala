@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobPointer, BlobWithId}
+import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobPointer, BlobWithId}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}

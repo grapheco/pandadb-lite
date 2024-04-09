@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
+import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
@@ -138,12 +138,14 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
           labelBatch.put(pair._2, Array.emptyByteArray)
         })
 
-      } catch {
+      }
+      catch {
         case e:Exception => {
           logger.info(line.getAsString)
           e.printStackTrace()
         }
-      })
+      }
+      )
       val f1: Future[Unit] = Future{nodeDB.write(writeOptions, nodeBatch)}
       val f2: Future[Unit] = Future{nodeLabelDB.write(writeOptions, labelBatch)}
       Await.result(f1, Duration.Inf)
@@ -166,7 +168,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
 
   private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any]) = {
     val id = globalArgs.importerStatics.nodeCountAddBy(1L)
-    val labelNodeId = lineArr(idIndex).toLong
+    val labelNodeId = lineArr(idIndex).replace("\"","").toLong
     val labels: Array[String] = {
       if (labelIndex == -1){
         (relLabel.split(":")++fileLabels.split(":")).distinct

@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.graph
 
 import org.grapheco.lynx.cypherplus.LynxBlob
-import org.grapheco.pandadb.blob.BlobId
+import org.grapheco.lynx.cypherplus.blob.BlobId
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxInteger

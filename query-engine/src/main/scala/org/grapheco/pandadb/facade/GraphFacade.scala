@@ -8,8 +8,8 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural.{HasProperty, LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, BlobWithId, SBlobPointer}
+import org.grapheco.lynx.cypherplus.blob.BlobId
+import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.graph.{LazyPandaNode, LazyPandaRelationship, LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
@@ -17,14 +17,13 @@ import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBI
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, PluginUtil}
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext
 import scala.collection.parallel._
-import scala.util.{Failure, Success}
 
 /**
  * @ClassName GraphFacade
@@ -166,7 +165,7 @@ class GraphFacade(nodeStore: NodeStoreSPI,
   }
 
   protected def mapNode(nodeId: Long): LazyPandaNode = {
-    LazyPandaNode(nodeId, nodeStore)
+    LazyPandaNode(nodeId, nodeStore, blobStore)
   }
 
   protected def mapRelation(rel: StoredRelationship): LazyPandaRelationship = {
@@ -648,9 +647,8 @@ class GraphFacade(nodeStore: NodeStoreSPI,
       relationStore.getRelationById(lynxId.toLynxInteger.value).map(mapRelation)
     }
   }
-
   private val runner: CypherRunnerPlus = new CypherRunnerPlus(this
-    , Seq("org.grapheco.pandadb.functions.FullTextIndexFunctions","org.grapheco.pandadb.functions.PandadbStatics"))
+    , PluginUtil.getClassNamesByInterface("org.grapheco.lynx.cypherplus.DefaultFunctions"))
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 

@@ -1,7 +1,7 @@
 package org.grapheco.pandadb
 
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.blob.{BlobArrayStoreAPI, BlobStoreAPI}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI

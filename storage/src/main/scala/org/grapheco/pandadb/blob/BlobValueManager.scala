@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.blob
 
 import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.lynx.cypherplus.blob.BlobId
 
 import java.io.InputStream
 

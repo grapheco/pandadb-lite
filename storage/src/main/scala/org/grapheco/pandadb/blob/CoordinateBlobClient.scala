@@ -2,6 +2,7 @@ package org.grapheco.pandadb.blob
 
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
+import org.grapheco.lynx.cypherplus.blob.BlobId
 
 import java.io.InputStream
 import scala.collection.mutable

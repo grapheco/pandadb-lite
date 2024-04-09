@@ -3,11 +3,13 @@ package org.grapheco.pandadb.store.blob
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.apache.commons.io.IOUtils
 import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobId, BlobWithId, CoordinateBlobClient}
-import org.grapheco.pandadb.serializer.BaseSerializer
+import org.grapheco.lynx.cypherplus.blob.BlobId
+import org.grapheco.pandadb.blob.{BlobWithId, CoordinateBlobClient}
+import org.grapheco.pandadb.serializer.{BaseSerializer, BlobSerializer}
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.NodeId
 import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.util.PluginUtil
 
 import java.io.{ByteArrayInputStream, InputStream}
 import scala.collection.mutable
@@ -26,9 +28,11 @@ class BlobStoreAPI (db: KeyValueDB, arrayDB: Array[KeyValueDB]=Array.empty[KeyVa
   override def putBlobs(nodeOrRelationId: NodeId, blobs: mutable.Iterable[BlobWithId]): Unit = {
     if(arrayDB.nonEmpty){
       val index = Math.abs(nodeOrRelationId % riNum).toInt
-      blobs.foreach(blob => arrayDB(index).put(encodeKey(nodeOrRelationId, blob.blobId.id1.toLong), blob.blob.toBytes()))
+      blobs.foreach(blob => arrayDB(index).put(encodeKey(nodeOrRelationId, blob.blobId.id1)
+        , BlobSerializer.encodeBlob(blob.blob.getClass.getName.replaceAll("\\$",""),blob.blob.toBytes())))
     }else {
-      blobs.foreach(blob => db.put(encodeKey(nodeOrRelationId, blob.blobId.id1.toLong), blob.blob.toBytes()))
+      blobs.foreach(blob => db.put(encodeKey(nodeOrRelationId, blob.blobId.id1)
+        , BlobSerializer.encodeBlob(blob.blob.getClass.getName.replaceAll("\\$",""),blob.blob.toBytes())))
     }
   }
 
@@ -69,21 +73,37 @@ class BlobStoreAPI (db: KeyValueDB, arrayDB: Array[KeyValueDB]=Array.empty[KeyVa
 
   override def getBlob(nodeId: NodeId, propertyName: String, serialNum: Int): Blob = ???
 
-  def getBlob(nodeOrRelationId: NodeId,blobId: BlobId):Blob = {
+  def getBlob(nodeOrRelationId: NodeId,blobId: BlobId): Blob = {
     if(arrayDB.nonEmpty){
       val index = Math.abs(nodeOrRelationId % riNum).toInt
-      Blob.fromBytes(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
+      val classNameAndBytes = BlobSerializer.decodeBlob(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1)))
+      val cm = PluginUtil.getCompanionMethod(classNameAndBytes._1, "fromBytes")
+      cm._2.invoke(cm._1, classNameAndBytes._2).asInstanceOf[org.grapheco.lynx.cypherplus.Blob]
+//      Blob.fromBytes(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1)))
     }else{
-      Blob.fromBytes(db.get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
+      val classNameAndBytes = BlobSerializer.decodeBlob(db.get(encodeKey(nodeOrRelationId, blobId.id1)))
+      val cm = PluginUtil.getCompanionMethod(classNameAndBytes._1,"fromBytes")
+      cm._2.invoke(cm._1,classNameAndBytes._2).asInstanceOf[org.grapheco.lynx.cypherplus.Blob]
+//      Blob.fromBytes(db.get(encodeKey(nodeOrRelationId, blobId.id1)))
     }
   }
 
   def getBlobs(nodeOrRelationId:NodeId,blobIds:Iterator[BlobId]):Iterator[Blob] = {
     if(arrayDB.nonEmpty){
       val index = Math.abs(nodeOrRelationId % riNum).toInt
-      blobIds.map(blobId => Blob.fromBytes(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1.toLong))))
+      blobIds.map(blobId => {
+        val classNameAndBytes = BlobSerializer.decodeBlob(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1)))
+        val cm = PluginUtil.getCompanionMethod(classNameAndBytes._1, "fromBytes")
+        cm._2.invoke(cm._1, classNameAndBytes._2).asInstanceOf[org.grapheco.lynx.cypherplus.Blob]
+//        Blob.fromBytes(arrayDB(index).get(encodeKey(nodeOrRelationId, blobId.id1.toLong)))
+      })
     }else{
-      blobIds.map(blobId => Blob.fromBytes(db.get(encodeKey(nodeOrRelationId,blobId.id1.toLong))))
+      blobIds.map(blobId => {
+        val classNameAndBytes = BlobSerializer.decodeBlob(db.get(encodeKey(nodeOrRelationId, blobId.id1)))
+        val cm = PluginUtil.getCompanionMethod(classNameAndBytes._1, "fromBytes")
+        cm._2.invoke(cm._1, classNameAndBytes._2).asInstanceOf[org.grapheco.lynx.cypherplus.Blob]
+//        Blob.fromBytes(db.get(encodeKey(nodeOrRelationId,blobId.id1.toLong)))
+      })
     }
   }
 

@@ -1,8 +1,8 @@
 package org.grapheco.pandadb.blob
 
 import org.grapheco.lynx.cypherplus.Blob
+import org.grapheco.lynx.cypherplus.blob.BlobId
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId}
 
 /**
  * @author ：tianyao
@@ -18,12 +18,9 @@ object BlobIdGenerator {
     //    val sha256: MessageDigest = MessageDigest.getInstance("SHA-256")
     //    sha256.update(blob.toBytes())
     //    BlobId(BaseEncoding.base16.encode(sha256.digest).toLowerCase(Locale.US))
-    BlobId(PandaInstanceContext.blobIdGenerator.nextId.toString)
+    BlobId(PandaInstanceContext.blobIdGenerator.nextId)
   }
 }
-
-//actually a string value
-case class BlobId(id1: String)
 
 case class BlobWithId(blobId:BlobId,blob: Blob)
 

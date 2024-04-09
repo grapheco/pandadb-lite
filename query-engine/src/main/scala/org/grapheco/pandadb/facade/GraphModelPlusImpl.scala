@@ -4,12 +4,13 @@ import org.grapheco.aipm.rpc.netio.AIPMRPCClient
 import org.grapheco.lynx.cypherplus.{Blob, GraphModelPlus, LynxBlob, SemanticComparator}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
-import org.grapheco.lynx.types.property.LynxString
+import org.grapheco.lynx.types.property.{LynxNull, LynxString}
 import org.grapheco.lynx.types.structural.HasProperty
 import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.util.PluginUtil
 import org.opencypher.v9_0.expressions.VerNum
 
-import java.io.{ByteArrayInputStream, File, BufferedReader, InputStreamReader}
+import java.io.{BufferedReader, ByteArrayInputStream, File, InputStreamReader}
 import scala.language.postfixOps
 
 /**
@@ -19,7 +20,7 @@ import scala.language.postfixOps
  * @Modified By:
  */
 trait GraphModelPlusImpl extends GraphModelPlus {
-  lazy val aipmClient: AIPMRPCClient = new AIPMRPCClient(PandaInstanceContext.getAIPMClientIP)
+//  lazy val aipmClient: AIPMRPCClient = new AIPMRPCClient(PandaInstanceContext.getAIPMClientIP)
 
   private def getFistLine(lynxBlob: LynxBlob): String ={
     val fis = new ByteArrayInputStream(lynxBlob.blob.toBytes())
@@ -37,8 +38,14 @@ trait GraphModelPlusImpl extends GraphModelPlus {
 
   override def getSubProperty(value: LynxValue, subPropertyKey: String): LynxValue = {
     value match {
-      case lynxBlob: LynxBlob => LynxValue(getFistLine(value.asInstanceOf[LynxBlob]))
-      case _ => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxList].v.head.asInstanceOf[LynxBlob].blob.toBytes()))
+      case lynxBlob: LynxBlob => {
+        LynxValue(PluginUtil.callBlobMethod(lynxBlob.blob, "subProperty")
+          .getOrElse(throw new Exception(s"${lynxBlob.value.getClass.getName} does not have SubProperty $subPropertyKey"))(subPropertyKey))
+//        LynxValue(getFistLine(value.asInstanceOf[LynxBlob]))
+      }
+      case LynxNull => LynxNull
+      case _ => throw new Exception(s"Not supporting querying secondary properties of this data type")
+//      case _ => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxList].v.head.asInstanceOf[LynxBlob].blob.toBytes()))
     }
   }
 

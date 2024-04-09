@@ -3,9 +3,8 @@ package org.grapheco.pandadb.importer
 import io.netty.buffer.PooledByteBufAllocator
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.Sblob
-import org.grapheco.pandadb.importer.{CSVIOTools, ImporterFileReader, ImportCmd}
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, PluginUtil}
 
 import java.io.{ByteArrayInputStream, File, InputStream}
 import java.util.concurrent.atomic.AtomicInteger
@@ -37,72 +36,98 @@ trait SingleFileImporter extends Logging{
 
   protected def _getPropMap(lineArr: Array[String], propHeadMap: Map[Int, (Int, String)]): Map[Int, Any] = {
     var propMap: Map[Int, Any] = Map[Int, Any]()
+    val classNames: Seq[String] = PluginUtil.getClassNamesByInterface("org.grapheco.lynx.cypherplus.BlobExpand")
+    val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
     propHeadMap.foreach(kv => {
       val index = kv._1
       val propId = kv._2._1
-      val propValue: Any = try {
+      val propValue: Any =  {
         kv._2._2 match {
-          case "long" => lineArr(index).toLong
-          case "int" => lineArr(index).toInt
-          case "boolean" => lineArr(index).toBoolean
-          case "double" => lineArr(index).toDouble
+          case "long" => lineArr(index).replace("\"","").toLong
+          case "int" => lineArr(index).replace("\"","").toInt
+          case "boolean" => lineArr(index).replace("\"","").toBoolean
+          case "double" => lineArr(index).replace("\"","").toDouble
           case "string" => lineArr(index).replace("\"", "")
           case "blob" =>
-            val blobAddress = lineArr(index).trim
+            val blobAddress = lineArr(index).replace("\"", "").trim
             if(blobAddress=="\"\"" || blobAddress==""){
               Blob.makeBlob(0,null,null)
             }else{
-              val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
               if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
               else Blob.fromFile(new File(blobAddress))
             }
-          case "sblob" => Sblob(lineArr(index).trim.replace("[", "")
+          case "sblob" => Sblob(lineArr(index).replace("\"", "").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map { item =>
               val blobAddress = item.trim
-              val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
               if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
               else Blob.fromFile(new File(blobAddress))
             })
-          case "blob[]"=> lineArr(index).trim.replace("[", "")
+          case "blob[]"=> lineArr(index).replace("\"","").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map{item =>
               val blobAddress = item.trim
-              val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
               if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
               else Blob.fromFile(new File(blobAddress))
             }
-          case "long[]" => lineArr(index).trim.replace("[", "")
+          case "long[]" => lineArr(index).replace("\"","").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toLong).toArray[Any]
-          case "int[]" => lineArr(index).trim.replace("[", "")
+          case "int[]" => lineArr(index).replace("\"","").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toInt)
             .toArray[Any]
-          case "string[]" => lineArr(index).replace("[", "")
+          case "string[]" => lineArr(index).replace("\"","").replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(f => f.trim)
             .toArray[Any]
-          case "boolean[]" => lineArr(index).trim.replace("[", "")
+          case "boolean[]" => lineArr(index).replace("\"","").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toBoolean)
             .toArray[Any]
-          case "double[]" => lineArr(index).trim.replace("[", "")
+          case "double[]" => lineArr(index).replace("\"","").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
             .map(item => item.trim.toDouble)
             .toArray[Any]
-          case _ => lineArr(index).replace("\"", "")
+          case item if item.endsWith("[]")=> {
+            val className = classNames.find(x=>x.endsWith(item.trim.replace("[", "")
+              .replace("]", ""))).getOrElse(throw new Exception(s"No defined $item data type"))
+            lineArr(index).replace("\"", "").trim.replace("[", "")
+              .replace("]", "")
+              .split(cmd.arrayDelimeter)
+              .map { item =>
+                val blobAddress = item.trim
+                if (blobAddress == "") {
+                  null
+                }else{
+                  if (p.findFirstIn(blobAddress).isDefined) PluginUtil.callCompanionMethod(className,"fromURL",blobAddress)
+                  else PluginUtil.callCompanionMethod(className,"fromFile",blobAddress)
+                }
+              }
+          }
+          case item => {
+            val blobAddress = lineArr(index).replace("\"", "").trim
+            val className = classNames.find(x=>x.toLowerCase.endsWith(item.toLowerCase)).getOrElse(throw new Exception(s"No defined $item data type"))
+            if (blobAddress == "") {
+              null
+            } else {
+              if (p.findFirstIn(blobAddress).isDefined)
+                PluginUtil.callCompanionMethod(className,"fromURL",blobAddress)
+              else PluginUtil.callCompanionMethod(className,"fromFile",blobAddress)
+            }
+          }
         }
-      } catch {
-        case ex: Exception => throw new Exception(s"Bad content at ${lineArr.mkString(",")} in ${csvFile.getAbsoluteFile}, error occurs at column $index.")
       }
+//      catch {
+//        case ex: Exception => throw new Exception(s"Bad content at ${lineArr.mkString(",")} in ${csvFile.getAbsoluteFile}, error occurs at column $index.")
+//      }
       propMap += (propId -> propValue)
     })
     propMap

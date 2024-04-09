@@ -1,9 +1,14 @@
 package org.grapheco.pandadb.graph
 
 import org.grapheco.lynx._
+import org.grapheco.lynx.cypherplus.LynxBlob
+import org.grapheco.lynx.cypherplus.blob.BlobId
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey}
+import org.grapheco.pandadb.blob.SBlobPointer
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.node.NodeStoreSPI
 
 /**
@@ -28,7 +33,7 @@ case class PandaNode(longId: Long, labels: Seq[LynxNodeLabel], props: Seq[(Strin
   override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = properties.get(propertyKey.value)
 }
 
-case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI) extends LynxNode {
+case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI, blobStore: BlobStoreAPI) extends LynxNode {
   lazy val nodeValue: PandaNode = transfer(nodeStoreSPI)
   override val id: LynxId = LynxNodeId(longId)
 
@@ -40,7 +45,18 @@ case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI) extends LynxN
     val node = nodeStore.getNodeById(longId).get
     PandaNode(node.id,
       node.labelIds.map((id: Int) => LynxNodeLabel(nodeStore.getLabelName(id).get)).toSeq,
-      node.properties.map(kv=>(nodeStore.getPropertyKeyName(kv._1).getOrElse("unknown"), LynxValue(kv._2))).toSeq)
+      node.properties.toSeq.map{
+        case (keyId, value) => value match {
+          case sBlobPointer: SBlobPointer =>
+            (nodeStore.getPropertyKeyName(keyId).getOrElse("unknown"), LynxList(blobStore.getBlob(node.id, keyId.toString).map(LynxBlob).toList))
+          case blobId: BlobId =>
+            (nodeStore.getPropertyKeyName(keyId).getOrElse("unknown"), LynxBlob(blobStore.getBlob(node.id, blobId)))
+          case blobIds: Array[BlobId] =>
+            (nodeStore.getPropertyKeyName(keyId).getOrElse("unknown"), LynxList(blobStore.getBlobs(node.id, blobIds.toIterator).map(LynxBlob).toList))
+          case _ => (nodeStore.getPropertyKeyName(keyId).getOrElse("unknown"), LynxValue(value))
+        }
+      }
+    )
   }
 
   override def keys: Seq[LynxPropertyKey] = nodeValue.props.map(pair => LynxPropertyKey(pair._1))

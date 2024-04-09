@@ -6,7 +6,6 @@ import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNode, StoredNodeWithProperty}
-import org.grapheco.pandadb.graph.{LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
 
 import scala.collection.mutable.ArrayBuffer
 

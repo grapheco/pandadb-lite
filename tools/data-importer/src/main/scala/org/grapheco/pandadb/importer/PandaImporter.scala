@@ -130,6 +130,7 @@ object PandaImporter extends Logging {
     outRelationDB.close()
     relationTypeDB.close()
     nodeIdMapStore.close()
+    unstructuredDB.close()
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
