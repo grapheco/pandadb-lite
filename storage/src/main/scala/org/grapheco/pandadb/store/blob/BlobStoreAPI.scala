@@ -29,10 +29,10 @@ class BlobStoreAPI (db: KeyValueDB, arrayDB: Array[KeyValueDB]=Array.empty[KeyVa
     if(arrayDB.nonEmpty){
       val index = Math.abs(nodeOrRelationId % riNum).toInt
       blobs.foreach(blob => arrayDB(index).put(encodeKey(nodeOrRelationId, blob.blobId.id1)
-        , BlobSerializer.encodeBlob(blob.blob.getClass.getName.replaceAll("\\$",""),blob.blob.toBytes())))
+        , BlobSerializer.encodeBlob(blob.blob.getClass.getName.split("\\$")(0),blob.blob.toBytes())))
     }else {
       blobs.foreach(blob => db.put(encodeKey(nodeOrRelationId, blob.blobId.id1)
-        , BlobSerializer.encodeBlob(blob.blob.getClass.getName.replaceAll("\\$",""),blob.blob.toBytes())))
+        , BlobSerializer.encodeBlob(blob.blob.getClass.getName.split("\\$")(0),blob.blob.toBytes())))
     }
   }
 

@@ -8,6 +8,9 @@ import scala.collection.JavaConverters._
 import scala.collection.mutable.ArrayBuffer
 import scala.io.Source
 import TestClient.driver
+import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
+
+import java.time.{LocalDate, ZonedDateTime}
 
 object TestClient {
   val testConnectionPort = 7600
@@ -32,6 +35,24 @@ object TestClient {
 class TestClient extends Logging{
 
   @Test
+  def m1(): Unit ={
+
+    val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+    val date1 = LocalDate.now()
+    val dateTime1 = ZonedDateTime.now()
+//    create(n:brotherTime1) set n.name='LiGang',n.d = $d1,n.age = $d2
+//    match(n:brotherTime2) return n limit 10
+    val result = client.query(
+      """
+        |match(n:brotherTime2) return n limit 10
+        |""".stripMargin, Map("d1"->date1,"d2"->dateTime1))
+    result.map(x => x.get("n"))
+      .map(x => DataConversion.deLynxValue(x.get))
+      .foreach(println)
+    client.shutdown()
+  }
+
+  @Test
   def testm1(): Unit = {
     val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
 //    val result = client.query(
@@ -51,7 +72,7 @@ class TestClient extends Logging{
 
     val iter = client.query(
       """
-        |call db.index.fulltext.queryNodes('Message','content','see',20)
+        |create index on :Tag(name)
         |""".stripMargin)
     iter.foreach(println(_))
 //    while (iter.hasNext) {
@@ -103,7 +124,7 @@ class TestClient extends Logging{
       |    n.browserUsed AS browserUsed,
       |    p.id AS cityId,
       |    n.gender AS gender,
-      |    n.creationDate AS creationDate
+      |    n.ldbc_1000_post_creationDate.txt AS ldbc_1000_post_creationDate.txt
       |""".stripMargin
     ,
     """
@@ -111,7 +132,7 @@ class TestClient extends Logging{
       |WITH
       | message,
       | message.id AS messageId,
-      | message.creationDate AS messageCreationDate
+      | message.ldbc_1000_post_creationDate.txt AS messageCreationDate
       |ORDER BY messageCreationDate DESC, messageId ASC
       |LIMIT 10
       |MATCH (message)-[:REPLY_OF*0..]->(post:Post),
@@ -133,7 +154,7 @@ class TestClient extends Logging{
       |    friend.id AS personId,
       |    friend.firstName AS firstName,
       |    friend.lastName AS lastName,
-      |    r.creationDate AS friendshipCreationDate
+      |    r.ldbc_1000_post_creationDate.txt AS friendshipCreationDate
       |ORDER BY
       |    friendshipCreationDate DESC,
       |    toInteger(personId) ASC
@@ -142,7 +163,7 @@ class TestClient extends Logging{
     """
       |MATCH (m:Message {id:  $messageId })
       |RETURN
-      |    m.creationDate as messageCreationDate,
+      |    m.ldbc_1000_post_creationDate.txt as messageCreationDate,
       |    coalesce(m.content, m.imageFile) as messageContent
       |""".stripMargin
     ,
@@ -169,7 +190,7 @@ class TestClient extends Logging{
       |RETURN
       |    c.id AS commentId,
       |    c.content AS commentContent,
-      |    c.creationDate AS commentCreationDate,
+      |    c.ldbc_1000_post_creationDate.txt AS commentCreationDate,
       |    p.id AS replyAuthorId,
       |    p.firstName AS replyAuthorFirstName,
       |    p.lastName AS replyAuthorLastName
@@ -191,29 +212,262 @@ class TestClient extends Logging{
       |""".stripMargin
   )
 
-  @Test
-  def singleCypherTest(): Unit ={
-    val count = 10
-    val session = driver.session()
+  val relations = Array(
+    """
+      |match (p:Person{id:$personId})-[r:KNOWS*2]->(e) return count(e)
+      |""".stripMargin,
+    """
+      |match (p:Person{id:$personId})-[r:KNOWS*3]->(e) return count(e)
+      |""".stripMargin,
+    """
+      |match (p:Person{id:$personId})-[r:KNOWS*1..2]->(e:Person{firstName:$firstName}) return count(r)
+      |""".stripMargin,
+    """
+      |match (p:Person{id:$personId})-[r:KNOWS*3..4]->(e:Person{firstName:$firstName}) return count(r)
+      |""".stripMargin
 
-    val paramMessageId4 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_message_id.txt", 285, 10)
-    val arrayTime8: Array[Long] = paramMessageId4.map(messageId => {
+  )
+  val ldbcComplexes = Array(
+    """
+      |MATCH (countryX:Country {name: $countryXName }),
+      |      (countryY:Country {name: $countryYName }),
+      |      (person:Person {id: $personId })
+      |WITH person, countryX, countryY
+      |LIMIT 1
+      |MATCH (city:City)-[:IS_PART_OF]->(country:Country)
+      |WHERE country IN [countryX, countryY]
+      |WITH person, countryX, countryY, collect(city) AS cities
+      |MATCH (person)-[:KNOWS*1..2]-(friend)-[:IS_LOCATED_IN]->(city)
+      |WHERE NOT person=friend AND NOT city IN cities
+      |WITH DISTINCT friend, countryX, countryY
+      |MATCH (friend)<-[:HAS_CREATOR]-(message),
+      |      (message)-[:IS_LOCATED_IN]->(country)
+      |WHERE $endDate > message.creationDate >= $startDate AND
+      |      country IN [countryX, countryY]
+      |WITH friend,
+      |     CASE WHEN country=countryX THEN 1 ELSE 0 END AS messageX,
+      |     CASE WHEN country=countryY THEN 1 ELSE 0 END AS messageY
+      |WITH friend, sum(messageX) AS xCount, sum(messageY) AS yCount
+      |WHERE xCount>0 AND yCount>0
+      |RETURN friend.id AS friendId,
+      |       friend.firstName AS friendFirstName,
+      |       friend.lastName AS friendLastName,
+      |       xCount,
+      |       yCount,
+      |       xCount + yCount AS xyCount
+      |ORDER BY xyCount DESC, friendId ASC
+      |LIMIT 20
+      |""".stripMargin,
+    """
+      |MATCH (person:Person {id: $personId })-[:KNOWS]-(friend:Person),
+      |      (friend)<-[:HAS_CREATOR]-(post:Post)-[:HAS_TAG]->(tag)
+      |WITH DISTINCT tag, post
+      |WITH tag,
+      |     CASE
+      |       WHEN $startDate <= post.creationDate < $endDate THEN 1
+      |       ELSE 0
+      |     END AS valid,
+      |     CASE
+      |       WHEN post.creationDate < $startDate THEN 1
+      |       ELSE 0
+      |     END AS inValid
+      |WITH tag, sum(valid) AS postCount, sum(inValid) AS inValidPostCount
+      |WHERE postCount>0 AND inValidPostCount=0
+      |RETURN tag.name AS tagName, postCount
+      |ORDER BY postCount DESC, tagName ASC
+      |LIMIT 10
+      |""".stripMargin,
+    """
+      |MATCH (:Person {id:$personId})-[:KNOWS]-(friend:Person)<-[:HAS_CREATOR]-(message:Message)
+      |  RETURN count(message)
+      |""".stripMargin)
+
+  @Test
+  def relationNeoe4jTest(): Unit ={
+    val count = 10
+//    val paramsPersonId1 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 200, 10)
+//    val arrayTime1 = paramsPersonId1.map(personId => {
+//      TimeUtil.timingT("",  {
+//        val javaMap: java.util.Map[String, Object] = new java.util.HashMap[String, Object]()
+//        javaMap.put("personId", java.lang.Long.valueOf(personId))
+//        val session = driver.session()
+//        val result = session.run(relations(0), javaMap)
+//        while (result.hasNext) {
+//          val record = result.next()
+//          val list = record.keys().asScala.map(key => (key, record.get(key).toString))
+//          logger.info(list.mkString("|"))
+//        }
+//        session.close()
+//      })
+//    })
+//
+//    val paramsPersonId2 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 210, 10)
+//    val arrayTime2 = paramsPersonId2.map(personId=>{
+//      TimeUtil.timingT("", {
+//        val javaMap: java.util.Map[String, Object] = new java.util.HashMap[String, Object]()
+//        javaMap.put("personId", java.lang.Long.valueOf(personId))
+//        val session = driver.session()
+//        val result = session.run(relations(1), javaMap)
+//        while (result.hasNext) {
+//          val record = result.next()
+//          val list = record.keys().asScala.map(key => (key, record.get(key).toString))
+//          logger.info(list.mkString("|"))
+//        }
+//        session.close()
+//      })
+//    })
+
+//    val paramPersonId3:Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 220, 10)
+//    val paramFirstName3:Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_firstName.txt", 30, 10)
+//    val arrayTime3 = paramPersonId3.zip(paramFirstName3).map(personId=>{
+//      TimeUtil.timingT("", {
+//        val javaMap: java.util.Map[String, Object] = new java.util.HashMap[String, Object]()
+//        javaMap.put("personId", java.lang.Long.valueOf(personId._1))
+//        javaMap.put("firstName", personId._2)
+//        val session = driver.session()
+//        val result = session.run(relations(2), javaMap)
+//        while (result.hasNext) {
+//          val record = result.next()
+//          val list = record.keys().asScala.map(key => (key, record.get(key).toString))
+//          logger.info(list.mkString("|"))
+//        }
+//        session.close()
+//      })
+//    })
+    val paramPersonId4: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 250, 10)
+    val paramFirstName4: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_firstName.txt", 60, 10)
+    val arrayTime4 = paramPersonId4.zip(paramFirstName4).map(param=>{
       TimeUtil.timingT("", {
         val javaMap: java.util.Map[String, Object] = new java.util.HashMap[String, Object]()
-        javaMap.put("messageId", java.lang.Long.valueOf(messageId))
-        val result = session.run(queryArray(8), javaMap)
+        javaMap.put("personId", java.lang.Long.valueOf(param._1))
+        javaMap.put("firstName", param._2)
+        val session = driver.session()
+        val result = session.run(relations(3), javaMap)
         while (result.hasNext) {
           val record = result.next()
           val list = record.keys().asScala.map(key => (key, record.get(key).toString))
           logger.info(list.mkString("|"))
         }
+        session.close()
       })
     })
+//    printTestResult("relation1", count, arrayTime1)
+//    printTestResult("relation2", count, arrayTime2)
+//    printTestResult("relation3", count, arrayTime3)
+    printTestResult("relation4", count, arrayTime4)
+  }
 
-    val arrayTimes4: Array[Long] = paramMessageId4.map(messageId => {
+  @Test
+  def relationPandadbTest(): Unit ={
+    val count = 10
+//    val paramsPersonId1 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 200, 10)
+//    val arrayTime1 = paramsPersonId1.map(param=>{
+//      TimeUtil.timingT("", {
+//        val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+//        val iter = client.query(relations(0), Map("personId" -> param.toLong))
+//        while (iter.hasNext) {
+//          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
+//          logger.info(map.toList.mkString("|"))
+//        }
+//        client.shutdown()
+//      })
+//
+//    })
+//    val paramsPersonId2 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 210, 10)
+//    val arrayTime2 = paramsPersonId2.map(param=>{
+//      TimeUtil.timingT("", {
+//        val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+//        val iter = client.query(relations(1), Map("personId" -> param.toLong))
+//        while (iter.hasNext) {
+//          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
+//          logger.info(map.toList.mkString("|"))
+//        }
+//        client.shutdown()
+//      })
+//
+//    })
+//    val paramPersonId3: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 220, 10)
+//    val paramFirstName3: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_firstName.txt", 30, 10)
+//    val arrayTime3 = paramPersonId3.zip(paramFirstName3).map(param=>{
+//      TimeUtil.timingT("", {
+//        val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+//        val iter = client.query(relations(2), Map("personId" -> param._1.toLong, "firstName" -> param._2))
+//        while (iter.hasNext) {
+//          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
+//          logger.info(map.toList.mkString("|"))
+//        }
+//        client.shutdown()
+//      })
+//
+//    })
+
+
+    val paramPersonId4: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 250, 10)
+    val paramFirstName4: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_firstName.txt", 60, 10)
+    val arrayTime4 = paramPersonId4.zip(paramFirstName4).map(param=>{
       TimeUtil.timingT("", {
-        val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
-        val iter = client.query(queryArray(8), Map("messageId" -> messageId.toLong))
+        val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+        val iter = client.query(relations(3), Map("personId" -> param._1.toLong, "firstName" -> param._2))
+        while (iter.hasNext) {
+          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
+          logger.info(map.toList.mkString("|"))
+        }
+        client.shutdown()
+      })
+    })
+//    printTestResult("relation1", count, arrayTime1)
+//    printTestResult("relation2", count, arrayTime2)
+//    printTestResult("relation3", count, arrayTime3)
+    printTestResult("relation4", count, arrayTime4)
+  }
+
+  @Test
+  def neo4jLDBCComplexTest(): Unit ={
+    val count = 10
+    val paramPersonId1: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 320, 10)
+    val paramCreationDate1 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_post_creationDate.txt", 10, 10)
+    val paramCreationDate2 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_post_creationDate.txt", 20, 10)
+    val paramCountryName1 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_country_name.txt", 10, 10)
+    val paramCountryName2 = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_country_name.txt", 20, 10)
+    val arrayTime1 = paramPersonId1.zip(paramCreationDate1).zip(paramCreationDate2)
+      .map(x=>(x._1._1,x._1._2,x._2))
+      .zip(paramCountryName1).map(x=>(x._1._1,x._1._2,x._1._3,x._2))
+      .zip(paramCountryName2).map(x=>(x._1._1,x._1._2,x._1._3,x._1._4,x._2))
+      .map(param => {
+        TimeUtil.timingT("", {
+          val date1 = java.lang.Long.valueOf(param._2)
+          val date2 = java.lang.Long.valueOf(param._3)
+          val javaMap: java.util.Map[String, Object] = new java.util.HashMap[String, Object]()
+          javaMap.put("personId", java.lang.Long.valueOf(param._1))
+          javaMap.put("startDate", java.lang.Long.valueOf(Math.min(date1, date2)) )
+          javaMap.put("endDate", java.lang.Long.valueOf(Math.min(date1, date2)+1296000000L))
+          javaMap.put("maxDate", java.lang.Long.valueOf(Math.max(date2,date1)))
+          javaMap.put("countryXName", param._4)
+          javaMap.put("countryYName", param._5)
+          val session = driver.session()
+          logger.info(javaMap)
+          val result = session.run(ldbcComplexes(2), javaMap)
+          while (result.hasNext) {
+            val record = result.next()
+            val list = record.keys().asScala.map(key => (key, record.get(key).toString))
+            logger.info(list.mkString("|"))
+          }
+          session.close()
+        })
+      })
+    printTestResult("complex-3", count, arrayTime1)
+
+  }
+
+  @Test
+  def singleCypherTest(): Unit ={
+    val count = 10
+    val paramPersonId4: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_person_id.txt", 320, 10)
+    val paramFirstName4: Array[String] = loadParams("/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/tools/client/testSpace/testInput/ldbc_1000_post_creationDate.txt", 30, 10)
+    val arrayTime4 = paramPersonId4.zip(paramFirstName4).map(param => {
+      TimeUtil.timingT("", {
+        val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+        val iter = client.query(ldbcComplexes(2), Map("personId" -> param._1.toLong, "startDate" -> param._2))
         while (iter.hasNext) {
           val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
           logger.info(map.toList.mkString("|"))
@@ -222,9 +476,7 @@ class TestClient extends Logging{
       })
     })
 
-    printTestResult("neo4j", count, arrayTime8)
-    printTestResult("pandadb", count, arrayTimes4)
-    session.close()
+    printTestResult("complex-3", count, arrayTime4)
   }
 
   @Test

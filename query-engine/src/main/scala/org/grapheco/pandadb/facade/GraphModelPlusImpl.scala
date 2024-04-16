@@ -39,8 +39,7 @@ trait GraphModelPlusImpl extends GraphModelPlus {
   override def getSubProperty(value: LynxValue, subPropertyKey: String): LynxValue = {
     value match {
       case lynxBlob: LynxBlob => {
-        LynxValue(PluginUtil.callBlobMethod(lynxBlob.blob, "subProperty")
-          .getOrElse(throw new Exception(s"${lynxBlob.value.getClass.getName} does not have SubProperty $subPropertyKey"))(subPropertyKey))
+        LynxValue(PluginUtil.callBlobMethod(lynxBlob.blob, "subProperty").getOrElse(throw new Exception(s"${lynxBlob.value.getClass.getName} does not have SubProperty $subPropertyKey"))(subPropertyKey))
 //        LynxValue(getFistLine(value.asInstanceOf[LynxBlob]))
       }
       case LynxNull => LynxNull

@@ -67,7 +67,7 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
           val pair = item._1.split(":")
           if (pair(0) == "") throw new Exception(s"Missed property name in column ${item._2}.")
           val propId = PDBMetaData.getPropId(pair(0))
-          val propType = "long"
+          val propType = "string"
           (item._2, (propId, propType))
         }
       } else {
@@ -202,8 +202,8 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
 
   private def _wrapEdge(lineArr: Array[String]) = {
     val relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
-    val fromLabelId: Long = lineArr(fromIdIndex).replace("\"","").toLong
-    val toLabelId: Long = lineArr(toIdIndex).replace("\"","").toLong
+    val fromLabelId = lineArr(fromIdIndex).replace("\"","")
+    val toLabelId = lineArr(toIdIndex).replace("\"","")
 
     val fromId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(fromLabel), fromLabelId))
     val toId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(toLabel), toLabelId))

@@ -20,7 +20,7 @@ import scala.collection.parallel._
 
 object GraphFacadeESIndexTest{
   var db: GraphFacade = _
-  var dbPath = "/home/renhao/pandadb"
+  var dbPath = "/home/renhao/graph2.db"
 //  var dbPath = "/data/renhao/bio/ldbc_1000_new.db"
   @BeforeClass
   def onStart(): Unit = {
@@ -59,7 +59,7 @@ class GraphFacadeESIndexTest extends Logging{
   def temp(): Unit ={
     val result1 = GraphFacadeESIndexTest.db.cypher(
       """
-        |match (p:Person) return p limit 10
+        |call db.index.schema.statics
         |""".stripMargin)
 //    match (n:`江磊`{name:'123'}) delete n
     //    create (n:`江磊`{name:'123'}) return n

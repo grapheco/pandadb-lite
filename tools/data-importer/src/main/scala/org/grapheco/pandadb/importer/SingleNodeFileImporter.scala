@@ -58,7 +58,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
           val pair = item._1.split(":")
           if(pair(0)=="") throw new Exception(s"Missed property name in column ${item._2}.")
           val propId = PDBMetaData.getPropId(pair(0))
-          val propType = "long"
+          val propType = "string"
           (item._2, (propId, propType))
         }
       } else {
@@ -168,7 +168,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
 
   private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any]) = {
     val id = globalArgs.importerStatics.nodeCountAddBy(1L)
-    val labelNodeId = lineArr(idIndex).replace("\"","").toLong
+    val labelNodeId = lineArr(idIndex).replace("\"","")
     val labels: Array[String] = {
       if (labelIndex == -1){
         (relLabel.split(":")++fileLabels.split(":")).distinct

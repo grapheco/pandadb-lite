@@ -12,13 +12,18 @@ import scala.reflect.runtime.universe.MethodMirror
  * @Date: Created at 4/2/24 10:02 AM
  * @Modified By:
  */
-object PluginUtil {
+object PluginUtil extends Logging {
 
   private val mirror: ru.Mirror = ru.runtimeMirror(getClass.getClassLoader)
 
   def getPluginClassNames(): Seq[String] = {
     val jarPath = System.getProperty("user.dir") + "/plugins"
-    val jarFiles = new java.io.File(jarPath).listFiles.filter(_.getName.endsWith(".jar")).map(_.toURI.toURL)
+    var jarFiles: Array[java.net.URL] = Array.empty
+    try{
+      jarFiles = new java.io.File(jarPath).listFiles.filter(_.getName.endsWith(".jar")).map(_.toURI.toURL)
+    }catch {
+      case exception: Exception =>
+    }
     jarFiles.flatMap(jarFile => {
       val entries = new JarFile(jarFile.getFile).entries()
       val l = ListBuffer[String]()

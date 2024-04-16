@@ -61,7 +61,7 @@ setup_heap() {
 }
 
 build_classpath() {
-  CLASSPATH="${NEO4J_LIB}/*"
+  CLASSPATH="${NEO4J_LIB}/*:${NEO4J_PLUGINS}/*"
 
   # augment with tools.jar, will need JDK
   if [ "${JAVA_HOME:-}" ]; then
@@ -183,7 +183,8 @@ call_main_class() {
                      -cp "${CLASSPATH}" \
                      ${EXTRA_JVM_ARGUMENTS:-} \
                      $class_name "$@" "--conf=${NEO4J_CONF}/pandadb.conf")
-  nohup "${command_line[@]}" >>"${CONSOLE_LOG}" 2>&1 &
+  ${command_line[@]}
+#  nohup "${command_line[@]}" >>"${CONSOLE_LOG}" 2>&1 &
 #  exec "${JAVA_CMD}" ${JAVA_OPTS:--XX:+UseParallelGC} ${JAVA_MEMORY_OPTS_XMS-} ${JAVA_MEMORY_OPTS_XMX-} \
 #    -cp "${CLASSPATH}" \
 #    ${EXTRA_JVM_ARGUMENTS:-} \

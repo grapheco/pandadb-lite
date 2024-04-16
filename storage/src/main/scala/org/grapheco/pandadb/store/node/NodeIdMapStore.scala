@@ -11,21 +11,23 @@ import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
  * @Date: Created at 12/12/23 3:29 PM
  * @Modified By:
  */
-class NodeIdMapStore(path:String) {
+class NodeIdMapStore(path:String) extends BaseSerializer {
   val arrayDB = Array(RocksDBStorage.getDB(path+"db0"),RocksDBStorage.getDB(path+"db1")
     ,RocksDBStorage.getDB(path+"db2"),RocksDBStorage.getDB(path+"db3") )
   val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
-  def encodeKey(labelId: Int, labelNodeId:Long):Array[Byte] = {
+  def encodeKey(labelId: Int, labelNodeId:String):Array[Byte] = {
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeInt(labelId)
-    _bytebuf.writeLong(labelNodeId)
+    _encodeString(labelNodeId, _bytebuf)
+//    _bytebuf.writeLong(labelNodeId)
     BaseSerializer.releaseBuf(_bytebuf)
   }
-  def decodeNodeKey(bytes: Array[Byte]): (Int, Long) = {
+  def decodeNodeKey(bytes: Array[Byte]): (Int, String) = {
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
     val labelId = _bytebuf.readInt()
-    val LabelNodeId = _bytebuf.readLong()
+//    val LabelNodeId = _bytebuf.readLong()
+    val LabelNodeId = _decodeStringWithFlag(_bytebuf)
     _bytebuf.release()
     ( labelId, LabelNodeId)
   }
@@ -42,24 +44,24 @@ class NodeIdMapStore(path:String) {
     long
   }
 
-  def set(labelId: Int, labelNodeId:Long, nodeId: Long): Unit = {
-    val index = (Math.abs(labelNodeId)%4).toInt
+  def set(labelId: Int, labelNodeId:String, nodeId: Long): Unit = {
+    val index = (Math.abs(labelNodeId.hashCode)%4).toInt
     arrayDB(index).put(encodeKey(labelId, labelNodeId), encodeValue(nodeId))
   }
 
-  def get(labelId: Int, labelNodeId:Long): Array[Byte] = {
-    val index = (Math.abs(labelNodeId)%4).toInt
+  def get(labelId: Int, labelNodeId:String): Array[Byte] = {
+    val index = (Math.abs(labelNodeId.hashCode)%4).toInt
     arrayDB(index).get(encodeKey(labelId, labelNodeId))
   }
 
-  def getAll(labelId: Int, index:Int): Iterator[(Int,Long,Long)] = {
+  def getAll(labelId: Int, index:Int): Iterator[(Int,String,Long)] = {
     val keyPrefix = BaseSerializer.encodeInt(labelId)
     val iter = arrayDB(index).newIterator()
     iter.seek(keyPrefix)
-    new Iterator[(Int,Long,Long)]() {
+    new Iterator[(Int,String,Long)]() {
       override def hasNext: Boolean = iter.isValid && iter.key().startsWith(keyPrefix)
 
-      override def next(): (Int,Long,Long) = {
+      override def next(): (Int,String,Long) = {
         val key = decodeNodeKey(iter.key())
         val value = BaseSerializer.decodeLong(iter.value())
         iter.next()
