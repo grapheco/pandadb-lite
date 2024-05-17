@@ -1,5 +1,5 @@
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, SBlobPointer}
+import org.grapheco.pandadb.blob.{BlobIdGenerator, SBlobPointer}
 import org.grapheco.pandadb.importer.PandaImporter
 import org.junit.{Before, Test}
 
@@ -42,11 +42,9 @@ class TestSblobDataImport{
     val cmd =
       """
         |panda-admin-import
-        |--db-path=/data/renhao/bio/bio_100.db
-        |--nodes=Taxonomy=/data/renhao/bio/bio/import/ldbc_data/tag_0_0.csv
-        |--nodes=PubMed=/data/renhao/bio/bio/import/ldbc_data/comment_0_0.csv
-        |--relationships=produce=/data/renhao/bio/bio/import/ldbc_data/comment_hasTag_tag_0_0.csv
-        |--delimeter=| --array-delimeter=;
+        |--db-path=/home/renhao/graph2.db
+        |--nodes=dataset_archives=/home/renhao/graph/part.csv
+        |--delimeter=灬 --array-delimeter=;
         |""".stripMargin
 
 //    val cmd =
