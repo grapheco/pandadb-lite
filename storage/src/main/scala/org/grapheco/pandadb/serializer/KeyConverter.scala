@@ -133,6 +133,13 @@ object KeyConverter extends BaseSerializer {
     ByteUtils.setLong(bytes, bytes.length - NODE_ID_SIZE, nodeId)
     bytes
   }
+  def decodeIndexKey(bytes: Array[Byte]): (IndexId, Byte, Any, NodeId) ={
+    val indexId = ByteUtils.getLong(bytes, 0)
+    val typeId = ByteUtils.getByte(bytes, INDEX_ID_SIZE)
+    val any = BaseSerializer.decodeAny(bytes.slice(INDEX_ID_SIZE + 1, bytes.length-8))
+    val nodeId = ByteUtils.getLong(bytes, bytes.length-8)
+    (indexId, typeId, any, nodeId)
+  }
 
   def toIndexKey(indexId: IndexId, typeCode: Byte, value: Array[Byte]): Array[Byte] = {
     val bytes = new Array[Byte](INDEX_ID_SIZE + 1 + value.length)

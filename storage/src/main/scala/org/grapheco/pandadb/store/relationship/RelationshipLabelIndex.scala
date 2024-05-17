@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
+import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
 /**
@@ -12,30 +13,14 @@ import org.grapheco.pandadb.store.storage.KeyValueDB
 
 class RelationshipLabelIndex(db: KeyValueDB) {
 
-  def set(labelId: Int, relId: Long): Unit ={
-    val keyBytes = RelationshipSerializer.encodeRelationshipTypeKey(labelId, relId)
-    db.put(keyBytes, Array.emptyByteArray)
-  }
+  def set(labelId: TypeId, relId: RelationshipId): Unit = db.put(BaseSerializer.encodeLong(relId), BaseSerializer.encodeInt(labelId))
 
-  def delete(labelId: Int, relId: Long): Unit = {
-    val keyBytes = RelationshipSerializer.encodeRelationshipTypeKey(labelId, relId)
-    db.delete(keyBytes)
-  }
+  def delete(relId: RelationshipId): Unit = db.delete(BaseSerializer.encodeLong(relId))
 
-  def getRelations(labelId: Int): Iterator[Long] = {
-    val keyPrefix = RelationshipSerializer.encodeRelationshipTypeKey(labelId)
-    val iter = db.newIterator()
-    iter.seek(keyPrefix)
-
-    new Iterator[Long] (){
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(keyPrefix)
-
-      override def next(): Long = {
-        val relId: Long = BaseSerializer.decodeLong(iter.key(), keyPrefix.length)
-        iter.next()
-        relId
-      }
-    }
+  def getTypeId(relId: RelationshipId): Option[TypeId] = {
+    val value = db.get(BaseSerializer.encodeLong(relId))
+    if(value != null) Some(BaseSerializer.decodeInt(value))
+    else None
   }
 
   def close(): Unit = db.close()

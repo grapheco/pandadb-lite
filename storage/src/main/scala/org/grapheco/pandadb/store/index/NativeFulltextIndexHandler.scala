@@ -7,6 +7,8 @@ import org.apache.lucene.document.{Document, Field, StringField, TextField}
 import org.apache.lucene.index.{IndexWriter, IndexWriterConfig, Term}
 import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, LRUQueryCache, Query, SearcherManager, Sort, TermQuery}
 import org.apache.lucene.store.FSDirectory
+import org.grapheco.pandadb.serializer.BaseSerializer
+import org.grapheco.pandadb.serializer.KeyConverter.PropertyId
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 import org.grapheco.pandadb.util.Logging
 
@@ -22,6 +24,8 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
 
   private var directoryPaths: Seq[String] = _
   private var writers: Seq[IndexWriter] = _
+
+  override def getPropId: PropertyId = _index.propertyIds.head
 
   override def open(index: PandadbIndex, path: String, shardsNum:Int=4): IndexHandler = this.synchronized {
     logger.debug(s"opening $index from $path")
@@ -52,35 +56,34 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     searcherManagers.foreach(_.close())
   }
 
-  private def indexNodeWithoutCommit(node: StoredNodeWithProperty, forExactlySearch: Boolean) = {
+  private def indexNodeWithoutCommit(node: (Array[Byte], Long), forExactlySearch: Boolean) = {
     val doc = new Document()
-    doc.add(new StringField("_ID", node.id.toString, Field.Store.YES))// TODO opt indexing on node id
-    val kvs = try {
-      //TODO Some nodes with the same label do not have this attribute
-      _index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
-        null
-//        throw NodeAttribute404Exception(s"prop ${prop} of index ${_index} Not Indexed")
-      ).asInstanceOf[String])).filter(prop=>prop._2!=null)
-    } catch {
-      case e: ClassCastException => throw UnsupportedIndexingFieldTypeException(e.getMessage)// TODO opt indexing on int att
-      case e: Exception => throw e
+    doc.add(new StringField("_ID", node._2.toString, Field.Store.YES))// TODO opt indexing on node id
+//    val kvs = try {
+//      //TODO Some nodes with the same label do not have this attribute
+//      _index.propertyIds.map(prop => (prop.toString, node.properties.get(prop).getOrElse(
+//        null
+////        throw NodeAttribute404Exception(s"prop ${prop} of index ${_index} Not Indexed")
+//      ).asInstanceOf[String])).filter(prop=>prop._2!=null)
+//    } catch {
+//      case e: ClassCastException => throw UnsupportedIndexingFieldTypeException(e.getMessage)// TODO opt indexing on int att
+//      case e: Exception => throw e
+//    }
+    val kv = (_index.propertyIds.head.toString, BaseSerializer.decodeAny(node._1).asInstanceOf[String])
+    forExactlySearch match {
+      case true => doc.add(new StringField(kv._1, kv._2, Field.Store.NO))
+      case false => doc.add(new TextField(kv._1, kv._2, Field.Store.NO))
     }
-    kvs.foreach { kv =>
-      forExactlySearch match {
-        case true => doc.add(new StringField(kv._1, kv._2, Field.Store.NO))
-        case false => doc.add(new TextField(kv._1, kv._2, Field.Store.NO))
-      }
-    }
-    val writer_sub = writers(Math.abs(node.id % writers.length).toInt)
+    val writer_sub = writers(Math.abs(node._2 % writers.length).toInt)
     writer_sub.addDocument(doc)
   }
 
-  override def indexNode(node: StoredNodeWithProperty, forExactlySearch:Boolean) = {
-    indexNodeWithoutCommit(node, forExactlySearch)
+  override def indexNode(kv: (Array[Byte], Long), forExactlySearch:Boolean) = {
+    indexNodeWithoutCommit(kv, forExactlySearch)
     writers.foreach(_.commit())
   }
 
-  override def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch:Boolean) = {
+  override def indexBatch(nodes: Iterator[(Array[Byte], Long)], forExactlySearch:Boolean) = {
     nodes.foreach(indexNodeWithoutCommit(_, forExactlySearch))
     writers.foreach(_.commit())
   }
@@ -136,6 +139,10 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     close()
     if (fileDir.exists()) FileUtils.deleteDirectory(fileDir)
   }
+
+  override def updateIndex(array: Array[Byte], nodeId: Long, newValue: Array[Byte]): Unit = ???
+
+  override def deleteIndex(array: Array[Byte], nodeId: Long): Unit = ???
 }
 
 case class UnsupportedIndexingFieldTypeException(message: String) extends  Exception (message)

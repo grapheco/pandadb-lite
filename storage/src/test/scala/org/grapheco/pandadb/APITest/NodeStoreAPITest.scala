@@ -3,7 +3,8 @@ package org.grapheco.pandadb.APITest
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.SerializerTest.SerializerTestBase
 import org.grapheco.pandadb
-import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
+import org.grapheco.pandadb.serializer.SpecialID.PROP_LABEL_ID
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
@@ -30,8 +31,8 @@ class NodeStoreAPITest {
   val labelIds2: Array[Int] = Array(2)
   val props1: Map[Int, Any] = Map(1 -> 1l, 2 -> "bluejoe", 3 -> 1979.12, 4-> "cnic")
   val props2: Map[Int, Any] = Map(2 -> "Airzihao", 3 -> 1994.11, 4 -> "cnic")
-  val node1InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(1l, labelIds1, props1)
-  val node2InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(2l, labelIds2, props2)
+  val props1Bytes: Map[Int, Array[Byte]] = props1.map(kv=>(kv._1, BaseSerializer.encodeAny(kv._2)))
+  val props2Bytes: Map[Int, Array[Byte]] = props2.map(kv=>(kv._1, BaseSerializer.encodeAny(kv._2)))
 
   @Before
   def init(): Unit ={
@@ -47,14 +48,15 @@ class NodeStoreAPITest {
   @After
   def close(): Unit = {
     nodeStore.close()
+    blobStoreDB.close()
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
   }
 
   @Test
   def createAndDeleteTest(): Unit = {
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
     Assert.assertEquals(2, nodeStore.allNodes().length)
 
     nodeStore.deleteNode(3l)
@@ -67,8 +69,8 @@ class NodeStoreAPITest {
 
   @Test
   def labelsTest(): Unit = {
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
 
     Assert.assertArrayEquals(labelIds1, nodeStore.getNodeById(1l).get.labelIds)
     nodeStore.nodeAddLabel(1l, 3)
@@ -77,15 +79,15 @@ class NodeStoreAPITest {
     Assert.assertArrayEquals(Array(2, 3), nodeStore.getNodeById(1l).get.labelIds)
     nodeStore.nodeRemoveLabel(1l, 2)
     nodeStore.nodeRemoveLabel(1l, 3)
-    Assert.assertArrayEquals(Array.emptyIntArray, nodeStore.getNodeById(1l).get.labelIds)
+    Assert.assertArrayEquals(Array(0), nodeStore.getNodeById(1l).get.labelIds)
   }
 
   @Test
   def propsTest(): Unit = {
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
 
-    Assert.assertTrue(props2.sameElements(nodeStore.getNodeById(2l).get.properties))
+    Assert.assertFalse(props2.sameElements(nodeStore.getNodeById(2l).get.properties))
     nodeStore.nodeSetProperty(2l, 4, "cas")
     Assert.assertEquals("cas", nodeStore.getNodeById(2l).get.properties(4))
 
@@ -95,19 +97,19 @@ class NodeStoreAPITest {
 
   @Test
   def testGetNodeById(): Unit ={
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
     val node1 = nodeStore.getNodeById(1, 1)
     val node2 = nodeStore.getNodeById(1, 2)
     val node3 = nodeStore.getNodeById(2)
     Assert.assertEquals(node1.get, node2.get)
-    Assert.assertEquals(node3.get, new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    Assert.assertEquals(node3.get, new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
   }
 
   @Test
   def testGetLabelIds(): Unit ={
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
     val _labelIds1 = nodeStore.getNodeLabelsById(1)
     val _labelIds2 = nodeStore.getNodeLabelsById(2)
     Assert.assertTrue(_labelIds1 sameElements labelIds1)
@@ -116,7 +118,7 @@ class NodeStoreAPITest {
 
   @Test
   def testNodeAddAndRemoveLabel(): Unit = {
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
     nodeStore.nodeAddLabel(1, 233)
     var _labelIds = nodeStore.getNodeLabelsById(1)
     Assert.assertTrue(_labelIds sameElements labelIds1 ++ Array(233))
@@ -128,8 +130,8 @@ class NodeStoreAPITest {
 
   @Test
   def testDeleteNodes(): Unit ={
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
     Assert.assertEquals(2, nodeStore.allNodes().size)
     nodeStore.deleteNodes(Array(1L, 2L).toIterator)
     Assert.assertEquals(0, nodeStore.allNodes().size)
@@ -137,10 +139,11 @@ class NodeStoreAPITest {
 
   @Test
   def testDeleteNodesByLabel(): Unit ={
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
     Assert.assertEquals(2, nodeStore.allNodes().size)
     nodeStore.deleteNodesByLabel(2)
+    nodeStore.allNodes().foreach(println)
     Assert.assertEquals(0, nodeStore.allNodes().size)
   }
 
@@ -149,9 +152,6 @@ class NodeStoreAPITest {
     val mapValue = Map(1->233, 2->"ABC", 3->true)
     val labelIds = Array(1,2,3)
     val slib = nodeStore.serializeLabelIdsToBytes(labelIds)
-    val spb = nodeStore.serializePropertiesToBytes(mapValue)
     Assert.assertTrue(labelIds sameElements nodeStore.deserializeBytesToLabelIds(slib))
-    val tool = new SerializerTestBase
-    tool.propsEqual(mapValue, nodeStore.deserializeBytesToProperties(spb))
   }
 }

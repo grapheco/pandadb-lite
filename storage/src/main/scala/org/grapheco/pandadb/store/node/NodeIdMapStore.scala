@@ -19,7 +19,6 @@ class NodeIdMapStore(path:String) extends BaseSerializer {
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeInt(labelId)
     _encodeString(labelNodeId, _bytebuf)
-//    _bytebuf.writeLong(labelNodeId)
     BaseSerializer.releaseBuf(_bytebuf)
   }
   def decodeNodeKey(bytes: Array[Byte]): (Int, String) = {

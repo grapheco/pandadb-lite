@@ -1,4 +1,3 @@
-FROM openjdk:8-jdk-alpine
-COPY pandadb-server-all-in-one-0.4.5.jar pandadb-server-all-in-one-0.4.5.jar
-COPY pandadb.properties pandadb.properties
-COPY README.md README.md
+FROM openjdk:11
+COPY pandadb-server-0.4.7 pandadb-server-0.4.7
+ENTRYPOINT /pandadb-server-0.4.7/bin/pandadb start && tail -f /pandadb-server-0.4.7/logs/pandadb.log

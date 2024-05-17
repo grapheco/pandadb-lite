@@ -20,27 +20,31 @@ class IndexStore(db: KeyValueDB) extends Logging{
     db.put(KeyConverter.toIndexKey(indexId, typeCode, value, nodeId), Array.emptyByteArray)
   }
 
-  def set(indexId: IndexId, data: Iterator[(Any, Long)]): Unit = {
-    val writeOpt = new WriteOptions()
+  def set(indexId: IndexId, data: Iterator[(Array[Byte], Long)]): Unit = {
     val batch = new WriteBatch()
+    val writeOptions: WriteOptions = new WriteOptions()
+    writeOptions.setDisableWAL(true)
+    writeOptions.setIgnoreMissingColumnFamilies(true)
+    writeOptions.setSync(false)
     var i = 0
     while (data.hasNext) {
       val d = data.next()
       batch.put(
-        KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(d._1), IndexEncoder.encode(d._1), d._2),
+        KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(d._1), d._1, d._2),
         Array.emptyByteArray)
       if (i % 100000 == 0) {
-        db.write(writeOpt, batch)
+        db.write(writeOptions, batch)
         batch.clear()
       }
       i += 1
     }
-    db.write(writeOpt, batch)
+    db.write(writeOptions, batch)
+    batch.clear()
   }
 
-  def delete(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Unit = {
+  def delete(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Unit =
     db.delete(KeyConverter.toIndexKey(indexId, typeCode, value, nodeId))
-  }
+
 
   def deleteRange(indexId: IndexId): Unit = {
     db.deleteRange(KeyConverter.toIndexKey(indexId, 0, Array.emptyByteArray, 0.toLong),

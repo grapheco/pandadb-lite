@@ -29,8 +29,6 @@ class PandaDBServer(dbPath: String) {
      * 需要将查询出的数据不进行反序列化，直接传输
      * 拆分工作量较大，可以考虑先利用LynxRpcPlus里面工具进行序列化和反序列化
      * */
-    result
-    //result 进行序列化
 
     val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf

@@ -2,8 +2,10 @@ package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
 import org.grapheco.pandadb.serializer.SpecialID.NONE_LABEL_ID
-import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId}
+import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
+
+import java.nio.ByteBuffer
 
 /**
  * @Author: Airzihao
@@ -16,92 +18,31 @@ object NodeSerializer extends AbstractNodeSerializer {
 
   //The Buf should be cleared after each use, if not exported.
 //  private val _bytebuf = allocator.directBuffer()
-
-  override def encodeNodeKey(id: Long, labelIds: Array[Int]): Array[Array[Byte]] = {
+  override def encodeNodeKey(nodeId: NodeId, propId: PropertyId): Array[Byte] ={
     val _bytebuf = allocator.directBuffer()
-    labelIds.map(labelId => {
-      _bytebuf.writeInt(labelId)
-      _bytebuf.writeLong(id)
-      BaseSerializer.exportBuf(_bytebuf)
-    })
-
-  }
-
-  override def encodeNodeKey(id: Long, labelId: Int): Array[Byte] = {
-    val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeInt(labelId)
-    _bytebuf.writeLong(id)
+    _bytebuf.writeLong(nodeId)
+    _bytebuf.writeInt(propId)
     BaseSerializer.releaseBuf(_bytebuf)
   }
 
-  override def encodeNodeLabels(labelIds: Array[LabelId]): Array[Byte] = {
-    BaseSerializer.encodeArray(labelIds)
-  }
-
-  override def encodeNodeProperties(props: Map[Int, Any]): Array[Byte] = {
-    val _bytebuf = allocator.directBuffer()
-    BaseSerializer.encodePropMap(props, _bytebuf)
-    val bytes: Array[Byte] = BaseSerializer.releaseBuf(_bytebuf)
-    bytes
-  }
-
-  override def encodeNodeWithProperties(storedNodeWithProperty: StoredNodeWithProperty): Array[Byte] = {
-    storedNodeWithProperty.sourceBytes
-  }
-
-  override def encodeNodeWithProperties(id: Long, labelIDs: Array[Int], properties: Map[Int, Any]): Array[Byte] = {
-    val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeLong(id)
-    BaseSerializer.encodeArray(labelIDs, _bytebuf)
-    BaseSerializer.encodePropMap(properties, _bytebuf)
-    BaseSerializer.releaseBuf(_bytebuf)
-  }
-
-  override def decodeNodeWithProperties(bytes: Array[Byte]): StoredNodeWithProperty = {
+  override def decodeNodeKey(bytes: Array[Byte]): (NodeId, PropertyId) ={
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
-    val id: Long = _bytebuf.readLong()
-    val labelIDsTypeFlag = SerializerDataType(_bytebuf.readByte().toInt)
-    val labelIDs: Array[Int] = BaseSerializer.decodeArray(_bytebuf, labelIDsTypeFlag).asInstanceOf[Array[Int]]
-    _bytebuf.release()
-    new StoredNodeWithProperty(id, labelIDs, bytes)
-  }
-
-  def decodeNodeWithProperties(_byteBuf: ByteBuf, bytes: Array[Byte]): StoredNodeWithProperty = {
-    _byteBuf.writeBytes(bytes)
-    val id: Long = _byteBuf.readLong()
-    val labelIDsTypeFlag = SerializerDataType(_byteBuf.readByte().toInt)
-    val labelIDs: Array[Int] = BaseSerializer.decodeArray(_byteBuf, labelIDsTypeFlag).asInstanceOf[Array[Int]]
-    _byteBuf.clear()
-    new StoredNodeWithProperty(id, labelIDs, bytes)
-  }
-
-  override def decodePropertiesFromFullNode(bytes: Array[Byte]): Map[Int, Any] = {
-    val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeBytes(bytes)
-    val id: Long = _bytebuf.readLong()
-    val labelIDsTypeFlag = SerializerDataType(_bytebuf.readByte().toInt)
-    val labelIDs: Array[Int] = BaseSerializer.decodeArray(_bytebuf, labelIDsTypeFlag).asInstanceOf[Array[Int]]
-    val props: Map[Int, Any] = BaseSerializer.decodePropMap(_bytebuf)
-    _bytebuf.release()
-    props
-  }
-
-  override def decodeNodeKey(bytes: Array[Byte]): (NodeId, LabelId) = {
-    val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeBytes(bytes)
-    val labelId = _bytebuf.readInt()
     val nodeId = _bytebuf.readLong()
+    val propId = _bytebuf.readInt()
     _bytebuf.release()
-    (nodeId, labelId)
+    (nodeId, propId)
   }
 
-  def decodeNodeKey(_byteBuf: ByteBuf, bytes: Array[Byte]): (NodeId, LabelId) = {
-    _byteBuf.writeBytes(bytes)
-    val labelId = _byteBuf.readInt()
-    val nodeId = _byteBuf.readLong()
-    _byteBuf.clear()
-    (nodeId, labelId)
+  def encodeShardKey(labelId: Int): Array[Byte] ={
+    val buffer: ByteBuffer = ByteBuffer.allocate(4)
+    buffer.putInt(labelId)
+    buffer.array()
+  }
+
+  def decodeShardKey(byteArray: Array[Byte]): Int ={
+    val byteBuffer: ByteBuffer = ByteBuffer.wrap(byteArray)
+    byteBuffer.getInt
   }
 
   //NodeLabelKey: [nodeId, labelId]
@@ -149,5 +90,4 @@ object NodeSerializer extends AbstractNodeSerializer {
     _bytebuf.release()
     labelIds
   }
-
 }

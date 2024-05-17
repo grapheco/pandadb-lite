@@ -3,6 +3,7 @@ package org.grapheco.pandadb.store.index
 import org.apache.commons.io.FileUtils
 import org.grapheco.lynx
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
+import org.grapheco.pandadb.serializer.KeyConverter.PropertyId
 import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.util.Logging
 
@@ -11,9 +12,17 @@ import scala.collection.mutable.ArrayBuffer
 
 trait IndexHandler {
 
-  def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch: Boolean = false)
+//  def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch: Boolean = false)
 
-  def indexNode(node: StoredNodeWithProperty, forExactlySearch: Boolean = false)
+  def getPropId: PropertyId
+
+  def indexBatch(kvs: Iterator[(Array[Byte], Long)], forExactlySearch: Boolean = false)
+
+  def indexNode(kv: (Array[Byte], Long), forExactlySearch: Boolean = false)
+
+  def updateIndex(value: Array[Byte], nodeId: Long, newValue: Array[Byte])
+
+  def deleteIndex(array: Array[Byte], nodeId: Long)
 
   def search(terms: Map[String, Any]): Iterator[Long]
 

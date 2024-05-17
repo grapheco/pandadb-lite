@@ -2,6 +2,7 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
 import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobPointer, BlobWithId}
+import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
@@ -18,7 +19,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
                            inRelationDBPath: String, inRelationConfigPath: String,
                            outRelationDBPath: String, outRelationConfigPath: String,
                            relationLabelDBPath: String, relationLabelConfigPath: String,
-                           metaDB: KeyValueDB) extends RelationStoreSPI {
+                           metaDB: KeyValueDB, blobStore :BlobStoreAPI) extends RelationStoreSPI {
 
   private val relationDB = RocksDBStorage.getDB(relationDBPath, rocksdbConfigPath = relationConfigPath)
   private val relationStore = new RelationshipPropertyStore(relationDB)
@@ -32,16 +33,13 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
 
   private val propertyName = new PropertyNameStore(metaDB)
   private val relationIdGenerator = new IdGenerator(relationDB, 200)
-//  lazy private val blobStore = MinioCoordinateBlobClient
-
-  val NONE_TYPE_ID: Int = 0
 
   def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
     this(s"${dbPath}/${DBNameMap.relationDB}", rocksdbCfgPath,
       s"${dbPath}/${DBNameMap.inRelationDB}", rocksdbCfgPath,
       s"${dbPath}/${DBNameMap.outRelationDB}", rocksdbCfgPath,
       s"${dbPath}/${DBNameMap.relationLabelDB}", rocksdbCfgPath,
-      metaDB)
+      metaDB,new BlobStoreAPI(RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.unstructuredDB}")))
   }
 
   override def allRelationTypes(): Array[String] = relationTypeNameStore.mapString2Int.keys.toArray
@@ -66,48 +64,45 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
 
   override def addPropertyKey(keyName: String): Int = propertyName.getOrAddId(keyName)
 
-  override def getRelationById(relId: Long): Option[StoredRelationshipWithProperty] = relationStore.get(relId)
+  override def getRelationById(relId: Long): Option[StoredRelationship] = relationStore.get(relId)
+
+  override def getRelationTypeIdByID(relId: Long): Option[Int] = relationLabelStore.getTypeId(relId)
+
+  override def getRelationTypeNameById(relId: Long): Option[String]  =
+    relationLabelStore.getTypeId(relId).map(getRelationTypeNameById(_)).get
 
   override def getRelationIdsByRelationType(relationTypeId: Int): Iterator[Long] =
-    relationLabelStore.getRelations(relationTypeId)
+    relationStore.getRelIdByTypeId(relationTypeId)
+
+  override def getRelationsByRelationType(relationTypeId: Int): Iterator[StoredRelationship] =
+    relationStore.getByTypeId(relationTypeId)
 
   override def relationSetProperty(relationId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
     val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-    propertyValue match {
+    val value: Any = propertyValue match {
       case blobImpl: Blob =>
-        blobs.put(propertyKeyId, Array(BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)))
-      case blobImplArr: List[LynxBlob] => {
+        val blobWithId = BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)
+        blobs.put(propertyKeyId, Array(blobWithId))
+        blobWithId
+      case blobImplArr: List[LynxBlob] =>
         val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
         blobs.put(propertyKeyId, blobWithIds)
-      }
+        blobWithIds
       case blobImplArr: Array[Blob] =>
-        blobs.put(propertyKeyId, blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob)))
-      case _ =>
+        val blobWithIds: Array[BlobWithId] = blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob))
+        blobs.put(propertyKeyId, blobWithIds)
+      case _ => propertyValue
     }
-//    if (blobs.nonEmpty) {
-//      blobStore.putBlobs(relationId, blobs.flatMap(_._2))
-//    }
-    relationStore.get(relationId).foreach {
-      rel =>
-        propertyValue match {
-          case blobImpl: Blob =>
-            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)(0)))
-          case blobImplArr: List[LynxBlob] => {
-            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
-          }
-          case blobImplArr: Array[Blob] => {
-            relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> blobs(propertyKeyId)))
-          }
-          case _ => relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties ++ Map(propertyKeyId -> propertyValue))
-        }
+    if (blobs.nonEmpty) {
+      blobStore.putBlobs(relationId, blobs.flatMap(_._2))
     }
+    val typeId = relationLabelStore.getTypeId(relationId)
+    relationStore.set(relationId, typeId.get, propertyKeyId, value)
   }
 
-  override def relationRemoveProperty(relationId: Long, propertyKeyId: Int): Any = {
-    relationStore.get(relationId).foreach {
-      rel =>
-        relationStore.set(rel.id, rel.from, rel.to, rel.typeId, rel.properties - propertyKeyId)
-    }
+  override def relationRemoveProperty(relationId: Long, propertyKeyId: Int): Unit = {
+    val typeId = relationLabelStore.getTypeId(relationId)
+    relationStore.delete(relationId, propertyKeyId, typeId.get)
   }
 
   override def findToNodeIds(fromNodeId: Long): Iterator[Long] = outRelationStore.getNodeIds(fromNodeId)
@@ -121,13 +116,6 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     inRelationStore.getNodeIds(toNodeId, relationType)
 
   override def addRelation(relation: StoredRelationship): Unit = {
-    relationStore.set(relation)
-    inRelationStore.set(relation)
-    outRelationStore.set(relation)
-    relationLabelStore.set(relation.typeId, relation.id)
-  }
-
-  override def addRelation(relation: StoredRelationshipWithProperty): Unit = {
     relationStore.set(relation)
     inRelationStore.set(relation)
     outRelationStore.set(relation)
@@ -157,19 +145,31 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
           case _ => (key, value)
         }
     }
-//    if (blobs.nonEmpty) {
-//      blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
-//    }
-    addRelation(new StoredRelationshipWithProperty(relationshipId, fromId, toId, typeId, propsWithBlobId))
+    if (blobs.nonEmpty) blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
+    addRelation(StoredRelationship.createStoredRelationship(relationshipId, fromId, toId, typeId, propsWithBlobId))
   }
 
   override def deleteRelation(id: Long): Unit = {
-    relationStore.get(id).foreach {
-      relation =>
-        relationStore.delete(id)
-        inRelationStore.delete(relation)
-        outRelationStore.delete(relation)
-        relationLabelStore.delete(relation.typeId, relation.id)
+
+    val typeId = relationLabelStore.getTypeId(id)
+    if(typeId.nonEmpty){
+      relationLabelStore.delete(id)
+      val relFT = relationStore.getRelationWithoutProperty(id, typeId.get)
+      relationStore.delete(id, typeId.get)
+      if(relFT.nonEmpty){
+        inRelationStore.delete(relFT.get._1, typeId.get, relFT.get._2)
+        outRelationStore.delete(relFT.get._1, typeId.get, relFT.get._2)
+      }
+    }
+  }
+
+  def deleteRelation(id: Long, typeId: Int): Unit = {
+    relationLabelStore.delete(id)
+    relationStore.delete(id, typeId)
+    val relFT = relationStore.getRelationWithoutProperty(id, typeId)
+    if (relFT.nonEmpty) {
+      inRelationStore.delete(relFT.get._1, typeId, relFT.get._2)
+      outRelationStore.delete(relFT.get._1, typeId, relFT.get._2)
     }
   }
 
@@ -226,40 +226,27 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
 
   def getDBs(): mutable.Map[String, KeyValueDB] = mutable.Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
 
-  override def relSetType(relId: Long, relationTypeId: Int): Array[Int] = {
-    var addTypeCount = 0
-    var res = Array[Int]()
-    getRelationById(relId)
-      .foreach { relation =>
-        val oldTypeId = relation.typeId
-        if (oldTypeId != relationTypeId) {
-          relationLabelStore.delete(oldTypeId, relId)
-          relationLabelStore.set(relationTypeId, relId)
-          val relationship = new StoredRelationshipWithProperty(relId, relation.from, relation.to, relationTypeId, relation.properties)
-          relationStore.set(relationship)
-          inRelationStore.set(relationship)
-          outRelationStore.set(relationship)
-          inRelationStore.delete(relation)
-          outRelationStore.delete(relation)
-          addTypeCount += 1
-          res = Array(oldTypeId, addTypeCount)
-        }
-      }
-    res
+  override def relSetType(relId: Long, relationTypeId: Int): Unit = {
+
+    val oldTypeId = relationLabelStore.getTypeId(relId).get
+    relationLabelStore.delete(relId)
+    relationLabelStore.set(relationTypeId, relId)
+    val storedRelationship = relationStore.get(relId, oldTypeId).get
+    val storedRelationshipNew = StoredRelationship(relId, storedRelationship.from, storedRelationship.to, relationTypeId, storedRelationship.props)
+    relationStore.delete(relId, oldTypeId)
+    relationStore.set(storedRelationshipNew)
+    outRelationStore.delete(storedRelationship.from, oldTypeId, storedRelationship.to)
+    inRelationStore.delete(storedRelationship.from, oldTypeId, storedRelationship.to)
+    outRelationStore.set(storedRelationshipNew)
+    inRelationStore.set(storedRelationshipNew)
   }
 
-  override def relRemoveType(relId: Long, relationTypeId: Int): Int = {
-    var decreaseTypeCount = 0
-    getRelationById(relId).foreach { relation =>
-      if (relationTypeId == relation.typeId) {
-        relationLabelStore.delete(relationTypeId, relId)
-        relationStore.delete(relId)
-        inRelationStore.delete(relation)
-        outRelationStore.delete(relation)
-        decreaseTypeCount += 1
-      }
+  //Delete a relationship
+  override def relRemoveType(relId: Long, relationTypeId: Int): Unit = {
+    val oldTypeId = relationLabelStore.getTypeId(relId).get
+    if(oldTypeId==relationTypeId){
+      deleteRelation(relId, oldTypeId)
     }
-    decreaseTypeCount
   }
 }
 

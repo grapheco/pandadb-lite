@@ -32,13 +32,19 @@ trait RelationStoreSPI {
 
   def addPropertyKey(keyName: String): Int;
 
-  def relSetType(relId: Long, relationTypeId: Int):Array[Int]
+  def relSetType(relId: Long, relationTypeId: Int): Unit
 
-  def relRemoveType(relId: Long, relationTypeId: Int):Int
+  def relRemoveType(relId: Long, relationTypeId: Int): Unit
 
-  def getRelationById(relId: Long): Option[StoredRelationshipWithProperty];
+  def getRelationTypeIdByID(relId: Long): Option[Int]
+
+  def getRelationTypeNameById(relId: Long): Option[String]
+
+  def getRelationById(relId: Long): Option[StoredRelationship];
 
   def getRelationIdsByRelationType(relationTypeId: Int): Iterator[Long];
+
+  def getRelationsByRelationType(relationTypeId: Int): Iterator[StoredRelationship]
 
   def relationSetProperty(relationId: Long, propertyKeyId: Int, propertyValue: Any): Unit;
 
@@ -57,8 +63,6 @@ trait RelationStoreSPI {
   def newRelationId(): Long;
 
   def addRelation(relation: StoredRelationship): Unit
-
-  def addRelation(relation: StoredRelationshipWithProperty): Unit
 
   def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any])
 

@@ -1,8 +1,8 @@
 package org.grapheco.pandadb.serializer
 
 import io.netty.buffer.PooledByteBufAllocator
-import org.grapheco.pandadb.store.meta.TypeManager.{KeyType, NodeId, RelationshipId, TypeId}
-import org.grapheco.pandadb.store.relationship.{StoredRelationship, StoredRelationshipWithProperty}
+import org.grapheco.pandadb.store.meta.TypeManager.{KeyType, NodeId, PropertyId, RelationshipId, TypeId}
+import org.grapheco.pandadb.store.relationship.StoredRelationship
 
 /**
  * @Author: Airzihao
@@ -33,16 +33,7 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     BaseSerializer.releaseBuf(_bytebuf)
   }
 
-  override def decodeRelationshipWithProperties(bytes: Array[Byte]): StoredRelationshipWithProperty = {
-    val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeBytes(bytes)
-    val relationshipId: Long = _bytebuf.readLong()
-    val fromID: Long = _bytebuf.readLong()
-    val toID: Long = _bytebuf.readLong()
-    val typeID: Int = _bytebuf.readInt()
-    _bytebuf.release()
-    new StoredRelationshipWithProperty(relationshipId, fromID, toID, typeID, bytes)
-  }
+  override def decodeRelationshipWithProperties(bytes: Array[Byte]): StoredRelationship = ???
 
   // [relationId, fromId, toID, typeId, props]
   override def decodePropertiesFromFullRelationship(bytes: Array[Byte]): Map[Int, Any] = {
@@ -52,6 +43,22 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     val properties: Map[Int, Any] = BaseSerializer.decodePropMap(_bytebuf)
     _bytebuf.release()
     properties
+  }
+
+  def encodeRelationshipPropKey(relationshipId: RelationshipId, propId: PropertyId): Array[Byte] ={
+    val _bytebuf = allocator.directBuffer()
+    _bytebuf.writeLong(relationshipId)
+    _bytebuf.writeInt(propId)
+    BaseSerializer.releaseBuf(_bytebuf)
+  }
+
+  def decodeRelationshipPropKey(bytes: Array[Byte]): (RelationshipId, PropertyId) ={
+    val _bytebuf = allocator.directBuffer()
+    _bytebuf.writeBytes(bytes)
+    val relationshipId = _bytebuf.readLong()
+    val propId = _bytebuf.readInt()
+    _bytebuf.release()
+    (relationshipId, propId)
   }
 
   def encodeRelationshipKey(relationshipId: RelationshipId): Array[Byte] = {
@@ -100,8 +107,8 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
 
   def encodeRelationshipTypeKey(typeId: TypeId, relationshipId: RelationshipId): Array[Byte] = {
     val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeInt(typeId)
     _bytebuf.writeLong(relationshipId)
+    _bytebuf.writeInt(typeId)
     BaseSerializer.releaseBuf(_bytebuf)
   }
 
@@ -109,15 +116,6 @@ object RelationshipSerializer extends AbstractRelationshipSerializer {
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeInt(typeId)
     BaseSerializer.releaseBuf(_bytebuf)
-  }
-
-  def decodeRelationshipTypeKey(bytes: Array[Byte]): (TypeId, RelationshipId) = {
-    val _bytebuf = allocator.directBuffer()
-    _bytebuf.writeBytes(bytes)
-    val typeId = _bytebuf.readInt()
-    val relationshipId = _bytebuf.readLong()
-    _bytebuf.clear()
-    (typeId, relationshipId)
   }
 
   def encodeRelationshipTypeName(typeId: TypeId): Array[Byte] = {

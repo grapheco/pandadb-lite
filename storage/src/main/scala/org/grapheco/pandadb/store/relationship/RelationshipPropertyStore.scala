@@ -1,8 +1,9 @@
 package org.grapheco.pandadb.store.relationship
 
-import org.grapheco.pandadb.serializer.RelationshipSerializer
-import org.grapheco.pandadb.store.meta.TypeManager.RelationshipId
+import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
+import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId, TypeId}
 import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.serializer.SpecialID._
 
 /**
  * @Author: Airzihao
@@ -13,60 +14,129 @@ import org.grapheco.pandadb.store.storage.KeyValueDB
 class RelationshipPropertyStore(db: KeyValueDB) {
 
   def set(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
-    val keyBytes: Array[Byte] = RelationshipSerializer.encodeRelationshipKey(relationshipId)
-    val relationshipInBytes: Array[Byte] = RelationshipSerializer.encodeRelationship(relationshipId, fromId, toId, typeId, props)
-    db.put(keyBytes, relationshipInBytes)
+    val shardKey = NodeSerializer.encodeShardKey(typeId)
+    val relationKeyValue = RelationshipSerializer.encodeDirectedRelationshipKey(fromId, typeId, toId)
+    db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, REL_LABEL_ID), relationKeyValue, shardKey)
+    props.foreach(kv=>db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, kv._1), BaseSerializer.encodeAny(kv._2), shardKey))
   }
-  def set(relationship: StoredRelationshipWithProperty): Unit = {
-    val keyBytes = RelationshipSerializer.encodeRelationshipKey(relationship.id)
-    db.put(keyBytes, relationship.sourceBytes)
-  }
-
-
   def set(relationship: StoredRelationship): Unit = {
-    val keyBytes = RelationshipSerializer.encodeRelationshipKey(relationship.id)
-    val relationshipInBytes: Array[Byte] = RelationshipSerializer.encodeRelationship(relationship)
-    db.put(keyBytes, relationshipInBytes)
+    val relId = relationship.id
+    val shardKey = NodeSerializer.encodeShardKey(relationship.typeId)
+    val relationKeyValue = RelationshipSerializer.encodeDirectedRelationshipKey(relationship.from, relationship.typeId, relationship.to)
+    db.put(RelationshipSerializer.encodeRelationshipPropKey(relId, REL_LABEL_ID), relationKeyValue, shardKey)
+    relationship.props.foreach(kv => db.put(RelationshipSerializer.encodeRelationshipPropKey(relId, kv._1), kv._2, shardKey))
   }
 
-  def delete(relationshipId: RelationshipId): Unit = db.delete(RelationshipSerializer.encodeRelationshipKey(relationshipId))
+  def set(relationshipId: RelationshipId, typeId: TypeId, propId: PropertyId, value: Any): Unit =
+    db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, propId), BaseSerializer.encodeAny(value), NodeSerializer.encodeShardKey(typeId))
 
-  def get(relationshipId: RelationshipId): Option[StoredRelationshipWithProperty] = {
-    val keyBytes = RelationshipSerializer.encodeRelationshipKey(relationshipId)
-    val res = db.get(keyBytes)
-    if (res != null)
-      Some(RelationshipSerializer.decodeRelationshipWithProperties(res))
-    else
-      None
+  def delete(relationshipId: RelationshipId): Unit =
+    db.getShards()
+      .map(NodeSerializer.decodeShardKey(_))
+      .foreach(shardKey=>delete(relationshipId, shardKey))
+
+  def delete(relationshipId: RelationshipId, propertyId: PropertyId, typeId: TypeId): Unit =
+    db.delete(RelationshipSerializer.encodeRelationshipPropKey(relationshipId,propertyId),NodeSerializer.encodeShardKey(typeId))
+
+  def delete(relationshipId: RelationshipId, typeId: TypeId): Unit = {
+    val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 0)
+    val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, -1)
+    db.deleteRange(startId, endId, NodeSerializer.encodeShardKey(typeId))
   }
 
-  def exist(relationshipId: RelationshipId): Boolean = db.get(RelationshipSerializer.encodeRelationshipKey(relationshipId)) != null
+  def get(relationshipId: RelationshipId): Option[StoredRelationship] = {
+    db.getShards()
+      .map(NodeSerializer.decodeShardKey(_))
+      .foreach(shardKey=>{
+      val relStore = get(relationshipId, shardKey)
+      if(relStore.nonEmpty) return relStore
+    })
+    None
+  }
+  def get(relationshipId: RelationshipId, typeId: TypeId): Option[StoredRelationship] = {
+    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    val keyPrefix = BaseSerializer.encodeLong(relationshipId)
+    iter.seek(keyPrefix)
+    if(iter.isValid && iter.key().startsWith(keyPrefix)){
+      val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
+      val fromId = relIdValue._1
+      val toId = relIdValue._3
+      iter.next()
+      val props = scala.collection.mutable.Map[Int, Array[Byte]]()
+      while (iter.isValid && iter.key().startsWith(keyPrefix)){
+        props.put(RelationshipSerializer.decodeRelationshipPropKey(iter.key())._2, iter.value())
+        iter.next()
+      }
+      Some(StoredRelationship(relationshipId,fromId,toId,typeId = typeId, props = props.toMap))
+    }else None
+  }
 
-  def all(): Iterator[StoredRelationshipWithProperty] = {
-    new Iterator[StoredRelationshipWithProperty]{
-      val iter = db.newIterator()
-      iter.seekToFirst()
+  def getRelationWithoutProperty(relationshipId: RelationshipId, typeId: TypeId): Option[(NodeId, NodeId)] = {
+    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    val keyPrefix = BaseSerializer.encodeLong(relationshipId)
+    iter.seek(keyPrefix)
+    if(iter.isValid && iter.key().startsWith(keyPrefix)){
+      val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
+      val fromId = relIdValue._1
+      val toId = relIdValue._3
+      Some((fromId,toId))
+    }else None
+  }
 
+  def exist(relationshipId: RelationshipId): Boolean = db.getShards()
+    .map(NodeSerializer.decodeShardKey(_))
+    .forall(shardKey=>exist(relationshipId, shardKey))
+
+  def exist(relationshipId: RelationshipId, typeId: TypeId): Boolean =
+    db.get(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, REL_LABEL_ID), NodeSerializer.encodeShardKey(typeId)) != null
+
+  def all(): Iterator[StoredRelationship] = {
+    db.getShards().map(NodeSerializer.decodeShardKey(_))
+      .map(shardKey=>getByTypeId(shardKey))
+      .reduceOption(_ ++ _).getOrElse(Iterator.empty)
+  }
+
+  def getRelIdByTypeId(typeId: TypeId): Iterator[RelationshipId] = {
+    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    iter.seekToFirst()
+    new Iterator[RelationshipId] {
       override def hasNext: Boolean = iter.isValid
 
-      override def next(): StoredRelationshipWithProperty = {
-        val relation = RelationshipSerializer.decodeRelationshipWithProperties(iter.value())
+      override def next(): RelationshipId = {
+        val relationshipId = RelationshipSerializer.decodeRelationshipPropKey(iter.key())._1
         iter.next()
-        relation
+        while (iter.isValid && RelationshipSerializer.decodeRelationshipPropKey(iter.key())._2 != REL_LABEL_ID) {
+          iter.next()
+        }
+        relationshipId
       }
     }
   }
 
-  def count: Long = {
-    val iter = db.newIterator()
+  def getByTypeId(typeId: TypeId): Iterator[StoredRelationship] ={
+    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
     iter.seekToFirst()
-    var count:Long = 0
-    while (iter.isValid){
-      count+=1
-      iter.next()
+    new Iterator[StoredRelationship] {
+      override def hasNext: Boolean = {
+        iter.isValid
+      }
+      override def next(): StoredRelationship = {
+        val relationshipId = RelationshipSerializer.decodeRelationshipPropKey(iter.key())._1
+        val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
+        val fromId = relIdValue._1
+        val toId = relIdValue._3
+        val props = scala.collection.mutable.Map[Int, Array[Byte]]()
+        iter.next()
+        while (iter.isValid && RelationshipSerializer.decodeRelationshipPropKey(iter.key())._1==relationshipId){
+          props.put(RelationshipSerializer.decodeRelationshipPropKey(iter.key())._2, iter.value())
+          iter.next()
+        }
+        StoredRelationship(relationshipId,fromId,toId,typeId = typeId, props = props.toMap)
+      }
     }
-    count
   }
+
+  def count: Long = all.length
 
   def close(): Unit = {
     db.close()

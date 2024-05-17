@@ -9,7 +9,7 @@ import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
 import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.graph.{LynxNodeId, PandaNode}
-import org.grapheco.pandadb.serializer.{MetaDataSerializer, NodeSerializer}
+import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.index.IndexStoreAPI
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 import org.junit.{After, BeforeClass, Test}
@@ -20,7 +20,7 @@ import scala.collection.parallel._
 
 object GraphFacadeESIndexTest{
   var db: GraphFacade = _
-  var dbPath = "/home/renhao/graph2.db"
+  var dbPath = "/data/renhao/bio/ldbc_1000_cf.db"
 //  var dbPath = "/data/renhao/bio/ldbc_1000_new.db"
   @BeforeClass
   def onStart(): Unit = {
@@ -58,8 +58,10 @@ class GraphFacadeESIndexTest extends Logging{
   @Test
   def temp(): Unit ={
     val result1 = GraphFacadeESIndexTest.db.cypher(
+      //2205152771 id pId 1129  26388280798346
       """
-        |call db.index.schema.statics
+        |MATCH (:Person {id:'19791209755816'})-[:KNOWS]-(friend:Person)<-[:HAS_CREATOR]-(message)
+        |  RETURN count(message)
         |""".stripMargin)
 //    match (n:`江磊`{name:'123'}) delete n
     //    create (n:`江磊`{name:'123'}) return n
@@ -203,24 +205,6 @@ val date1 = LynxDate.now()
     val endNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("firstName")->LynxValue("Meera")), Map(LynxPropertyKey("firstName")->org.grapheco.lynx.runner.EQUAL))
     val iter = GraphFacadeESIndexTest.db.nodes(endNodeFilter)
     iter.foreach(println)
-  }
-
-  @Test
-  def m2(): Unit ={
-    val indexStoreAPI = new IndexStoreAPI("/home/renhao/ldbc1/ldbc1_dy.db")
-    indexStoreAPI.insertIndexRecord(4,933,288854L)
-    indexStoreAPI.insertIndexRecord(5,933,288855L)
-    indexStoreAPI.insertIndexRecord(6, "933", 288856L)
-    indexStoreAPI.find(4, 933).foreach(println)
-    indexStoreAPI.find(5, 933).foreach(println)
-    indexStoreAPI.find(6, "933").foreach(println)
-//    indexStoreAPI.dropIndex(5)
-    println("=================================================")
-    indexStoreAPI.find(4, 933).foreach(println)
-    indexStoreAPI.find(5, 933).foreach(println)
-    indexStoreAPI.find(6, "933").foreach(println)
-    indexStoreAPI.close()
-
   }
   @Test
   def indexingTest(): Unit = {

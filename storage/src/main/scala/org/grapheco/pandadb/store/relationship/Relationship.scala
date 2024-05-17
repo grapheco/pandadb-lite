@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.store.relationship
 
-import org.grapheco.pandadb.serializer.RelationshipSerializer
+import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
 
 /**
  * @Author: Airzihao
@@ -8,23 +8,18 @@ import org.grapheco.pandadb.serializer.RelationshipSerializer
  * @Date: Created at 7:24 上午 2022/1/26
  * @Modified By:
  */
-case class StoredRelationship(id: Long, from: Long, to: Long, typeId: Int, sourceBytes: Array[Byte] = Array.emptyByteArray) {
-  lazy val properties:Map[Int,Any] = Map.empty
+
+case class StoredRelationship(id: Long, from: Long, to: Long, typeId: Int, props: Map[Int, Array[Byte]] = Map.empty) {
+  val properties: Map[Int, Any] = props.mapValues(v => {
+    lazy val value: Any = BaseSerializer.decodeAny(v)
+    value
+  })
+  def invert() = StoredRelationship(id, to, from, typeId, props)
+  override def toString: String = s"<relationId: $id, fromId: $from, toId: $to, relationType:$typeId, properties:{${properties.toList.mkString(",")}}>"
 }
 
-class StoredRelationshipWithProperty(override val id: Long,
-                                     override val from: Long,
-                                     override val to: Long,
-                                     override val typeId: Int,
-                                     override val sourceBytes: Array[Byte])
-  extends StoredRelationship(id, from, to, typeId, sourceBytes) {
-
-  def this(id: Long, from: Long, to: Long, typeId: Int, props: Map[Int, Any]) = {
-    this(id, from, to, typeId, RelationshipSerializer.encodeRelationship(id, from, to, typeId, props))
+object StoredRelationship{
+  def createStoredRelationship(id: Long, from: Long, to: Long, typeId: Int, props: Map[Int, Any]): StoredRelationship ={
+    StoredRelationship(id, from, to, typeId, props.mapValues(BaseSerializer.encodeAny(_)))
   }
-
-  override lazy val properties: Map[Int, Any] = RelationshipSerializer.decodePropertiesFromFullRelationship(sourceBytes)
-  def invert() = new StoredRelationshipWithProperty(id, to, from, typeId, sourceBytes)
-
-  override def toString: String = s"<relationId: $id, relationType:$typeId, properties:{${properties.toList.mkString(",")}}>"
 }

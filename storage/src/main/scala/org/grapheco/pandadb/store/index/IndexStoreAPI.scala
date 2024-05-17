@@ -1,9 +1,8 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.serializer.{ByteUtils, KeyConverter}
+import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils, KeyConverter}
 import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator}
 import org.grapheco.pandadb.store.storage.RocksDBStorage
-import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty}
 
 class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) {
 
@@ -26,20 +25,20 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
     indexMetaStore
   }
 
-  def insertIndexRecord(indexId: IndexId, data: Any, id: Long): Unit = {
-    indexStore.set(indexId, IndexEncoder.typeCode(data), IndexEncoder.encode(data), id)
+  def insertIndexRecord(indexId: IndexId, data: Array[Byte], id: Long): Unit = {
+    indexStore.set(indexId, IndexEncoder.typeCode(data), data, id)
   }
 
-  def insertIndexRecordBatch(indexId: IndexId, data: Iterator[(Any, Long)]): Unit =
+  def insertIndexRecordBatch(indexId: IndexId, data: Iterator[(Array[Byte], Long)]): Unit =
     indexStore.set(indexId, data)
 
-  def updateIndexRecord(indexId: IndexId, value: Any, id: Long, newValue: Any): Unit = {
-    indexStore.update(indexId, IndexEncoder.typeCode(value), IndexEncoder.encode(value),
-      id, IndexEncoder.typeCode(newValue), IndexEncoder.encode(newValue))
+  def updateIndexRecord(indexId: IndexId, value: Array[Byte], id: Long, newValue: Array[Byte]): Unit = {
+    indexStore.update(indexId, IndexEncoder.typeCode(value), value,
+      id, IndexEncoder.typeCode(newValue), newValue)
   }
 
-  def deleteIndexRecord(indexId: IndexId, value: Any, id: Long): Unit ={
-    indexStore.delete(indexId, IndexEncoder.typeCode(value), IndexEncoder.encode(value), id)
+  def deleteIndexRecord(indexId: IndexId, value: Array[Byte], id: Long): Unit ={
+    indexStore.delete(indexId, IndexEncoder.typeCode(value), value, id)
   }
 
   def dropIndex(id: IndexId): Unit = {
@@ -63,8 +62,8 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
     }
   }
 
-  def find(indexId: IndexId, value: Any): Iterator[Long] =
-    findByPrefix(KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(value), IndexEncoder.encode(value)))
+  def find(indexId: IndexId, value: Array[Byte]): Iterator[Long] =
+    findByPrefix(KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(value), value))
 
   private def findRange(indexId:IndexId,
                         valueType: Byte,
@@ -99,21 +98,21 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
       KeyConverter.toIndexKey(
         indexId,
         IndexEncoder.STRING_CODE,
-        IndexEncoder.encode(string).take(string.getBytes().length / 8 + string.getBytes().length)))
+        BaseSerializer.encodeAny(string)))
 
   def findIntegerRange(indexId: IndexId,
                        startValue: Long = Long.MinValue,
                        endValue: Long = Long.MaxValue,
                        startClosed: Boolean = false,
                        endClosed: Boolean = false): Iterator[Long] =
-    findRange(indexId, IndexEncoder.INTEGER_CODE, IndexEncoder.encode(startValue), IndexEncoder.encode(endValue), startClosed, endClosed)
+    findRange(indexId, IndexEncoder.INTEGER_CODE, BaseSerializer.encodeAny(startValue), BaseSerializer.encodeAny(endValue), startClosed, endClosed)
 
   def findFloatRange(indexId: IndexId,
                      startValue: Double = Double.MinValue,
                      endValue: Double = Double.MinValue,
                      startClosed: Boolean = false,
                      endClosed: Boolean = false): Iterator[Long] =
-    findRange(indexId, IndexEncoder.FLOAT_CODE, IndexEncoder.encode(startValue), IndexEncoder.encode(endValue), startClosed, endClosed)
+    findRange(indexId, IndexEncoder.FLOAT_CODE, BaseSerializer.encodeAny(startValue), BaseSerializer.encodeAny(endValue), startClosed, endClosed)
 
   def close(): Unit = {
     indexDB.close()

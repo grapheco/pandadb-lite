@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.store.index
 
-import org.grapheco.pandadb.serializer.{ByteUtils, BaseSerializer}
+import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils, SerializerDataType}
 
 object IndexEncoder {
 
@@ -59,18 +59,18 @@ object IndexEncoder {
     }
   }
 
-  def typeCode(data: Any): Byte = {
-    data match {
-      case data: Boolean if data => TRUE_CODE
-      case data: Boolean if !data => FALSE_CODE
-      case data: Byte => INTEGER_CODE
-      case data: Short => INTEGER_CODE
-      case data: Int => INTEGER_CODE
-      case data: Float => FLOAT_CODE
-      case data: Long => INTEGER_CODE
-      case data: Double => FLOAT_CODE
-      case data: String => STRING_CODE
-      case data: Map[Int, Any] => MAP_CODE
+  def typeCode(data: Array[Byte]): Byte = {
+    val typeFlag = BaseSerializer.decodeAnyType(data)
+    typeFlag match {
+      case SerializerDataType.STRING => STRING_CODE
+      case SerializerDataType.INT => INTEGER_CODE
+      case SerializerDataType.LONG => INTEGER_CODE
+      case SerializerDataType.DOUBLE => FLOAT_CODE
+      case SerializerDataType.FLOAT => FLOAT_CODE
+      case SerializerDataType.BOOLEAN => {
+        val b:Boolean = BaseSerializer.decodeAny(data).asInstanceOf[Boolean]
+        if(b) TRUE_CODE else FALSE_CODE
+      }
       case data: Any => throw new Exception(s"this value type: ${data.getClass} is not supported")
       case _ => NULL
     }

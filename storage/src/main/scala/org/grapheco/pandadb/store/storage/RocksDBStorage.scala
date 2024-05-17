@@ -1,10 +1,13 @@
 package org.grapheco.pandadb.store.storage
 
 import org.grapheco.pandadb.exception.{ConfigException, DBOpenException, PandaDBException}
+import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.util.Logging
 import org.rocksdb._
 
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import scala.collection.JavaConverters._
 
 object RocksDBStorage extends Logging{
   RocksDB.loadLibrary()
@@ -57,8 +60,17 @@ object RocksDBStorage extends Logging{
         .setTargetFileSizeBase(256L * 1024L * 1024L) // maxBytesForLevelBase / 10 or 15
         .setTargetFileSizeMultiplier(2)
 
+      val dbOptions: DBOptions = new DBOptions(options)
+
+      val columnFamilyNames: java.util.List[Array[Byte]] = RocksDB.listColumnFamilies(options, path)
+      val columnFamilyDescriptors:java.util.List[ColumnFamilyDescriptor] = new java.util.ArrayList[ColumnFamilyDescriptor]
+      columnFamilyNames.forEach(n=>columnFamilyDescriptors.add(new ColumnFamilyDescriptor(n)))
+      if(columnFamilyDescriptors.size()==0) {
+        columnFamilyDescriptors.add(new ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY))
+      }
+      val columnFamilyHandles = new java.util.ArrayList[ColumnFamilyHandle]()
       try {
-        new RocksDBStorage(RocksDB.open(options, path))
+        new RocksDBStorage(RocksDB.open(dbOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyHandles.asScala)
       } catch {
         case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
       }
@@ -74,23 +86,56 @@ object RocksDBStorage extends Logging{
   }
 }
 
-class RocksDBStorage(val rocksDB: RocksDB) extends KeyValueDB {
+class RocksDBStorage(val rocksDB: RocksDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) extends KeyValueDB {
 
-  override def get(key: Array[Byte]): Array[Byte] = {
-    rocksDB.get(key)
+  private val defaultHandler = rocksDB.getDefaultColumnFamily
+  private val cfHandlers = new ConcurrentHashMap[Int, ColumnFamilyHandle]()
+  columnFamilyHandles.foreach(handler=> cfHandlers.put(NodeSerializer.decodeShardKey(handler.getName), handler))
+
+  override def getShards(): Array[Array[Byte]] = {
+    cfHandlers.values.toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName).toArray
+      .filter(x=> !x.sameElements(Array(100,101,102,97,117,108,116))) //filter defaultHandler
   }
 
-  override def compactRange(start:Array[Byte], end:Array[Byte]): Unit ={
-    rocksDB.compactRange(start, end)
+  override def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle ={
+    if(cf==null) return defaultHandler
+    val cfLabel = NodeSerializer.decodeShardKey(cf)
+    synchronized{
+      val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
+      if (handle != null) handle else {
+        val handler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
+        cfHandlers.put(cfLabel, handler)
+        handler
+      }
+    }
   }
 
-  override def put(key: Array[Byte], value: Array[Byte]): Unit = rocksDB.put(key, value)
+  override def get(key: Array[Byte], shardKey: Array[Byte]=null): Array[Byte] = {
+    rocksDB.get(getCFHandler(shardKey), key)
+  }
+
+  override def compactRange(start:Array[Byte], end:Array[Byte], shardKey: Array[Byte]=null): Unit ={
+     rocksDB.compactRange(getCFHandler(shardKey), start, end)
+  }
+
+  override def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]=null): Unit = rocksDB.put(getCFHandler(shardKey), key, value)
 
   override def write(option: Any, batch: Any): Unit = rocksDB.write(option.asInstanceOf[WriteOptions], batch.asInstanceOf[WriteBatch])
 
-  override def delete(key: Array[Byte]): Unit = rocksDB.delete(key)
+  override def deleteShard(shardKey: Array[Byte]): Unit = {
+    val handler = getCFHandler(shardKey)
+    rocksDB.dropColumnFamily(handler )
+    rocksDB.destroyColumnFamilyHandle(handler)
+    cfHandlers.remove(NodeSerializer.decodeShardKey(shardKey))
+    getCFHandler(shardKey)
+  }
 
-  override def deleteRange(key1: Array[Byte], key2: Array[Byte]): Unit = rocksDB.deleteRange(key1, key2)
+  override def delete(key: Array[Byte], shardKey: Array[Byte]=null): Unit = rocksDB.delete(getCFHandler(shardKey), key)
+
+  override def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]=null): Unit = {
+    rocksDB.deleteRange(getCFHandler(shardKey), key1, key2)
+    rocksDB.compactRange(getCFHandler(shardKey),null,null)
+  }
 
   override def newIterator(): KeyValueIterator = {
     val iter = rocksDB.newIterator()
@@ -115,7 +160,34 @@ class RocksDBStorage(val rocksDB: RocksDB) extends KeyValueDB {
     }
   }
 
+  override def newIterator(shardKey: Array[Byte]): KeyValueIterator = {
+    val iter = rocksDB.newIterator(getCFHandler(shardKey))
+    new KeyValueIterator {
+      override def isValid: Boolean = iter.isValid
+
+      override def seek(key: Array[Byte]): Unit = iter.seek(key)
+
+      override def seekToFirst(): Unit = iter.seekToFirst()
+
+      override def seekToLast(): Unit = iter.seekToLast()
+
+      override def seekForPrev(key: Array[Byte]): Unit = iter.seekForPrev(key)
+
+      override def next(): Unit = iter.next()
+
+      override def prev(): Unit = iter.prev()
+
+      override def key(): Array[Byte] = iter.key()
+
+      override def value(): Array[Byte] = iter.value()
+    }
+  }
+
   override def flush(): Unit = rocksDB.flush(new FlushOptions)
 
-  override def close(): Unit = rocksDB.close()
+  override def close(): Unit = {
+    cfHandlers.values.toArray.foreach(_.asInstanceOf[ColumnFamilyHandle].close())
+    defaultHandler.close()
+    rocksDB.close()
+  }
 }

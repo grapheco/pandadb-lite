@@ -2,7 +2,7 @@ package org.grapheco.pandadb.ldbc.performance
 
 import org.grapheco.pandadb.exception.{LabelNotFoundException, PandaDBException}
 import org.grapheco.pandadb.ldbc.performance.Tools.printTimeCalculateResult
-import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationshipWithProperty}
+import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationship}
 import org.grapheco.pandadb.util.Logging
 
 import scala.collection.mutable.ArrayBuffer
@@ -32,10 +32,10 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
     addAndDeleteRelation(rels)
   }
 
-  private def prepareRelationData(): Array[StoredRelationshipWithProperty] ={
+  private def prepareRelationData(): Array[StoredRelationship] ={
     val _relationLabels = relationshipStore.allRelationTypes()
     logger.info(s"all relation types: [${_relationLabels.mkString(",")}]")
-    val testInRelationData: ArrayBuffer[StoredRelationshipWithProperty] = ArrayBuffer.empty
+    val testInRelationData: ArrayBuffer[StoredRelationship] = ArrayBuffer.empty
     _relationLabels.foreach(rType => {
       val tId = relationshipStore.getRelationTypeId(rType)
       if (tId.isDefined){
@@ -48,7 +48,7 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
     testInRelationData.toArray
   }
 
-  private def getRelationByIdTest(data: Array[StoredRelationshipWithProperty]): Unit ={
+  private def getRelationByIdTest(data: Array[StoredRelationship]): Unit ={
     data.foreach(r => {
       testTemplate(() => relationshipStore.getRelationById(r.id).get)
     })
@@ -56,7 +56,7 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
     costArray.clear()
     println()
   }
-  private def findInRelationTest(data: Array[StoredRelationshipWithProperty]): Unit ={
+  private def findInRelationTest(data: Array[StoredRelationship]): Unit ={
     data.foreach(r => {
       testTemplate(() => {
         val res = relationshipStore.findInRelations(r.to, Option(r.typeId)).slice(0, 10).toArray
@@ -66,7 +66,7 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
     costArray.clear()
     println()
   }
-  private def updateRelationTest(data: Array[StoredRelationshipWithProperty]): Unit ={
+  private def updateRelationTest(data: Array[StoredRelationship]): Unit ={
     data.foreach(r => {
       testTemplate(() => relationshipStore.relationSetProperty(r.id, 233, "test relation property set"))
     })
@@ -82,7 +82,7 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
     println()
   }
 
-  private def addAndDeleteRelation(data: Array[StoredRelationshipWithProperty]): Unit ={
+  private def addAndDeleteRelation(data: Array[StoredRelationship]): Unit ={
     data.foreach(r => {
       testTemplate(() => relationshipStore.deleteRelation(r.id))
     })

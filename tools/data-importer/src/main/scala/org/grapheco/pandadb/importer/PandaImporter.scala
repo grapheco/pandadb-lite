@@ -83,7 +83,7 @@ object PandaImporter extends Logging {
     val nodeLabelDB = nodeStore.getDBs()("nodeLabelDB")
     val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(relationDBPath, importCmd.rocksDBConfFilePath, inRelationDBPath, importCmd.rocksDBConfFilePath,
-      outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB)
+      outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB, new BlobStoreAPI(unstructuredDB))
     val relationDB = relationStore.getDBs()("relationDB")
     val inRelationDB = relationStore.getDBs()("inRelationDB")
     val outRelationDB = relationStore.getDBs()("outRelationDB")

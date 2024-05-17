@@ -109,24 +109,21 @@ object BaseSerializer extends BaseSerializer {
     _encodeAny(value,_bytebuf)
     BaseSerializer.releaseBuf(_bytebuf)
   }
+
+  def decodeAnyType(bytes: Array[Byte]): SerializerDataType.Value ={
+    val _bytebuf = allocator.directBuffer()
+    _bytebuf.writeBytes(bytes)
+    val typeFlag = _getAnyType(_bytebuf)
+    _bytebuf.release()
+    typeFlag
+  }
+
   def decodeAny(bytes: Array[Byte]): Any ={
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
-    val typeFlag = SerializerDataType(_bytebuf.readByte().toInt)
-    typeFlag match {
-      case SerializerDataType.STRING => _decodeStringWithoutFlag(_bytebuf)
-      case SerializerDataType.INT => _bytebuf.readInt()
-      case SerializerDataType.LONG => _bytebuf.readLong()
-      case SerializerDataType.ARRAY_STRING => decodeArray[String](_bytebuf, SerializerDataType.ARRAY_STRING)
-      case SerializerDataType.ARRAY_INT => decodeArray[Int](_bytebuf, SerializerDataType.ARRAY_INT)
-      case SerializerDataType.ARRAY_LONG => decodeArray[Long](_bytebuf, SerializerDataType.ARRAY_LONG)
-      case SerializerDataType.ARRAY_DOUBLE => decodeArray[Double](_bytebuf, SerializerDataType.ARRAY_DOUBLE)
-      case SerializerDataType.ARRAY_FLOAT => decodeArray[Float](_bytebuf, SerializerDataType.ARRAY_FLOAT)
-      case SerializerDataType.ARRAY_BOOLEAN => decodeArray[Boolean](_bytebuf, SerializerDataType.ARRAY_BOOLEAN)
-      case SerializerDataType.ARRAY_BLOBPOINTER => decodeArray[BlobPointer](_bytebuf, SerializerDataType.ARRAY_BLOBPOINTER)
-      case SerializerDataType.ARRAY_ANY => decodeArray[Any](_bytebuf, SerializerDataType.ARRAY_ANY)
-      case _ => throw new Exception("unexcepted type flag")
-    }
+    val value = _decodeAny(_bytebuf)
+    _bytebuf.release()
+    value
   }
 
 }
@@ -277,7 +274,6 @@ trait BaseSerializer {
         byteBuf.writeInt(len)
         anyArr.foreach(item => _encodeAny(item, byteBuf))
       }
-
     }
     byteBuf
   }
@@ -364,6 +360,11 @@ trait BaseSerializer {
       case _ => _encodeString(value.asInstanceOf[String], byteBuf)
     }
     byteBuf
+  }
+
+  protected def _getAnyType[_](byteBuf: ByteBuf): SerializerDataType.Value = {
+    val typeFlag = SerializerDataType(byteBuf.readByte().toInt)
+    typeFlag
   }
 
   protected def _decodeAny[_](byteBuf: ByteBuf): Any = {

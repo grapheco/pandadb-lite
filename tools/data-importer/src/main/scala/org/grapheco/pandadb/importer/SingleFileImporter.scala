@@ -7,7 +7,9 @@ import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.util.{Logging, PluginUtil}
 
 import java.io.{ByteArrayInputStream, File, InputStream}
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
+import java.time.format.DateTimeFormatter
 import scala.collection.mutable
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
@@ -48,6 +50,11 @@ trait SingleFileImporter extends Logging{
           case "boolean" => lineArr(index).replace("\"","").toBoolean
           case "double" => lineArr(index).replace("\"","").toDouble
           case "string" => lineArr(index).replace("\"", "")
+          case "date" => {
+            val dateStr = lineArr(index).replace("\"", "")
+            val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+            LocalDate.parse(dateStr, formatter)
+          }
           case "blob" =>
             val blobAddress = lineArr(index).replace("\"", "").trim
             if(blobAddress=="\"\"" || blobAddress==""){

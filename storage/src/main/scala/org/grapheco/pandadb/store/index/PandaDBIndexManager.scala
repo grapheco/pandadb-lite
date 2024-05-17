@@ -30,7 +30,7 @@ class PandaDBIndexManager(indexStoreAPI: IndexStoreAPI, _nodeStore: NodeStoreSPI
     indexMetaStore.add(pandaIndex)
     indexingQueue = indexingQueue andThen {
       case _ => try {
-        handler.indexBatch(nodeStore.getNodesByLabel(pandaIndex.labelId))
+        handler.indexBatch(nodeStore.getPropsByLabel(pandaIndex.labelId, pandaIndex.propertyIds.head))
         putCache(handler, indexMetaStore.changeStatus(pandaIndex, IndexStatus.ready.id))
         logger.info(s"Index $indexName building finished")
       } catch {

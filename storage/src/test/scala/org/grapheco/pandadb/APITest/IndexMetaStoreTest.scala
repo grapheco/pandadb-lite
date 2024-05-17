@@ -20,8 +20,6 @@ class IndexMetaStoreTest {
   val labelIds2: Array[Int] = Array(2)
   val props1: Map[Int, Any] = Map(1 -> 1l, 2 -> "bluejoe", 3 -> 1979.12, 4-> "cnic")
   val props2: Map[Int, Any] = Map(2 -> "Airzihao", 3 -> 1994.11, 4 -> "cnic")
-  val node1InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(1l, labelIds1, props1)
-  val node2InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(2l, labelIds2, props2)
 
   @Before
   def init(): Unit ={

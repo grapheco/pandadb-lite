@@ -55,7 +55,9 @@ trait NodeStoreSPI {
 
   def getNodeById(nodeId: Long, label: Option[Int]): Option[StoredNodeWithProperty]
 
-  def getNodesByLabel(labelId: Int): Iterator[StoredNodeWithProperty];
+  def getNodesByLabel(labelId: Int): Iterator[StoredNodeWithProperty]
+
+  def getPropsByLabel(labelId: Int, propId: Int): Iterator[(Array[Byte], Long)]
 
 //  def getNodesByIds(labelId: Int, ids: Seq[Long]): Iterator[StoredNodeWithProperty];
 

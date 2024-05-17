@@ -1,8 +1,6 @@
 package org.grapheco.pandadb.serializer
 
-import io.netty.buffer.ByteBuf
-import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId}
-import org.grapheco.pandadb.store.node.StoredNodeWithProperty
+import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 
 /**
  * @Author: Airzihao
@@ -11,21 +9,8 @@ import org.grapheco.pandadb.store.node.StoredNodeWithProperty
  * @Modified By:
  */
 trait AbstractNodeSerializer extends BaseSerializer {
-  def encodeNodeKey(id: Long, labelIds: Array[Int]): Array[Array[Byte]]
 
-  def encodeNodeKey(id: Long, labelId: Int): Array[Byte]
+  def encodeNodeKey(id: Long, propId: PropertyId): Array[Byte]
 
-  def encodeNodeLabels(labelIds: Array[LabelId]): Array[Byte]
-
-  def encodeNodeProperties(props: Map[Int, Any]): Array[Byte]
-
-  def encodeNodeWithProperties(storedNodeWithProperty: StoredNodeWithProperty): Array[Byte]
-
-  def encodeNodeWithProperties(id: Long, labelIDs: Array[Int], properties: Map[Int, Any]): Array[Byte]
-
-  def decodeNodeWithProperties(bytes: Array[Byte]): StoredNodeWithProperty
-
-  def decodePropertiesFromFullNode(bytes: Array[Byte]): Map[Int, Any]
-
-  def decodeNodeKey(bytes: Array[Byte]): (NodeId, LabelId)
+  def decodeNodeKey(bytes: Array[Byte]): (NodeId, PropertyId)
 }

@@ -28,13 +28,4 @@ class RelationshipSerializerTest {
   val serializedRelationship2 =
     RelationshipSerializer.encodeRelationship(relationshipID2, fromID2, toID2, typeID2, props2)
 
-  @Test
-  def testSingleRelationship(): Unit = {
-    val relationship = RelationshipSerializer.decodeRelationshipWithProperties(serializedRelationship1)
-    Assert.assertEquals(relationshipID1, relationship.id)
-    Assert.assertEquals(fromID1, relationship.from)
-    Assert.assertEquals(toID1, relationship.to)
-    Assert.assertEquals(typeID1, relationship.typeId)
-  }
-
 }

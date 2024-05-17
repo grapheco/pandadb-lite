@@ -58,7 +58,7 @@ object GraphDatabaseBuilder extends Logging {
     val relationMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(s"${dataPath}/${DBNameMap.relationDB}", "default",
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
-      s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+      s"${dataPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB, blobStore)
 
     val indexStoreAPI = new IndexStoreAPI(dataPath)
     val indexManager: PandaDBIndexManager = new PandaDBIndexManager(indexStoreAPI, nodeStore)

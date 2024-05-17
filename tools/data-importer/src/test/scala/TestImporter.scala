@@ -59,7 +59,7 @@ class TestImporter {
     val relationMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.relationMetaDB}")
     relationshipStore = new RelationshipStoreAPI(s"${_dbPath}/${DBNameMap.relationDB}", "default",
       s"${_dbPath}/${DBNameMap.inRelationDB}", "default", s"${_dbPath}/${DBNameMap.outRelationDB}", "default",
-      s"${_dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+      s"${_dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB, new BlobStoreAPI(unstructuredDB))
     Assert.assertEquals(819, relationshipStore.allRelations().size)
 
     val statisticsDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.statisticsDB}")
@@ -69,7 +69,8 @@ class TestImporter {
     Assert.assertEquals(819,statistics.relationCount)
 
     // meta test
-    val node = nodeStore.getNodeById(801030792151560L).get
+    val node = nodeStore.getNodeById(1L).get
+    Assert.assertEquals("801030792151558", node.properties.get(nodeStore.getPropertyKeyId("id").get).get)
     val labelId = nodeStore.getLabelId("comment").get
     val propId0 = nodeStore.getPropertyKeyId("id").get
     val propId1 = nodeStore.getPropertyKeyId("locationIP").get
@@ -81,13 +82,17 @@ class TestImporter {
     Assert.assertTrue(node.properties.keySet == Set(propId0, propId1, propId2, propId3, propId4, propId5))
     Assert.assertEquals(statistics.getNodeLabelCount(labelId).get,nodeStore.getNodeIdsByLabel(labelId).size)
 
-    val r1 = relationshipStore.getRelationById(1961).get
+    val r1 = relationshipStore.getRelationById(1L).get
     val rTypeId = relationshipStore.getRelationTypeId("hasCreator").get
     val rPropId = relationshipStore.getPropertyKeyId("creationDate").get
     Assert.assertTrue(rTypeId == r1.typeId)
     Assert.assertTrue(r1.properties.keySet == Set(rPropId))
-    Assert.assertEquals(801030792151558L, r1.from)
-    Assert.assertEquals(200000000000016L, r1.to)
+    Assert.assertEquals(1L, r1.from)
+    val nodeFrom = nodeStore.getNodeById(1L).get
+    Assert.assertEquals("801030792151558", nodeFrom.properties.get(nodeStore.getPropertyKeyId("id").get).get)
+    Assert.assertEquals(825L, r1.to)
+    val nodeTo = nodeStore.getNodeById(825L).get
+    Assert.assertEquals("200000000000016", nodeTo.properties.get(nodeStore.getPropertyKeyId("id").get).get)
     Assert.assertEquals(statistics.getRelationTypeCount(rTypeId).get,relationshipStore.getRelationIdsByRelationType(rTypeId).size)
   }
 }

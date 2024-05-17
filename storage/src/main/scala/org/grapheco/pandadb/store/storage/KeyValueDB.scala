@@ -7,13 +7,17 @@ package org.grapheco.pandadb.store.storage
  * @Modified By:
  */
 trait KeyValueDB {
-  def get(key: Array[Byte]): Array[Byte]
-  def compactRange(start:Array[Byte], end:Array[Byte])
-  def put(key: Array[Byte], value: Array[Byte]):Unit
+  def get(key: Array[Byte], shardKey: Array[Byte]=null): Array[Byte]
+  def getCFHandler(shardKey: Array[Byte]): Any
+  def getShards(): Array[Array[Byte]]
+  def compactRange(start:Array[Byte], end:Array[Byte], shardKey: Array[Byte]=null)
+  def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]=null):Unit
   def write(option: Any, batch: Any):Unit // TODO option and batch trait
-  def delete(key: Array[Byte]):Unit
-  def deleteRange(key1: Array[Byte], key2: Array[Byte])
+  def deleteShard(shardKey: Array[Byte])
+  def delete(key: Array[Byte], shardKey: Array[Byte]=null):Unit
+  def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]=null)
   def newIterator():KeyValueIterator
+  def newIterator(shardKey: Array[Byte]):KeyValueIterator
   def flush():Unit
   def close():Unit
 }

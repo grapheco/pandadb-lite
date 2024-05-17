@@ -1,112 +1,181 @@
 package org.grapheco.pandadb.store.node
 
 import io.netty.buffer.PooledByteBufAllocator
-import org.grapheco.pandadb.serializer.SpecialID.NONE_LABEL_ID
+import org.grapheco.pandadb.serializer.SpecialID.{NONE_LABEL_ID, PROP_LABEL_ID}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
+import scala.collection.mutable.ArrayBuffer
+import scala.reflect.io.Streamable.Bytes
+
 /**
- * @Author: Airzihao
+ * @Author: RenHao
  * @Description:
- * @Date: Created at 12:20 下午 2022/1/29
+ * @Date: Created at 4/17/24 1:37 PM
  * @Modified By:
  */
+
 class NodeStore(db: KeyValueDB) {
   // The allocator is used to allocate ByteBuf for high performance Serializing.
   val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
 
   // [labelId,nodeId]->[Node]
-  def set(nodeId: NodeId, labelIds: Array[LabelId], value: Array[Byte]): Unit = {
-    if (labelIds.nonEmpty)
-      labelIds.foreach(labelId => db.put(NodeSerializer.encodeNodeKey(nodeId, labelId), value))
-    else
-      db.put(NodeSerializer.encodeNodeKey(nodeId, NONE_LABEL_ID), value)
+  def set(nodeId: NodeId, labelIds: Array[LabelId], props: Map[Int, Array[Byte]]): Unit = {
+    if (labelIds.nonEmpty) {
+      labelIds.foreach(labelId => {
+        val shardKey = NodeSerializer.encodeShardKey(labelId)
+        db.put(NodeSerializer.encodeNodeKey(nodeId, PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds), shardKey)
+        props.foreach(kv => db.put(NodeSerializer.encodeNodeKey(nodeId, kv._1), kv._2, shardKey))
+
+      })
+    } else {
+      val shardKey = NodeSerializer.encodeShardKey(NONE_LABEL_ID)
+      db.put(NodeSerializer.encodeNodeKey(nodeId, PROP_LABEL_ID), BaseSerializer.encodeAny(Array(NONE_LABEL_ID)), shardKey)
+      props.foreach(kv=>db.put(NodeSerializer.encodeNodeKey(nodeId,kv._1),kv._2,shardKey))
+    }
   }
 
-  def set(labelId: LabelId, node: StoredNodeWithProperty): Unit =
-    db.put(NodeSerializer.encodeNodeKey(node.id, labelId), node.sourceBytes)
+  def set(labelId: LabelId, node: StoredNodeWithProperty): Unit = {
+    if(!node.labelIds.contains(labelId)){
+      val shardKey = NodeSerializer.encodeShardKey(labelId)
+      if(labelId!=PROP_LABEL_ID){
+        val arrayBuffer: ArrayBuffer[LabelId] = ArrayBuffer[LabelId]() ++= node.labelIds
+        arrayBuffer.append(labelId)
+        db.put(NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID), BaseSerializer.encodeAny(arrayBuffer.toArray), shardKey)
+        node.props.foreach(kv => db.put(NodeSerializer.encodeNodeKey(node.id, kv._1), kv._2, shardKey))
+        node.labelIds.foreach(lid => {
+          val shardKey = NodeSerializer.encodeShardKey(lid)
+          db.put(NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID), BaseSerializer.encodeAny(arrayBuffer.toArray), shardKey)
+        })
+      }else{
+        db.put(NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID), BaseSerializer.encodeAny(Array(PROP_LABEL_ID)), shardKey)
+        node.props.foreach(kv => db.put(NodeSerializer.encodeNodeKey(node.id, kv._1), kv._2, shardKey))
+      }
+
+    }
+  }
 
   def set(node: StoredNodeWithProperty): Unit =
-    set(node.id, node.labelIds, node.sourceBytes)
+    set(node.id, node.labelIds, node.props)
 
   def get(nodeId: NodeId, labelId: LabelId): Option[StoredNodeWithProperty] = {
-    val value = db.get(NodeSerializer.encodeNodeKey(nodeId, labelId))
-    if(value != null) Some(NodeSerializer.decodeNodeWithProperties(value))
-    else None
+    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val iter = db.newIterator(shardKey)
+    val prefix = BaseSerializer.encodeLong(nodeId)
+    iter.seek(prefix)
+    val props = scala.collection.mutable.Map.empty[PropertyId, Array[Byte]]
+    var labels: Array[LabelId] = Array.empty
+    while(iter.isValid && iter.key().startsWith(prefix)){
+      val propId = NodeSerializer.decodeNodeKey(iter.key())._2
+      if(propId == PROP_LABEL_ID){
+        labels = BaseSerializer.decodeAny(iter.value()).asInstanceOf[Array[LabelId]]
+      }else{
+        props.put(propId, iter.value())
+      }
+      iter.next()
+    }
+    if(props.isEmpty) None
+    else Some(StoredNodeWithProperty(nodeId, labels, props.toMap))
   }
 
-  def all() : Iterator[StoredNodeWithProperty] = {
-    val _byteBuf1 = allocator.directBuffer()
-    val _byteBuf2 = allocator.directBuffer()
-    val iter = db.newIterator()
+  def all(): Iterator[StoredNodeWithProperty] = {
+    val shards = db.getShards()
+    val shardNames = shards.map(NodeSerializer.decodeShardKey(_))
+    shardNames.map(getNodesByLabel(_, true))
+      .reduceOption(_ ++ _).getOrElse(Iterator.empty)
+  }
+
+  def getPropsByLabel(labelId: LabelId, propId: PropertyId): Iterator[(Array[Byte], NodeId)] ={
+    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val iter = db.newIterator(shardKey)
     iter.seekToFirst()
 
-    new Iterator[StoredNodeWithProperty] (){
+    new Iterator[(Array[Byte], NodeId)]() {
       override def hasNext: Boolean = iter.isValid
-      override def next(): StoredNodeWithProperty = {
-        val node = NodeSerializer.decodeNodeWithProperties(_byteBuf1, iter.value())
-        val label = NodeSerializer.decodeNodeKey(_byteBuf2, iter.key())._2
+
+      override def next(): (Array[Byte], NodeId) = {
+        val key = NodeSerializer.decodeNodeKey(iter.key())
+        val result = if (key._2 != propId) (Array.emptyByteArray, -1L)
+        else (iter.value(), key._1)
         iter.next()
-        if (node.labelIds.length > 0 && node.labelIds(0) != label) null
-        else node
+        result
+      }
+    }.filter(_._2 != -1L)
+  }
+
+  def getNodesByLabel(labelId: LabelId, isfilter:Boolean = false): Iterator[StoredNodeWithProperty] = {
+    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val iter = db.newIterator(shardKey)
+    iter.seekToFirst()
+
+    new Iterator[StoredNodeWithProperty]() {
+      override def hasNext: Boolean = iter.isValid
+
+      override def next(): StoredNodeWithProperty = {
+        val key = NodeSerializer.decodeNodeKey(iter.key())
+        val value = iter.value()
+        val props = scala.collection.mutable.Map.empty[PropertyId, Array[Byte]]
+        var labels: Array[LabelId] = Array.empty
+        if(key._2==PROP_LABEL_ID){
+          labels = BaseSerializer.decodeAny(value).asInstanceOf[Array[LabelId]]
+        }else{
+          props.put(key._2, value)
+        }
+        iter.next()
+        var nextKey = NodeSerializer.decodeNodeKey(iter.key())
+        while (iter.isValid && nextKey._1 == key._1){
+          if (nextKey._2 == PROP_LABEL_ID) {
+            labels = BaseSerializer.decodeAny(iter.value()).asInstanceOf[Array[LabelId]]
+          } else {
+            props.put(nextKey._2, iter.value())
+          }
+          iter.next()
+          nextKey = NodeSerializer.decodeNodeKey(iter.key())
+        }
+        val node = StoredNodeWithProperty(key._1,labels,props.toMap)
+        if(isfilter){
+          if(labels.length>1 && labelId!=labels(0)) null else node
+        }else node
       }
     }.filter(_!=null)
   }
 
-  def getNodesByLabel(labelId: LabelId): Iterator[StoredNodeWithProperty] = {
-    val iter = db.newIterator()
-    val prefix = BaseSerializer.encodeInt(labelId)
-    iter.seek(prefix)
-
-    new Iterator[StoredNodeWithProperty] (){
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
-      override def next(): StoredNodeWithProperty = {
-        val node = NodeSerializer.decodeNodeWithProperties(iter.value())
-        iter.next()
-        node
-      }
-    }
-  }
-
   def getNodeIdsByLabel(labelId: LabelId): Iterator[NodeId] = {
-    val iter = db.newIterator()
-    val prefix = BaseSerializer.encodeInt(labelId)
-    iter.seek(prefix)
+    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val iter = db.newIterator(shardKey)
+    iter.seekToFirst()
 
-    new Iterator[NodeId] (){
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
+    new Iterator[NodeId]() {
+      override def hasNext: Boolean = iter.isValid
+      var preId: NodeId = -1L
       override def next(): NodeId = {
         val id = NodeSerializer.decodeNodeKey(iter.key())._1
         iter.next()
-        id
+        if(id == preId) -1L else {
+          preId = id
+          id
+        }
       }
-    }
+    }.filter(_!= -1L)
   }
 
-  def getNodesByLabelWithoutDeserialize(labelId: LabelId): Iterator[NodeId] = {
-    val iter = db.newIterator()
-    val prefix = BaseSerializer.encodeInt(labelId)
-    iter.seek(prefix)
-
-    new Iterator[NodeId] (){
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
-      override def next(): NodeId = {
-        val id = NodeSerializer.decodeNodeKey(iter.key())._1
-        iter.value().length
-        iter.next()
-        id
-      }
-    }
+  def deleteByPropertyId(nodeId: NodeId, labelIds: Seq[LabelId],propertyId: PropertyId): Unit ={
+    val key = NodeSerializer.encodeNodeKey(nodeId, propertyId)
+    labelIds.foreach(labelId => db.delete(key, NodeSerializer.encodeShardKey(labelId)))
   }
 
-  def deleteByLabel(labelId: LabelId): Unit =
-    db.deleteRange(NodeSerializer.encodeNodeKey(0L, labelId),
-      NodeSerializer.encodeNodeKey(-1L, labelId))
+  def deleteByLabel(labelId: LabelId): Unit = db.deleteShard(NodeSerializer.encodeShardKey(labelId))
 
-  def delete(nodeId: NodeId, labelId: LabelId): Unit = db.delete(NodeSerializer.encodeNodeKey(nodeId, labelId))
+  def delete(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,0)
+  ,NodeSerializer.encodeNodeKey(nodeId,-1),NodeSerializer.encodeShardKey(labelId))
 
-  def delete(nodeId:Long, labelIds: Array[LabelId]): Unit = labelIds.foreach(delete(nodeId, _))
+  def updateLabels(nodeId: NodeId, labelIds: Array[LabelId]): Unit ={
+    labelIds.foreach(labelId => db.put(NodeSerializer.encodeNodeKey(nodeId,PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds)
+      ,NodeSerializer.encodeShardKey(labelId)))
+  }
+
+  def delete(nodeId: Long, labelIds: Array[LabelId]): Unit = labelIds.foreach(delete(nodeId, _))
 
   def delete(node: StoredNodeWithProperty): Unit = delete(node.id, node.labelIds)
 }

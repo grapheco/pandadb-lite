@@ -1,11 +1,11 @@
 package org.grapheco.pandadb.store.test
 
-import org.grapheco.pandadb.serializer.{NodeSerializer, RelationshipSerializer}
+import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.meta.TypeManager.TypeId
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationshipWithProperty}
+import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationship}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.junit.Assert
 
@@ -30,7 +30,7 @@ object RelaStoreAPITestTime {
       s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStore)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
-      s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+      s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB, blobStore)
   }
 
   var startTime = 0L
@@ -38,10 +38,8 @@ object RelaStoreAPITestTime {
   var useTime = 0.0
 
   def apiUseTime(apiName:String,f: => Unit): Unit ={
-    /** 获取当前系统时间 */
     startTime = System.currentTimeMillis
     f
-    /** 获取当前的系统时间，与初始时间相减就是程序运行的毫秒数，除以1000就是秒数 */
     endTime = System.currentTimeMillis
     useTime = (endTime - startTime).toDouble / 1000.toDouble
     println(apiName+"use time:"+useTime)
@@ -121,22 +119,23 @@ object RelaStoreAPITestTime {
     val labelIds2: Array[Int] = Array(2)
     val props1: Map[Int, Any] = Map(1 -> 1l, 2 -> "bluejoe", 3 -> 1979.12, 4-> "cnic")
     val props2: Map[Int, Any] = Map(2 -> "Airzihao", 3 -> 1994.11, 4 -> "cnic")
-    val node1InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(1l, labelIds1, props1)
-    val node2InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(2l, labelIds2, props2)
+    val props1Bytes: Map[Int, Array[Byte]] = props1.map(kv => (kv._1, BaseSerializer.encodeAny(kv._2)))
+    val props2Bytes: Map[Int, Array[Byte]] = props2.map(kv => (kv._1, BaseSerializer.encodeAny(kv._2)))
 
     val propOfRel1: Map[Int, Any] = Map(100 -> 2017)
     val propOfRel2: Map[Int, Any] = Map(101 -> "2022")
+    val propOfRel1Bytes: Map[Int, Array[Byte]] = propOfRel1.map(kv => (kv._1, BaseSerializer.encodeAny(kv._2)))
+    val propOfRel2Bytes: Map[Int, Array[Byte]] = propOfRel2.map(kv => (kv._1, BaseSerializer.encodeAny(kv._2)))
     val type1Id: TypeId = 666
     val type2Id: TypeId = 777
     val rel1InBytes: Array[Byte] = RelationshipSerializer.encodeRelationship(12l, 1l, 2l, type1Id, propOfRel1)
     val rel2InBytes: Array[Byte] = RelationshipSerializer.encodeRelationship(21l, 2l, 1l, type2Id, propOfRel2)
 
-    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, node1InBytes))
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    nodeStore.addNode(new StoredNodeWithProperty(1l, labelIds1, props1Bytes))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
 
-    relationshipStore.addRelation(new StoredRelationshipWithProperty(100000l, 1l, 2l, type1Id, rel1InBytes))
-    relationshipStore.addRelation(new StoredRelationshipWithProperty(100001l, 2l, 1l, type2Id, rel2InBytes))
-
+    relationshipStore.addRelation(StoredRelationship(12l, 1l, 2l, type1Id, propOfRel1Bytes))
+    relationshipStore.addRelation(StoredRelationship(21l, 2l, 1l, type2Id, propOfRel2Bytes))
     Assert.assertEquals(relationshipStore.getRelationById(100000l).get.from,1l)
   }
 

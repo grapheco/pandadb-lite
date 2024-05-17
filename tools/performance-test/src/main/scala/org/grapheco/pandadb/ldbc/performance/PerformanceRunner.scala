@@ -32,7 +32,7 @@ class PerformanceRunner(dbPath: String, testScanAllNodeData: Boolean) extends Lo
       s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStore)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
-      s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+      s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB,blobStore)
   }
 
   def run(): Unit ={

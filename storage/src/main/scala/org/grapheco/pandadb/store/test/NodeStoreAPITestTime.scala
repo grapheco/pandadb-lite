@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.store.test
 
-import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI, StoredNodeWithProperty}
@@ -37,7 +37,7 @@ object NodeStoreAPITestTime {
       s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, blobStoreAPI)
     relationshipStore = new RelationshipStoreAPI(s"${dbPath}/${DBNameMap.relationDB}", "default",
       s"${dbPath}/${DBNameMap.inRelationDB}", "default", s"${dbPath}/${DBNameMap.outRelationDB}", "default",
-      s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+      s"${dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB, blobStoreAPI)
 
     statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationshipStore)
     statisticsStrore.init()
@@ -159,8 +159,8 @@ object NodeStoreAPITestTime {
   def addNode(): Unit ={
     val labelIds2: Array[Int] = Array(2)
     val props2: Map[Int, Any] = Map(2 -> "Airzihao", 3 -> 1994.11, 4 -> "cnic")
-    val node2InBytes: Array[Byte] = NodeSerializer.encodeNodeWithProperties(2l, labelIds2, props2)
-    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, node2InBytes))
+    val props2Bytes: Map[Int, Array[Byte]] = props2.map(kv=>(kv._1, BaseSerializer.encodeAny(kv._2)))
+    nodeStore.addNode(new StoredNodeWithProperty(2l, labelIds2, props2Bytes))
     Assert.assertEquals(nodeStore.getNodeById(2L).get.id,2L)
   }
   def deleteNode(): Unit ={

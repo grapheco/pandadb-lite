@@ -1,16 +1,20 @@
 package org.grapheco.pandadb.importer
 
+import com.fasterxml.jackson.databind.JsonSerializable.Base
 import org.grapheco.lynx.cypherplus.Blob
 import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
-import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
-import org.rocksdb.{WriteBatch, WriteOptions}
+import org.grapheco.pandadb.serializer.SpecialID._
+import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.convert.ImplicitConversions._
 import scala.collection.mutable
+import scala.collection.mutable.ArrayBuffer
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 import scala.concurrent.{Await, Future}
@@ -76,10 +80,10 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
 
   val nodeDB = globalArgs.nodeDB
   val nodeLabelDB = globalArgs.nodeLabelDB
+  val nodeIdDBs = globalArgs.nodeIdMapStore.arrayDB
 
   val innerFileNodeCountByLabel: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estNodeCount = globalArgs.estNodeCount
-  val NONE_LABEL_ID = -1
   lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB, globalArgs.arrayBlobDB)
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
@@ -88,9 +92,10 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
 
   override protected def _importTask(taskId: Int): Boolean = {
     val innerTaskNodeCountByLabel: mutable.HashMap[Int, Long] = new mutable.HashMap[Int, Long]()
-    val serializer = NodeSerializer
     val nodeBatch = new WriteBatch()
     val labelBatch = new WriteBatch()
+    //    val nodeIdBath = new ArrayBuffer[WriteBatch]()
+    val nodeIdDBMapBath: Array[(KeyValueDB, WriteBatch)] = nodeIdDBs.map(db => (db, new WriteBatch()))
 
     while (importerFileReader.notFinished) {
       val batchData = importerFileReader.getLines
@@ -130,14 +135,18 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
         if(sblobs.nonEmpty){
           blobStore.putSblobs(node._1,generateSBlobStream((node._1,sblobs.toMap)))
         }
-        val keys: Array[(Array[Byte], Array[Byte])] = _getNodeKeys(node._1, node._2)
-        val serializedNodeValue = serializer.encodeNodeWithProperties(node._1, node._2, propsWithBlobId)
-        node._2.foreach(labelId => _countMapAdd(innerTaskNodeCountByLabel, labelId, 1L))
-        keys.foreach(pair =>{
-          nodeBatch.put(pair._1, serializedNodeValue)
-          labelBatch.put(pair._2, Array.emptyByteArray)
+        node._2.foreach(label=>{
+          val index = Math.abs(node._4.hashCode)%4
+          nodeIdDBMapBath(index)._2.put(globalArgs.nodeIdMapStore.encodeKey(label, node._4), globalArgs.nodeIdMapStore.encodeValue(node._1))
+          _countMapAdd(innerTaskNodeCountByLabel, label, 1L)
+          labelBatch.put(NodeSerializer.encodeNodeLabelKey(node._1, label), Array.emptyByteArray)
+          val shardKey = NodeSerializer.encodeShardKey(label)
+          val cfHandler = nodeDB.getCFHandler(shardKey).asInstanceOf[ColumnFamilyHandle]
+          nodeBatch.put(cfHandler, NodeSerializer.encodeNodeKey(node._1,PROP_LABEL_ID), BaseSerializer.encodeAny(node._2))
+          node._3.foreach(kv=>{
+            nodeBatch.put(cfHandler, NodeSerializer.encodeNodeKey(node._1,kv._1), BaseSerializer.encodeAny(kv._2))
+          })
         })
-
       }
       catch {
         case e:Exception => {
@@ -148,12 +157,14 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
       )
       val f1: Future[Unit] = Future{nodeDB.write(writeOptions, nodeBatch)}
       val f2: Future[Unit] = Future{nodeLabelDB.write(writeOptions, labelBatch)}
+      val f3: Future[Unit] = Future{nodeIdDBMapBath.foreach(x=>x._1.write(writeOptions, x._2))}
       Await.result(f1, Duration.Inf)
       Await.result(f2, Duration.Inf)
+      Await.result(f3, Duration.Inf)
 
       nodeBatch.clear()
       labelBatch.clear()
-//      globalArgs.importerStatics.nodeCountAddBy(batchData.length)
+      nodeIdDBMapBath.foreach(_._2.clear())
       globalArgs.importerStatics.nodePropCountAddBy(batchData.length*propHeadMap.size)
       propHeadMap.foreach(kv=>globalArgs.importerStatics.nodePropCountByNameAdd(kv._2._1, batchData.length))
     }
@@ -161,12 +172,14 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
     innerTaskNodeCountByLabel.foreach(kv => _countMapAdd(innerFileNodeCountByLabel, kv._1, kv._2))
     val f1: Future[Unit] = Future{nodeDB.flush()}
     val f2: Future[Unit] = Future{nodeLabelDB.flush()}
+    val f3: Future[Unit] = Future{nodeIdDBs.foreach(_.flush())}
     Await.result(f1, Duration.Inf)
     Await.result(f2, Duration.Inf)
+    Await.result(f3, Duration.Inf)
     true
   }
 
-  private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any]) = {
+  private def _wrapNode(lineArr: Array[String]): (Long, Array[Int], Map[Int, Any], String) = {
     val id = globalArgs.importerStatics.nodeCountAddBy(1L)
     val labelNodeId = lineArr(idIndex).replace("\"","")
     val labels: Array[String] = {
@@ -178,27 +191,12 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
       }
     }.filter(label=>label!="")
     val labelIds: Array[Int] = labels.map(label => PDBMetaData.getLabelId(label))
-    labelIds.foreach(globalArgs.nodeIdMapStore.set(_, labelNodeId, id))
     val propMap: Map[Int, Any] = _getPropMap(lineArr, propHeadMap)
-    (id, labelIds, propMap)
+    (id, labelIds, propMap, labelNodeId)
   }
 
   override protected def _commitInnerFileStatToGlobal(): Boolean = {
     innerFileNodeCountByLabel.foreach(kv => globalArgs.importerStatics.nodeLabelCountAdd(kv._1, kv._2))
     true
-  }
-
-  private def _getNodeKeys(id: Long, labelIds: Array[Int]): Array[(Array[Byte], Array[Byte])] = {
-    if(labelIds.isEmpty) {
-      val nodeKey = NodeSerializer.encodeNodeKey(id, NONE_LABEL_ID)
-      val labelKey = NodeSerializer.encodeNodeLabelKey(id, NONE_LABEL_ID)
-      Array((nodeKey, labelKey))
-    } else {
-      labelIds.map(label => {
-        val nodeKey = NodeSerializer.encodeNodeKey(id, label)
-        val labelKey = NodeSerializer.encodeNodeLabelKey(id, label)
-        (nodeKey, labelKey)
-      })
-    }
   }
 }

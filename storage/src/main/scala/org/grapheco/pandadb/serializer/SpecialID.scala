@@ -8,5 +8,6 @@ package org.grapheco.pandadb.serializer
  */
 object SpecialID {
   val NONE_LABEL_ID: Int = 0
-
+  val PROP_LABEL_ID: Int = 0
+  val REL_LABEL_ID: Int = 0
 }
