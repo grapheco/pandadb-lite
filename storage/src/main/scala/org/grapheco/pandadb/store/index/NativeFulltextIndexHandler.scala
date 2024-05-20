@@ -140,9 +140,14 @@ class NativeFulltextIndexHandler extends IndexHandler with Logging{
     if (fileDir.exists()) FileUtils.deleteDirectory(fileDir)
   }
 
-  override def updateIndex(array: Array[Byte], nodeId: Long, newValue: Array[Byte]): Unit = ???
+  override def updateIndex(array: Array[Byte], nodeId: Long, newValue: Array[Byte]): Unit = {
+    deleteIndex(array, nodeId)
+    indexNode((newValue, nodeId))
+  }
 
-  override def deleteIndex(array: Array[Byte], nodeId: Long): Unit = ???
+  override def deleteIndex(array: Array[Byte], nodeId: Long): Unit = {
+    delete(Map(_index.propertyIds.head.toString->BaseSerializer.decodeAny(array).asInstanceOf[String]))
+  }
 }
 
 case class UnsupportedIndexingFieldTypeException(message: String) extends  Exception (message)
