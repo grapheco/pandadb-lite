@@ -31,26 +31,26 @@ object GraphDatabaseBuilder extends Logging {
       }
     }
 
-    val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
+//    val blobStoreDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
 
-//    val blobStoreDB = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB")
-//    val blobStoreDB1 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_1")
-//    val blobStoreDB2 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_2")
-//    val blobStoreDB3 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_3")
+    val blobStoreDB = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB")
+    val blobStoreDB1 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_1")
+    val blobStoreDB2 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_2")
+    val blobStoreDB3 = RocksDBStorage.getDB(s"/data/renhao/bio/bio.db/unstructuredDB_3")
 
-//    val blobStoreDB4 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB")
-//    val blobStoreDB5 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_1")
-//    val blobStoreDB6 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_2")
-//
-//    val blobStoreDB7 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB")
-//    val blobStoreDB8 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_1")
-//    val blobStoreDB9 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_2")
+    val blobStoreDB4 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB")
+    val blobStoreDB5 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_1")
+    val blobStoreDB6 = RocksDBStorage.getDB("/data/renhao/bio/bioData145/unstructuredDB_2")
 
-//    val arrayDB = Array(blobStoreDB, blobStoreDB1, blobStoreDB2, blobStoreDB3, blobStoreDB5, blobStoreDB6
-//      , blobStoreDB7, blobStoreDB8, blobStoreDB9)
+    val blobStoreDB7 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB")
+    val blobStoreDB8 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_1")
+    val blobStoreDB9 = RocksDBStorage.getDB("/data/renhao/bio/bioData146/unstructuredDB_2")
+
+    val arrayDB = Array(blobStoreDB, blobStoreDB1, blobStoreDB2, blobStoreDB3, blobStoreDB4, blobStoreDB5, blobStoreDB6
+      , blobStoreDB7, blobStoreDB8, blobStoreDB9)
 
 //    val arrayDB = Array(blobStoreDB, blobStoreDB1, blobStoreDB2, blobStoreDB3)
-    val blobStore = new BlobStoreAPI(blobStoreDB)
+    val blobStore = new BlobStoreAPI(blobStoreDB, arrayDB)
 
     val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
     val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",

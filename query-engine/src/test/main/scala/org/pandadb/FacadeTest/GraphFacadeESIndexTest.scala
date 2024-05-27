@@ -2,25 +2,23 @@ package org.pandadb.FacadeTest
 
 import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
 import org.grapheco.lynx.types.structural._
-import org.grapheco.lynx.types.structural.LynxId
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.graph.{LynxNodeId, PandaNode}
-import org.grapheco.pandadb.serializer.{MetaDataSerializer, NodeSerializer}
+import org.grapheco.pandadb.graph.PandaNode
 import org.grapheco.pandadb.store.index.IndexStoreAPI
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 import org.junit.{After, BeforeClass, Test}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 
 import java.time.LocalDate
 import scala.collection.parallel._
 
 object GraphFacadeESIndexTest{
   var db: GraphFacade = _
-  var dbPath = "/home/renhao/graph2.db"
+  var dbPath = "/data/renhao/bio/bio_100.db"
 //  var dbPath = "/data/renhao/bio/ldbc_1000_new.db"
   @BeforeClass
   def onStart(): Unit = {
@@ -64,7 +62,23 @@ class GraphFacadeESIndexTest extends Logging{
 //    match (n:`江磊`{name:'123'}) delete n
     //    create (n:`江磊`{name:'123'}) return n
     //    call db.index.schema.statics
-    result1.show()
+    val rS = result1.records().toSeq
+    rS.foreach(println)
+
+    val m = rS.map(record=>{
+      record.get("value").get.asInstanceOf[LynxMap]
+    }).head
+    val nodeMap = m.get("nodeMap").get.asInstanceOf[LynxMap]
+    val relMap = m.get("relMap").get.asInstanceOf[LynxMap]
+    val blobMap = m.get("blobCount").get.asInstanceOf[LynxMap]
+    println(nodeMap.value)
+    println(relMap.value)
+    println(blobMap.value)
+    println("-----------------------------")
+    println(nodeMap.value.values.map(x=>x.value.asInstanceOf[Long]).toSeq.reduce(_ + _))
+    println(relMap.value.values.map(x=>x.value.asInstanceOf[Long]).toSeq.reduce(_ + _))
+    println(blobMap.value.values.map(x=>x.value.asInstanceOf[Long]).toSeq.reduce(_ + _))
+
 //    val db = RocksDBStorage.getDB("/home/renhao/ldbc1/graph.db/nodeLabel")
 //    val iter = db.newIterator()
 //    iter.seekToLast()

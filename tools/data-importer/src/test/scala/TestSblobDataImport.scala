@@ -1,5 +1,5 @@
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.blob.{BlobId, BlobIdGenerator, SBlobPointer}
+import org.grapheco.pandadb.blob.{BlobIdGenerator, SBlobPointer}
 import org.grapheco.pandadb.importer.PandaImporter
 import org.junit.{Before, Test}
 
