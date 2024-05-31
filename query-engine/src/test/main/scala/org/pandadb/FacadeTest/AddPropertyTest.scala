@@ -2,14 +2,11 @@ package org.pandadb.FacadeTest
 
 import org.grapheco.pandadb.importer.PandaImporter
 import org.grapheco.pandadb.test.TestUtils
-import org.junit.{After, BeforeClass, ClassRule, Test}
+import org.junit.{After, BeforeClass, Test}
 
 import java.io.File
 import org.apache.commons.io.FileUtils
-import org.grapheco.pandadb.GraphDatabaseBuilder
-import org.grapheco.pandadb.facade.GraphFacade
-import org.jetbrains.annotations.TestOnly
-
+import org.grapheco.pandadb.{GraphDataBaseService, GraphDataBaseBuilder}
 
 /**
  * @Author: RenHao
@@ -19,7 +16,7 @@ import org.jetbrains.annotations.TestOnly
  */
 object AddPropertyTest{
   val dbPath = s"${TestUtils.getModuleRootPath}/graph.db"
-  var db: GraphFacade = _
+  var db: GraphDataBaseService = _
   @BeforeClass
   def onStart(): Unit = {
     val dbFile: File = new File(dbPath)
@@ -33,7 +30,7 @@ object AddPropertyTest{
          |""".stripMargin
     val import_cmd_args = cmd.split("\\s+")
     PandaImporter.main(import_cmd_args)
-    db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
+    db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }
 
@@ -41,7 +38,7 @@ class AddPropertyTest {
 
   @Test
   def getNewPropertyData(): Unit ={
-    val result = AddPropertyTest.db.cypher(
+    val result = AddPropertyTest.db.cypherTransactionally(
       """
         |match (n) return n limit 10
         |""".stripMargin)
@@ -51,7 +48,7 @@ class AddPropertyTest {
 //  Query secondary properties
   @Test
   def querySubProperty(): Unit ={
-    val result = AddPropertyTest.db.cypher(
+    val result = AddPropertyTest.db.cypherTransactionally(
       """
         |match (n:Nucleotide) return n.fasta_seq->information limit 10
         |""".stripMargin)
@@ -60,11 +57,11 @@ class AddPropertyTest {
 
   @Test
   def createNode(): Unit ={
-    AddPropertyTest.db.cypher(
+    AddPropertyTest.db.cypherTransactionally(
       """
         |create (n:BioSample{accn:BioSequence.fromFile('/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/query-engine/src/main/resources/testData/NZ_AAKL01000018.1.fasta')}) return n
         |""".stripMargin)
-    AddPropertyTest.db.cypher(
+    AddPropertyTest.db.cypherTransactionally(
       """
         |match (n) return n limit 10
         |""".stripMargin).show()

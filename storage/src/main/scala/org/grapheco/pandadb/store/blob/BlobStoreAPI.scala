@@ -8,16 +8,43 @@ import org.grapheco.pandadb.blob.{BlobWithId, CoordinateBlobClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, BlobSerializer}
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.NodeId
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.grapheco.pandadb.util.PluginUtil
 
 import java.io.{ByteArrayInputStream, InputStream}
 import scala.collection.mutable
 
-class BlobStoreAPI (db: KeyValueDB, arrayDB: Array[KeyValueDB]=Array.empty[KeyValueDB]) extends CoordinateBlobClient with BaseSerializer{
+class BlobStoreAPI(rocksDB: RocksDBStorageTX, arrayDB: Array[RocksDBStorageTX]=Array.empty[RocksDBStorageTX])
+extends InternalTransactionStore {
+  def beginTransaction(): BlobStoreTransactionAPI = {
+    new BlobStoreTransactionAPI(rocksDB.beginTransaction(), arrayDB.map(_.beginTransaction()))
+  }
+  def close(): Unit = {
+    if(arrayDB.nonEmpty) arrayDB.map(_.close())
+    else rocksDB.close()
+  }
+}
+
+class BlobStoreTransactionAPI (db:KeyValueDBTransaction, arrayDB: Array[KeyValueDBTransaction]=Array.empty[KeyValueDBTransaction])
+  extends InternalTransaction with BaseSerializer with CoordinateBlobClient{
+
 
   private val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
   private val riNum:Int = 9
+
+  override def commit(): Unit = {
+    if(arrayDB.nonEmpty) arrayDB.map(_.commit())
+    else db.commit()
+  }
+  override def rollback(): Unit = {
+    if(arrayDB.nonEmpty) arrayDB.map(_.rollback())
+    else db.rollback()
+  }
+  override def close(): Unit = {
+    if(arrayDB.nonEmpty) arrayDB.map(_.close())
+    else db.close()
+  }
 
   private def encodeKey(nodeOrRelationId: NodeId, bolbId: Long): Array[Byte] ={
     val _bytebuf = allocator.directBuffer()
@@ -141,12 +168,4 @@ class BlobStoreAPI (db: KeyValueDB, arrayDB: Array[KeyValueDB]=Array.empty[KeyVa
   }
 
   override protected def getServer(nodeOrRelationId: NodeId): Int = ???
-
-  def close(): Unit ={
-    if(arrayDB.nonEmpty){
-      arrayDB.foreach(_.close())
-    }else {
-      db.close()
-    }
-  }
 }

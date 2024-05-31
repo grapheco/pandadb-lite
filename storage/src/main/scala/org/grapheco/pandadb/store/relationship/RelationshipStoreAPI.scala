@@ -1,11 +1,8 @@
 package org.grapheco.pandadb.store.relationship
 
-import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
-import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobPointer, BlobWithId}
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
-import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, PropertyNameStore, RelationshipTypeNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.meta.{DBNameMap, PropertyNameStore, RelationMetaStore, RelationMetaStoreTransaction, RelationshipTypeNameStore}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 
 import scala.collection.mutable
 
@@ -19,27 +16,91 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
                            inRelationDBPath: String, inRelationConfigPath: String,
                            outRelationDBPath: String, outRelationConfigPath: String,
                            relationLabelDBPath: String, relationLabelConfigPath: String,
-                           metaDB: KeyValueDB, blobStore :BlobStoreAPI) extends RelationStoreSPI {
-
-  private val relationDB = RocksDBStorage.getDB(relationDBPath, rocksdbConfigPath = relationConfigPath)
-  private val relationStore = new RelationshipPropertyStore(relationDB)
-  private val inRelationDB = RocksDBStorage.getDB(inRelationDBPath, rocksdbConfigPath = inRelationConfigPath)
-  private val inRelationStore = new RelationshipDirectionStore(inRelationDB, RelationDirection.IN)
-  private val outRelationDB = RocksDBStorage.getDB(outRelationDBPath, rocksdbConfigPath = outRelationConfigPath)
-  private val outRelationStore = new RelationshipDirectionStore(outRelationDB, RelationDirection.OUT)
-  private val relationLabelDB = RocksDBStorage.getDB(relationLabelDBPath, rocksdbConfigPath = relationLabelConfigPath)
-  private val relationLabelStore = new RelationshipLabelIndex(relationLabelDB)
-  private val relationTypeNameStore = new RelationshipTypeNameStore(metaDB)
-
-  private val propertyName = new PropertyNameStore(metaDB)
-  private val relationIdGenerator = new IdGenerator(relationDB, 200)
+                           metaDB: KeyValueDB) extends InternalTransactionStore{
 
   def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
     this(s"${dbPath}/${DBNameMap.relationDB}", rocksdbCfgPath,
       s"${dbPath}/${DBNameMap.inRelationDB}", rocksdbCfgPath,
       s"${dbPath}/${DBNameMap.outRelationDB}", rocksdbCfgPath,
       s"${dbPath}/${DBNameMap.relationLabelDB}", rocksdbCfgPath,
-      metaDB,new BlobStoreAPI(RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.unstructuredDB}")))
+      metaDB)
+  }
+
+  private val relationDB = RocksDBStorage.getTXDB(relationDBPath, rocksdbConfigPath = relationConfigPath)
+  private val relationStore = new RelationshipPropertyStore(relationDB)
+  private val inRelationDB = RocksDBStorage.getTXDB(inRelationDBPath, rocksdbConfigPath = inRelationConfigPath)
+  private val inRelationStore = new RelationshipDirectionStore(inRelationDB, RelationDirection.IN)
+  private val outRelationDB = RocksDBStorage.getTXDB(outRelationDBPath, rocksdbConfigPath = outRelationConfigPath)
+  private val outRelationStore = new RelationshipDirectionStore(outRelationDB, RelationDirection.OUT)
+  private val relationLabelDB = RocksDBStorage.getTXDB(relationLabelDBPath, rocksdbConfigPath = relationLabelConfigPath)
+  private val relationLabelStore = new RelationshipLabelIndex(relationLabelDB)
+
+  private val relationshipTypeNameStore = new RelationshipTypeNameStore(metaDB)
+  private val propertyNameStore = new PropertyNameStore(metaDB)
+
+  def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
+
+  def allRelationTypes(): Array[String] = relationshipTypeNameStore.mapString2Int.keys.toArray
+  def allRelationTypeIds(): Array[Int] = relationshipTypeNameStore.mapInt2String.keys.toArray
+  def getRelationTypeName(relationTypeId: Int): Option[String] = relationshipTypeNameStore.key(relationTypeId)
+  def getRelationTypeId(relationTypeName: String): Option[Int] = relationshipTypeNameStore.id(relationTypeName)
+  def addRelationType(relationTypeName: String): Int = relationshipTypeNameStore.getOrAddId(relationTypeName)
+
+  def allPropertyKeys(): Array[String] = propertyNameStore.mapString2Int.keys.toArray
+  def allPropertyKeyIds(): Array[Int] = propertyNameStore.mapInt2String.keys.toArray
+  def getPropertyKeyName(keyId: Int): Option[String] = propertyNameStore.key(keyId)
+  def getPropertyKeyId(keyName: String): Option[Int] = propertyNameStore.id(keyName)
+  def addPropertyKey(keyName: String): Int = propertyNameStore.getOrAddId(keyName)
+
+  override def beginTransaction(): RelationshipStoreTX = {
+
+    new RelationshipStoreTX(relationStore.beginTransaction()
+      , inRelationStore = inRelationStore.beginTransaction()
+      , outRelationStore = outRelationStore.beginTransaction()
+      , relationLabelStore = relationLabelStore.beginTransaction()
+      , relationshipTypeNameStore, propertyNameStore)
+  }
+
+  override def close(): Unit = {
+    relationStore.close()
+    inRelationStore.close()
+    outRelationStore.close()
+    relationLabelStore.close()
+    metaDB.close()
+  }
+
+}
+
+class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransaction
+                          , inRelationStore: RelationshipDirectionTX
+                         , outRelationStore: RelationshipDirectionTX
+                          , relationLabelStore: RelationshipLabelIndexTX
+                         , relationTypeNameStore: RelationshipTypeNameStore
+                         , propertyName: PropertyNameStore)
+  extends InternalTransaction with RelationStoreSPI {
+
+  override def commit(): Unit = {
+    relationStoreTransaction.commit()
+    inRelationStore.commit()
+    outRelationStore.commit()
+    relationLabelStore.commit()
+  }
+
+  override def rollback(): Unit = {
+    relationStoreTransaction.rollback()
+    inRelationStore.rollback()
+    outRelationStore.rollback()
+    relationLabelStore.rollback()
+  }
+
+  private val relationStore = relationStoreTransaction.relationshipPropertyTX
+  private val relationIdGenerator = relationStoreTransaction.relationIdGenerator
+
+  override def close(): Unit = {
+    relationStoreTransaction.close()
+    inRelationStore.close()
+    outRelationStore.close()
+    relationLabelStore.close()
   }
 
   override def allRelationTypes(): Array[String] = relationTypeNameStore.mapString2Int.keys.toArray
@@ -78,26 +139,8 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     relationStore.getByTypeId(relationTypeId)
 
   override def relationSetProperty(relationId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
-    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-    val value: Any = propertyValue match {
-      case blobImpl: Blob =>
-        val blobWithId = BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)
-        blobs.put(propertyKeyId, Array(blobWithId))
-        blobWithId
-      case blobImplArr: List[LynxBlob] =>
-        val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-        blobs.put(propertyKeyId, blobWithIds)
-        blobWithIds
-      case blobImplArr: Array[Blob] =>
-        val blobWithIds: Array[BlobWithId] = blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob))
-        blobs.put(propertyKeyId, blobWithIds)
-      case _ => propertyValue
-    }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(relationId, blobs.flatMap(_._2))
-    }
     val typeId = relationLabelStore.getTypeId(relationId)
-    relationStore.set(relationId, typeId.get, propertyKeyId, value)
+    relationStore.set(relationId, typeId.get, propertyKeyId, propertyValue)
   }
 
   override def relationRemoveProperty(relationId: Long, propertyKeyId: Int): Unit = {
@@ -123,30 +166,30 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   }
 
   override def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
-    val blobs: mutable.HashMap[PropertyId, Array[BlobWithId]] = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-    val propsWithBlobId: Map[Int, Any] = props.map {
-      case (key, value) =>
-        value match {
-          case blobImpl: Blob =>
-            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-            blobs.put(key, Array(blobWithId))
-            (key, blobWithId)
-          case blobImplArr: List[LynxBlob] => {
-            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-            blobs.put(key, blobWithIds)
-            (key, blobWithIds)
-          }
-          case blobImplArr: Array[Blob] => {
-            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
-            blobs.put(key, blobWithIds)
-            (key, blobWithIds)
-          }
-          case _ => (key, value)
-        }
-    }
-    if (blobs.nonEmpty) blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
-    addRelation(StoredRelationship.createStoredRelationship(relationshipId, fromId, toId, typeId, propsWithBlobId))
+//    val blobs: mutable.HashMap[PropertyId, Array[BlobWithId]] = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
+//    val propsWithBlobId: Map[Int, Any] = props.map {
+//      case (key, value) =>
+//        value match {
+//          case blobImpl: Blob =>
+//            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
+//            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+//            blobs.put(key, Array(blobWithId))
+//            (key, blobWithId)
+//          case blobImplArr: List[LynxBlob] => {
+//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
+//            blobs.put(key, blobWithIds)
+//            (key, blobWithIds)
+//          }
+//          case blobImplArr: Array[Blob] => {
+//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+//            blobs.put(key, blobWithIds)
+//            (key, blobWithIds)
+//          }
+//          case _ => (key, value)
+//        }
+//    }
+//    if (blobs.nonEmpty) blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
+//    addRelation(StoredRelationship.createStoredRelationship(relationshipId, fromId, toId, typeId, propsWithBlobId))
   }
 
   override def deleteRelation(id: Long): Unit = {
@@ -212,19 +255,13 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
       .getOrElse(outRelationStore.getRelations(fromNodeId).filter(r => r.to == toNodeId))
   }
 
-  override def close(): Unit = {
-    relationStore.close()
-    inRelationStore.close()
-    outRelationDB.close()
-    metaDB.close()
-    relationLabelStore.close()
-  }
+
 
   override def newRelationId(): Long = {
     relationIdGenerator.nextId()
   }
 
-  def getDBs(): mutable.Map[String, KeyValueDB] = mutable.Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
+//  def getDBs(): mutable.Map[String, KeyValueDB] = mutable.Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
 
   override def relSetType(relId: Long, relationTypeId: Int): Unit = {
 

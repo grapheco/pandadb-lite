@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.SerializerTest
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, SpecialID}
-import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 import org.junit.{Assert, Test}
 
 /**

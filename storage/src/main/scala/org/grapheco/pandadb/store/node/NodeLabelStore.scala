@@ -1,8 +1,11 @@
 package org.grapheco.pandadb.store.node
 
 import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId}
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.rocksdb.WriteBatch
 
 /**
  * @Author: Airzihao
@@ -10,9 +13,24 @@ import org.grapheco.pandadb.store.storage.KeyValueDB
  * @Date: Created at 10:58 下午 2022/1/31
  * @Modified By:
  */
-class NodeLabelStore(db: KeyValueDB)  {
-  // [nodeId,labelId]->[null]
 
+case class NodeLabelTX(nodeLabelDB: KeyValueDBTransaction, idGenerator: IdGenerator, nodeLabelStoreTransaction: NodeLabelStoreTransaction)
+extends InternalTransaction{
+  override def commit(): Unit = nodeLabelDB.commit()
+  override def rollback(): Unit = nodeLabelDB.rollback()
+  override def close(): Unit = nodeLabelDB.close()
+}
+
+class NodeLabelStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore{
+  def beginTransaction(): NodeLabelTX  = {
+    val nodeLabelDBTX = rocksDB.beginTransaction()
+    NodeLabelTX(nodeLabelDBTX, new IdGenerator(nodeLabelDBTX, 200), new NodeLabelStoreTransaction(nodeLabelDBTX))
+  }
+  def close(): Unit = rocksDB.close()
+}
+
+class NodeLabelStoreTransaction(db: KeyValueDBTransaction)  {
+  // [nodeId,labelId]->[null]
   def set(nodeId: NodeId, labelId: LabelId): Unit =
     db.put(NodeSerializer.encodeNodeLabelKey(nodeId, labelId), Array.emptyByteArray)
 
@@ -23,7 +41,7 @@ class NodeLabelStore(db: KeyValueDB)  {
 
   def delete(nodeId: NodeId): Unit =
     db.deleteRange(NodeSerializer.encodeNodeLabelKey(nodeId, 0),
-      NodeSerializer.encodeNodeLabelKey(nodeId, -1))
+      NodeSerializer.encodeNodeLabelKey(nodeId, Int.MaxValue))
 
   def get(nodeId: NodeId): Option[LabelId] = {
     val keyPrefix = NodeSerializer.encodeNodeLabelKey(nodeId)
@@ -53,6 +71,10 @@ class NodeLabelStore(db: KeyValueDB)  {
     }.toArray
   }
 
+
+  def write(batch: WriteBatch): Unit = {
+    db.write(batch)
+  }
 
   def getNodesCount: Long = {
     val iter = db.newIterator()

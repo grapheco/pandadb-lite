@@ -4,6 +4,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer}
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
 import java.util.concurrent.atomic.AtomicInteger
+import scala.collection.concurrent.TrieMap
 import scala.collection.mutable
 /**
  * @Author: Airzihao
@@ -18,16 +19,20 @@ trait NameStore {
   val keyPrefixFunc: () => Array[Byte]
 
   var idGenerator: AtomicInteger = new AtomicInteger(initInt)
-  var mapString2Int: mutable.Map[String, Int] = mutable.Map[String, Int]()
-  var mapInt2String: mutable.Map[Int, String] = mutable.Map[Int, String]()
+  var mapString2Int: TrieMap[String, Int] = TrieMap[String, Int]()
+  var mapInt2String: TrieMap[Int, String] = TrieMap[Int, String]()
 
-  private def addToDB(labelName: String): Int = {
-    val id = idGenerator.incrementAndGet()
-    mapString2Int += labelName -> id
-    mapInt2String += id -> labelName
-    val key = key2ByteArrayFunc(id)
-    db.put(key, BaseSerializer.encodeString(labelName))
-    id
+  private def addToDB(labelName: String): Int = synchronized {
+    if(mapString2Int.get(labelName).isDefined){
+      mapString2Int.get(labelName).get
+    }else{
+      val id = idGenerator.incrementAndGet()
+      mapString2Int += labelName -> id
+      mapInt2String += id -> labelName
+      val key = key2ByteArrayFunc(id)
+      db.put(key, BaseSerializer.encodeString(labelName))
+      id
+    }
   }
 
   def key(id: Int): Option[String] = mapInt2String.get(id)
@@ -51,19 +56,21 @@ trait NameStore {
     newIds
   }
 
-  def delete(labelName: String): Unit = {
-    val id = mapString2Int(labelName)
-    mapString2Int -= labelName
-    mapInt2String -= id
-    val key = key2ByteArrayFunc(id)
-    db.delete(key)
+  def delete(labelName: String): Unit = synchronized {
+    val id = mapString2Int.get(labelName)
+    if(id.isDefined){
+      mapString2Int -= labelName
+      mapInt2String -= id.get
+      val key = key2ByteArrayFunc(id.get)
+      db.delete(key)
+    }
   }
 
   // todo: This func should be confirmed.
   def loadAll(): Unit = {
     idGenerator = new AtomicInteger(initInt)
-    mapString2Int = mutable.Map[String, Int]()
-    mapInt2String = mutable.Map[Int, String]()
+    mapString2Int = TrieMap[String, Int]()
+    mapInt2String = TrieMap[Int, String]()
     var maxId: Int = initInt
     val prefix = keyPrefixFunc()
     val iter = db.newIterator()

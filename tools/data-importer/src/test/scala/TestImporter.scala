@@ -1,5 +1,4 @@
 import org.apache.commons.io.FileUtils
-import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.importer.PandaImporter
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
@@ -35,8 +34,8 @@ class TestImporter {
     nodeStore.close()
     relationshipStore.close()
     statistics.close()
-    val f = new File(_dbPath)
-    if (f.exists()) FileUtils.deleteDirectory(f)
+//    val f = new File(_dbPath)
+//    if (f.exists()) FileUtils.deleteDirectory(f)
   }
 
 
@@ -50,26 +49,32 @@ class TestImporter {
 
     PandaImporter.main(script)
 
-    val unstructuredDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.unstructuredDB}")
     val nodeMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.nodeMetaDB}")
     nodeStore = new NodeStoreAPI(s"${_dbPath}/${DBNameMap.nodeDB}", "default",
-      s"${_dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB, new BlobStoreAPI(unstructuredDB))
-    Assert.assertEquals(860, nodeStore.allNodes().size)
+      s"${_dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
+    val nodeTX = nodeStore.beginTransaction()
+    Assert.assertEquals(860, nodeTX.allNodes().size)
+
 
     val relationMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.relationMetaDB}")
     relationshipStore = new RelationshipStoreAPI(s"${_dbPath}/${DBNameMap.relationDB}", "default",
       s"${_dbPath}/${DBNameMap.inRelationDB}", "default", s"${_dbPath}/${DBNameMap.outRelationDB}", "default",
-      s"${_dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB, new BlobStoreAPI(unstructuredDB))
-    Assert.assertEquals(819, relationshipStore.allRelations().size)
+      s"${_dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
+    val relTX = relationshipStore.beginTransaction()
+    Assert.assertEquals(819, relTX.allRelations().size)
+
 
     val statisticsDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.statisticsDB}")
     statistics = new StatisticsStoreAPI(statisticsDB,nodeStore, relationshipStore)
     statistics.init()
+    val tx = statistics.newTransaction()
     Assert.assertEquals(860,statistics.nodeCount)
     Assert.assertEquals(819,statistics.relationCount)
+    tx.commit()
+    tx.close()
 
     // meta test
-    val node = nodeStore.getNodeById(1L).get
+    val node = nodeTX.getNodeById(1L).get
     Assert.assertEquals("801030792151558", node.properties.get(nodeStore.getPropertyKeyId("id").get).get)
     val labelId = nodeStore.getLabelId("comment").get
     val propId0 = nodeStore.getPropertyKeyId("id").get
@@ -80,19 +85,24 @@ class TestImporter {
     val propId5 = nodeStore.getPropertyKeyId("creationDate").get
     Assert.assertTrue(node.labelIds.sameElements(Array(labelId)))
     Assert.assertTrue(node.properties.keySet == Set(propId0, propId1, propId2, propId3, propId4, propId5))
-    Assert.assertEquals(statistics.getNodeLabelCount(labelId).get,nodeStore.getNodeIdsByLabel(labelId).size)
+    Assert.assertEquals(statistics.getNodeLabelCount(labelId).get,nodeTX.getNodeIdsByLabel(labelId).size)
 
-    val r1 = relationshipStore.getRelationById(1L).get
+    val r1 = relTX.getRelationById(1L).get
     val rTypeId = relationshipStore.getRelationTypeId("hasCreator").get
     val rPropId = relationshipStore.getPropertyKeyId("creationDate").get
     Assert.assertTrue(rTypeId == r1.typeId)
     Assert.assertTrue(r1.properties.keySet == Set(rPropId))
     Assert.assertEquals(1L, r1.from)
-    val nodeFrom = nodeStore.getNodeById(1L).get
+    val nodeFrom = nodeTX.getNodeById(1L).get
     Assert.assertEquals("801030792151558", nodeFrom.properties.get(nodeStore.getPropertyKeyId("id").get).get)
     Assert.assertEquals(825L, r1.to)
-    val nodeTo = nodeStore.getNodeById(825L).get
+    val nodeTo = nodeTX.getNodeById(825L).get
     Assert.assertEquals("200000000000016", nodeTo.properties.get(nodeStore.getPropertyKeyId("id").get).get)
-    Assert.assertEquals(statistics.getRelationTypeCount(rTypeId).get,relationshipStore.getRelationIdsByRelationType(rTypeId).size)
+    Assert.assertEquals(statistics.getRelationTypeCount(rTypeId).get,relTX.getRelationIdsByRelationType(rTypeId).size)
+
+    nodeTX.commit()
+    nodeTX.close()
+    relTX.commit()
+    relTX.close()
   }
 }

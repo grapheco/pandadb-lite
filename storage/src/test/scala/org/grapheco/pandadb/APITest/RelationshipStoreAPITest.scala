@@ -7,9 +7,9 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, Relation
 import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.meta.TypeManager.TypeId
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.relationship.{RelationshipPropertyStore, RelationshipStoreAPI, StoredRelationship}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.relationship.{RelationshipPropertyStore, RelationshipStoreAPI, RelationshipStoreTX, StoredRelationship}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
 import org.junit.{After, AfterClass, Assert, Before, BeforeClass, Test}
 
 import java.io.File
@@ -24,10 +24,11 @@ import java.io.File
 object RelationshipStoreAPITest {
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/relationshipStoreTest"
   var metaDB: KeyValueDB = _
-  var nodeStore: NodeStoreAPI = _
-  var blobStoreDB: KeyValueDB = _
+  var nodeStoreAPI: NodeStoreAPI = _
 
-  var relationshipStore: RelationshipStoreAPI = _
+  var relationshipStoreAPI: RelationshipStoreAPI = _
+  var nodeStore: NodeStoreTransactionAPI = _
+  var relationshipStore: RelationshipStoreTX = _
 
   @BeforeClass
   def onStart(): Unit = {
@@ -35,19 +36,26 @@ object RelationshipStoreAPITest {
     if (file.exists()) FileUtils.deleteDirectory(file)
 
     metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
-    blobStoreDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.unstructuredDB}")
-    val blobStore = new BlobStoreAPI(blobStoreDB)
-    nodeStore = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
-      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB, blobStore)
-    relationshipStore = new RelationshipStoreAPI(s"${outputRoot}/${DBNameMap.relationDB}", "default",
+
+    nodeStoreAPI = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
+      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)
+    nodeStore = nodeStoreAPI.beginTransaction()
+
+    relationshipStoreAPI = new RelationshipStoreAPI(s"${outputRoot}/${DBNameMap.relationDB}", "default",
       s"${outputRoot}/${DBNameMap.inRelationDB}", "default", s"${outputRoot}/${DBNameMap.outRelationDB}", "default",
-      s"${outputRoot}/${DBNameMap.relationLabelDB}", "default", metaDB, blobStore)
+      s"${outputRoot}/${DBNameMap.relationLabelDB}", "default", metaDB)
+
+    relationshipStore = relationshipStoreAPI.beginTransaction()
   }
   @AfterClass
   def onClose(): Unit = {
+    nodeStore.commit()
     nodeStore.close()
+    relationshipStore.commit()
     relationshipStore.close()
 
+    nodeStoreAPI.close()
+    relationshipStoreAPI.close()
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
   }

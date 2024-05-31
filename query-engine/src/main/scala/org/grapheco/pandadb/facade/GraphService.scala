@@ -1,7 +1,10 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx.types.structural.LynxId
-import org.grapheco.lynx.{LynxResult}
+import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.lynx.LynxResult
+import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
+import org.grapheco.lynx.types.LynxValue
+import org.grapheco.pandadb.graph.{LazyPandaRelationship, PandaNode}
 
 /**
  * @Author: Airzihao
@@ -11,35 +14,41 @@ import org.grapheco.lynx.{LynxResult}
  */
 trait GraphService {
 
-  def cypher(query: String, parameters: Map[String, Any] = Map.empty): LynxResult
+  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult
 
-  def close(): Unit
+  def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long
+  def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long
 
-  def addNode(nodeProps: Map[String, Any], labels: String*): LynxId
+  def nodeAt(id: Long): Option[PandaNode]
+  def relationshipAt(id: Long): Option[LazyPandaRelationship]
 
-  def nodeSetProperty(id: LynxId, key: String, value: Any): Unit
+  def allNodes(): Iterator[LynxNode]
+  def nodes(nodeFilter: NodeFilter): Iterator[LynxNode]
 
-  def nodeRemoveProperty(id: LynxId, key: String): Unit
+  def allRelationships(): Iterator[PathTriple]
+  def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple]
 
-  def nodeAddLabel(id: LynxId, label: String): Unit
+  def paths(startNodeFilter: NodeFilter,
+            relationshipFilter: RelationshipFilter,
+            endNodeFilter: NodeFilter,
+            direction: Direction.type ,
+            upperLimit: Int,
+            lowerLimit: Int): Iterator[LynxPath]
 
-  def nodeRemoveLabel(id: LynxId, label: String): Unit
-
-  def deleteNode(id: LynxId): Unit
-
-  def addRelation(label: String, from: Long, to: Long, relProps: Map[String, Any]): LynxId
-
-  def relationSetProperty(id: LynxId, key: String, value: Any): Unit
-
-  def relationRemoveProperty(id: LynxId, key: String): Unit
-
-  def relationAddLabel(id: LynxId, label: String): Unit
-
-  def relationRemoveLabel(id: LynxId, label: String): Unit
-
-  def deleteRelation(id: LynxId): Unit
-
-  def createIndexOnNode(label: String, props: Set[String]): Unit
-
-  def createIndexOnRelation(typeName: String, props: Set[String]): Unit
+  def deleteNodesSafely(nodesIDs: Iterator[LynxId], forced: Boolean)
+  def deleteRelations(ids: Iterator[LynxId]): Unit
+  def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]]
+  def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]]
+  def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(String, Any)]): Iterator[Option[LynxRelationship]]
+  def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]]
+  def removeNodesProperties(nodeIds: Iterator[LynxId], data: Array[String]): Iterator[Option[LynxNode]]
+  def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]]
+  def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[String]): Iterator[Option[LynxRelationship]]
+  def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]]
+  def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode]
+  def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship]
+}
+object Direction extends Enumeration {
+  type Direction = Value
+  val OUTGOING, INCOMING, BOTH = Value
 }

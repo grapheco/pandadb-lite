@@ -20,7 +20,7 @@ object PDBMetaData {
   private val _typeIdManager: MetaIdManager = new MetaIdManager(Int.MaxValue)
   private val _labelIdManager: MetaIdManager = new MetaIdManager(Int.MaxValue)
 
-  def persist(dbPath: String,rocksDB:KeyValueDB,nodeMetaDB:KeyValueDB,relMetaDB:KeyValueDB): Unit = {
+  def persist(dbPath: String,rocksDB:RocksDBStorage,nodeMetaDB:RocksDBStorage,relMetaDB:RocksDBStorage): Unit = {
     rocksDB.put("_nodeIdAllocator".getBytes(), BaseSerializer.encodeLong(_nodeIdAllocator.get()))
     rocksDB.put("_relationIdAllocator".getBytes(), BaseSerializer.encodeLong(_relationIdAllocator.get()))
     rocksDB.put("_indexIdAllocator".getBytes(), BaseSerializer.encodeLong(_indexIdAllocator.get()))

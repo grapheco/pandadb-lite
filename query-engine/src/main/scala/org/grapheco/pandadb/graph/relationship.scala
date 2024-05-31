@@ -7,7 +7,7 @@ import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 import org.grapheco.pandadb.blob.SBlobPointer
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
+import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
 import org.grapheco.pandadb.store.relationship.RelationStoreSPI
 
 /**
@@ -33,7 +33,7 @@ case class PandaRelationship(_id: Long, startId: Long, endId: Long, relationType
 }
 
 case class LazyPandaRelationship(_id: Long, startId: Long, endId: Long, relationType: Option[LynxRelationshipType],
-                              relationStore: RelationStoreSPI, blobStore: BlobStoreAPI) extends LynxRelationship {
+                              relationStore: RelationStoreSPI, blobStore: BlobStoreTransactionAPI) extends LynxRelationship {
   lazy val properties = relationStore.getRelationById(_id).get.properties
     .map(kv=>{
       val value = kv._2 match {

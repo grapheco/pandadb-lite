@@ -13,9 +13,11 @@ import scala.collection.mutable.ArrayBuffer
  * @author: LiamGao
  * @create: 2022-03-24 17:51
  */
-class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Logging{
+class RelationPerformance(relationshipStoreAPI: RelationshipStoreAPI) extends Logging{
   private var startTime: Long = _
   private val costArray: ArrayBuffer[Long] = ArrayBuffer.empty
+  private val relationshipStore = relationshipStoreAPI.beginTransaction()
+
 
   def run(): Unit ={
     val rels = prepareRelationData()
@@ -30,6 +32,8 @@ class RelationPerformance(relationshipStore: RelationshipStoreAPI) extends Loggi
 
     logger.info("+++++++++++Start [addAndDeleteRelation] Test+++++++++++")
     addAndDeleteRelation(rels)
+    relationshipStore.commit()
+    relationshipStore.close()
   }
 
   private def prepareRelationData(): Array[StoredRelationship] ={

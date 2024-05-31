@@ -2,7 +2,7 @@ package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node.NodeIdMapStore
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX}
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -18,9 +18,9 @@ import scala.collection.mutable.SortedMap
 case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(), nodeIdMapStore: NodeIdMapStore,
                       importerStatics : ImporterStatics,
                       estNodeCount: Long, estRelCount: Long,
-                      nodeDB: KeyValueDB, nodeLabelDB: KeyValueDB,
-                      relationDB: KeyValueDB, inRelationDB: KeyValueDB, outRelationDB: KeyValueDB, relationTypeDB: KeyValueDB
-                      , statistics: StatisticsStoreAPI, unstructuredDB: KeyValueDB, arrayBlobDB:Array[KeyValueDB]=Array.empty[KeyValueDB])
+                      nodeDB: RocksDBStorageTX, nodeLabelDB: RocksDBStorageTX,
+                      relationDB: RocksDBStorageTX, inRelationDB: RocksDBStorageTX, outRelationDB: RocksDBStorageTX, relationTypeDB: RocksDBStorageTX
+                      , statistics: StatisticsStoreAPI, unstructuredDB: RocksDBStorageTX, arrayBlobDB:Array[RocksDBStorageTX]=Array.empty[RocksDBStorageTX])
 
 case class ImporterStatics() {
   private val globalNodeCount: AtomicLong = new AtomicLong(0)

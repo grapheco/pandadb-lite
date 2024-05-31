@@ -2,8 +2,10 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId, TypeId}
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX, KeyValueDBTransaction}
 import org.grapheco.pandadb.serializer.SpecialID._
+import org.grapheco.pandadb.store.meta.IdGenerator
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 
 /**
  * @Author: Airzihao
@@ -11,7 +13,28 @@ import org.grapheco.pandadb.serializer.SpecialID._
  * @Date: Created at 7:44 下午 2022/2/2
  * @Modified By:
  */
-class RelationshipPropertyStore(db: KeyValueDB) {
+class RelationshipPropertyStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore {
+
+  override def beginTransaction(): RelationshipPropertyTransaction = {
+    val db = rocksDB.beginTransaction()
+    val relationshipPropertyTX: RelationshipPropertyTX = new RelationshipPropertyTX(rocksDB, db)
+    RelationshipPropertyTransaction(db, relationshipPropertyTX, new IdGenerator(db, 200))
+  }
+
+  override def close(): Unit = rocksDB.close()
+}
+
+case class RelationshipPropertyTransaction(db: KeyValueDBTransaction, relationshipPropertyTX:RelationshipPropertyTX
+                                           , relationIdGenerator: IdGenerator) extends  InternalTransaction {
+
+  override def commit(): Unit = db.commit()
+
+  override def rollback(): Unit = db.rollback()
+
+  override def close(): Unit = db.close()
+}
+
+class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransaction){
 
   def set(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
     val shardKey = NodeSerializer.encodeShardKey(typeId)
@@ -31,7 +54,7 @@ class RelationshipPropertyStore(db: KeyValueDB) {
     db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, propId), BaseSerializer.encodeAny(value), NodeSerializer.encodeShardKey(typeId))
 
   def delete(relationshipId: RelationshipId): Unit =
-    db.getShards()
+    rocksDB.getShards()
       .map(NodeSerializer.decodeShardKey(_))
       .foreach(shardKey=>delete(relationshipId, shardKey))
 
@@ -40,12 +63,12 @@ class RelationshipPropertyStore(db: KeyValueDB) {
 
   def delete(relationshipId: RelationshipId, typeId: TypeId): Unit = {
     val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 0)
-    val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, -1)
+    val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, Int.MaxValue)
     db.deleteRange(startId, endId, NodeSerializer.encodeShardKey(typeId))
   }
 
   def get(relationshipId: RelationshipId): Option[StoredRelationship] = {
-    db.getShards()
+    rocksDB.getShards()
       .map(NodeSerializer.decodeShardKey(_))
       .foreach(shardKey=>{
       val relStore = get(relationshipId, shardKey)
@@ -83,7 +106,7 @@ class RelationshipPropertyStore(db: KeyValueDB) {
     }else None
   }
 
-  def exist(relationshipId: RelationshipId): Boolean = db.getShards()
+  def exist(relationshipId: RelationshipId): Boolean = rocksDB.getShards()
     .map(NodeSerializer.decodeShardKey(_))
     .forall(shardKey=>exist(relationshipId, shardKey))
 
@@ -91,9 +114,8 @@ class RelationshipPropertyStore(db: KeyValueDB) {
     db.get(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, REL_LABEL_ID), NodeSerializer.encodeShardKey(typeId)) != null
 
   def all(): Iterator[StoredRelationship] = {
-    db.getShards().map(NodeSerializer.decodeShardKey(_))
-      .map(shardKey=>getByTypeId(shardKey))
-      .reduceOption(_ ++ _).getOrElse(Iterator.empty)
+    rocksDB.getShards().map(NodeSerializer.decodeShardKey(_))
+      .map(shardKey=>getByTypeId(shardKey)).iterator.flatten
   }
 
   def getRelIdByTypeId(typeId: TypeId): Iterator[RelationshipId] = {
@@ -137,8 +159,4 @@ class RelationshipPropertyStore(db: KeyValueDB) {
   }
 
   def count: Long = all.length
-
-  def close(): Unit = {
-    db.close()
-  }
 }

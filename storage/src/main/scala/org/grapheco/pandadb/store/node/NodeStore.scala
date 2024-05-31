@@ -4,10 +4,14 @@ import io.netty.buffer.PooledByteBufAllocator
 import org.grapheco.pandadb.serializer.SpecialID.{NONE_LABEL_ID, PROP_LABEL_ID}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.rocksdb.WriteBatch
 
+import scala.collection.generic.CanBuildFrom
 import scala.collection.mutable.ArrayBuffer
-import scala.reflect.io.Streamable.Bytes
+import scala.reflect.io.Streamable.{Bytes, bytes}
+import scala.util.control.Breaks.break
 
 /**
  * @Author: RenHao
@@ -16,9 +20,24 @@ import scala.reflect.io.Streamable.Bytes
  * @Modified By:
  */
 
-class NodeStore(db: KeyValueDB) {
+class NodeStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore{
+  def beginTransaction(): NodeStoreTransaction =
+    new NodeStoreTransaction(rocksDB, rocksDB.beginTransaction())
+
+  def close(): Unit = rocksDB.close()
+}
+
+class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) extends InternalTransaction{
   // The allocator is used to allocate ByteBuf for high performance Serializing.
   val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
+
+  override def commit(): Unit = db.commit()
+  override def rollback(): Unit = db.rollback()
+  override def close(): Unit = db.close()
+
+  def write(batch: WriteBatch): Unit = {
+    db.write(batch)
+  }
 
   // [labelId,nodeId]->[Node]
   def set(nodeId: NodeId, labelIds: Array[LabelId], props: Map[Int, Array[Byte]]): Unit = {
@@ -80,10 +99,9 @@ class NodeStore(db: KeyValueDB) {
   }
 
   def all(): Iterator[StoredNodeWithProperty] = {
-    val shards = db.getShards()
+    val shards = rocksDB.getShards()
     val shardNames = shards.map(NodeSerializer.decodeShardKey(_))
-    shardNames.map(getNodesByLabel(_, true))
-      .reduceOption(_ ++ _).getOrElse(Iterator.empty)
+    shardNames.map(getNodesByLabel(_, true)).iterator.flatten
   }
 
   def getPropsByLabel(labelId: LabelId, propId: PropertyId): Iterator[(Array[Byte], NodeId)] ={
@@ -108,7 +126,6 @@ class NodeStore(db: KeyValueDB) {
     val shardKey = NodeSerializer.encodeShardKey(labelId)
     val iter = db.newIterator(shardKey)
     iter.seekToFirst()
-
     new Iterator[StoredNodeWithProperty]() {
       override def hasNext: Boolean = iter.isValid
 
@@ -123,15 +140,19 @@ class NodeStore(db: KeyValueDB) {
           props.put(key._2, value)
         }
         iter.next()
-        var nextKey = NodeSerializer.decodeNodeKey(iter.key())
-        while (iter.isValid && nextKey._1 == key._1){
-          if (nextKey._2 == PROP_LABEL_ID) {
-            labels = BaseSerializer.decodeAny(iter.value()).asInstanceOf[Array[LabelId]]
-          } else {
-            props.put(nextKey._2, iter.value())
+        if(iter.isValid){
+          var nextKey = NodeSerializer.decodeNodeKey(iter.key())
+          while (iter.isValid && nextKey._1 == key._1){
+            if (nextKey._2 == PROP_LABEL_ID) {
+              labels = BaseSerializer.decodeAny(iter.value()).asInstanceOf[Array[LabelId]]
+            } else {
+              props.put(nextKey._2, iter.value())
+            }
+            iter.next()
+            if(iter.isValid){
+              nextKey = NodeSerializer.decodeNodeKey(iter.key())
+            }
           }
-          iter.next()
-          nextKey = NodeSerializer.decodeNodeKey(iter.key())
         }
         val node = StoredNodeWithProperty(key._1,labels,props.toMap)
         if(isfilter){
@@ -165,10 +186,10 @@ class NodeStore(db: KeyValueDB) {
     labelIds.foreach(labelId => db.delete(key, NodeSerializer.encodeShardKey(labelId)))
   }
 
-  def deleteByLabel(labelId: LabelId): Unit = db.deleteShard(NodeSerializer.encodeShardKey(labelId))
+  def deleteByLabel(labelId: LabelId): Unit = db.deleteByShard(NodeSerializer.encodeShardKey(labelId))
 
   def delete(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,0)
-  ,NodeSerializer.encodeNodeKey(nodeId,-1),NodeSerializer.encodeShardKey(labelId))
+  ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKey(labelId))
 
   def updateLabels(nodeId: NodeId, labelIds: Array[LabelId]): Unit ={
     labelIds.foreach(labelId => db.put(NodeSerializer.encodeNodeKey(nodeId,PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds)

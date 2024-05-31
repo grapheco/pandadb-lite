@@ -3,38 +3,37 @@ package org.pandadb.FacadeTest
 import org.apache.commons.io.FileUtils
 
 import java.io.File
-import org.grapheco.pandadb.GraphDatabaseBuilder
-import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.{GraphDataBaseBuilder, GraphDataBaseService, GraphDataBaseServiceImpl}
 import org.junit.{After, Assert, Before, Test}
 import org.grapheco.pandadb.test.TestUtils
 
 class GraphFacadeNativeFulltextIndexTest {
 
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/NativeFulltextIndexTest"
-  var db: GraphFacade = _
+  var db: GraphDataBaseService = _
 
   @Before
   def init(): Unit = {
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
-    db = GraphDatabaseBuilder.newEmbeddedDatabase(outputRoot)
+    db = GraphDataBaseBuilder.newEmbeddedDatabase(outputRoot)
     Seq.range(1, 7).map { id => {
-      db.cypher(
+      db.cypherTransactionally(
         s"""
           |create (n: Person {name: 'test$id', intro: '$id.person.person', age: ${id}0})
           |""".stripMargin)
-      db.cypher(
+      db.cypherTransactionally(
         s"""
            |create (n: Movie {Title: 'test${id}', intro: '${id}.movie.movie', length: ${id}0})
            |""".stripMargin)
-      db.cypher(
+      db.cypherTransactionally(
         s"""
            |match (n: Person {name: 'test${id}'}), (m: Movie{Title: 'test${id}'}) create (n) -[r: Direct]->(m);
            |""".stripMargin)
 
     }}
 
-    db.cypher(
+    db.cypherTransactionally(
       """
         |create index on :Person(name, intro)
         |""".stripMargin)
@@ -49,7 +48,7 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test
   def exactMatchingTest(): Unit = {// TODO change to use kv based text index
-    val res = db.cypher(
+    val res = db.cypherTransactionally(
       """
         |match (n:Person) where n.intro = '2.person.person' return n.name
         |""".stripMargin).records().toArray
@@ -59,7 +58,7 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test
   def keywordMatchingTest(): Unit = {
-    val res1 = db.cypher( // TODO distinguish = and contains
+    val res1 = db.cypherTransactionally( // TODO distinguish = and contains
       """
         |match (n:Person) where n.intro contains '1.person' return n.name
         |""".stripMargin).records().toArray
@@ -69,12 +68,12 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test
   def searchAfterCreateNode(): Unit = { // TODO change to use kv based text index
-    db.cypher(
+    db.cypherTransactionally(
       """
         |create (n: Person {name: 'test100', intro: '100.person.person', age: 1000})
         |""".stripMargin)
 
-    val res2 = db.cypher(
+    val res2 = db.cypherTransactionally(
       """
         |match (n:Person) where n.intro = '100.person.person' return n.age
         |""".stripMargin).records().toArray
@@ -85,7 +84,7 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test//(expected = classOf[Exception])
   def createErrorRelTest(): Unit = {
-    db.cypher(//todo fix bug
+    db.cypherTransactionally(//todo fix bug
       s"""
          |match (n: Person {name: 'test1'}), (m: Person{Title: 'test1'}) create (n) -[r: Direct]->(m);
          |""".stripMargin)
@@ -93,7 +92,7 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test(expected = classOf[Exception])
   def noLabelTest(): Unit = {
-    db.cypher(
+    db.cypherTransactionally(
       """
         |create index on :movie(intro)
         |""".stripMargin)
@@ -101,11 +100,11 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test(expected = classOf[Exception])
   def duplicatedIndexTest(): Unit = {
-    db.cypher(
+    db.cypherTransactionally(
       """
         |create index on :Movie(intro, title)
         |""".stripMargin)
-    db.cypher(
+    db.cypherTransactionally(
       """
         |create index on :Movie(Title, intro)
         |""".stripMargin)
@@ -113,7 +112,7 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test
   def noLabelPropTest(): Unit = { //TODO add label-prop binding? disable attr sharing among different labels
-    db.cypher(
+    db.cypherTransactionally(
       """
         |create index on :Movie(name)
         |""".stripMargin)
@@ -121,32 +120,32 @@ class GraphFacadeNativeFulltextIndexTest {
 
   @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexUnReadyException])
   def dropIndexUnderBuildingTest(): Unit = {
-    db.cypher("create index on :Movie(Title)")
-    db.cypher("drop index on :Movie(Title)")
+    db.cypherTransactionally("create index on :Movie(Title)")
+    db.cypherTransactionally("drop index on :Movie(Title)")
   }
 
   @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexNotFoundException])
   def drop404IndexTest(): Unit = {
-    db.cypher("drop index on :Person(age)")
+    db.cypherTransactionally("drop index on :Person(age)")
   }
 
   @Test//(expected = classOf[org.grapheco.pandadb.store.index.UnsupportedIndexingFieldTypeException])
   def IndexingNonStringFieldTest(): Unit = {
-    db.cypher("create index on :Person(age)")
-    db.cypher("create index on :Movie(length)")
+    db.cypherTransactionally("create index on :Person(age)")
+    db.cypherTransactionally("create index on :Movie(length)")
   }
 
   @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexDuplicatedException])
   def concurrentIndexingTest(): Unit = {
     Seq.range(1, 4).par.map{ id => {
-    db.cypher("create index on :Person(name)")
+    db.cypherTransactionally("create index on :Person(name)")
   }}}
 
   @Test(expected = classOf[org.grapheco.pandadb.store.index.IndexNotFoundException])
   def concurrentIndexDropTest(): Unit = {
-    db.cypher("create index on :Person(age)")
+    db.cypherTransactionally("create index on :Person(age)")
     Seq.range(1, 4).par.map{ id => {
-      db.cypher("drop index on :Person(age)")
+      db.cypherTransactionally("drop index on :Person(age)")
     }
     }
   }

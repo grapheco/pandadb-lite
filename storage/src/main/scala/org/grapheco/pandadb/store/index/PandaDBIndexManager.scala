@@ -2,13 +2,11 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.lynx
 import org.grapheco.lynx.runner.{Index, IndexManager}
-import org.grapheco.lynx.func.LynxProcedure
-import org.grapheco.lynx.types.LynxValue
 import org.grapheco.pandadb.store.node.NodeStoreSPI
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
 
-class PandaDBIndexManager(indexStoreAPI: IndexStoreAPI, _nodeStore: NodeStoreSPI) extends IndexManager with IndexHandlerCache{
+class PandaDBIndexManager(indexStoreAPI: IndexTransaction, _nodeStore: NodeStoreSPI) extends IndexManager with IndexHandlerCache{
 
   nodeStore = _nodeStore
 

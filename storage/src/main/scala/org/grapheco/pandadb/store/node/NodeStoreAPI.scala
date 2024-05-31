@@ -1,13 +1,14 @@
 package org.grapheco.pandadb.store.node
 
 import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
-import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobPointer, BlobWithId}
+import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId}
 import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, LabelId}
-import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator, NodeLabelNameStore, PropertyNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
+import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
+import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, NodeMetaStore, NodeMetaStoreTransaction, PropertyNameStore}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import scala.collection.mutable
@@ -19,29 +20,83 @@ import scala.collection.mutable
  * @Modified By:
  */
 // NodeStoreAPI is supplied for the Query Engine
+
 class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
                    nodeLabelDBPath: String, nodeLabelConfigPath: String,
-                   metaDB: KeyValueDB, blobStore :BlobStoreAPI) extends NodeStoreSPI {
+                   nodeMetaDB: KeyValueDB) extends InternalTransactionStore {
+  def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
+    this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath
+      , s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath
+      , metaDB)
+  }
+  private val nodeDB = RocksDBStorage.getTXDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
+  private val nodeStore = new NodeStore(nodeDB)
+  private val nodeLabelDB = RocksDBStorage.getTXDB(nodeLabelDBPath, rocksdbConfigPath = nodeLabelConfigPath)
+  private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
 
-  private val nodeDB = RocksDBStorage.getDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
+  private val nodeLabelNameStore = new NodeLabelNameStore(nodeMetaDB)
+  private val propertyNameStore = new PropertyNameStore(nodeMetaDB)
+
+  def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
+
+  def allLabels(): Array[String] = nodeLabelNameStore.mapString2Int.keys.toArray
+  def allLabelIds(): Array[Int] = nodeLabelNameStore.mapInt2String.keys.toArray
+  def getLabelName(labelId: Int): Option[String] = nodeLabelNameStore.key(labelId)
+  def getLabelId(labelName: String): Option[Int] = nodeLabelNameStore.id(labelName)
+  def getLabelIds(labelNames: Set[String]): Set[Int] = nodeLabelNameStore.ids(labelNames)
+  def addLabel(labelName: String): Int = nodeLabelNameStore.getOrAddId(labelName)
+  def allPropertyKeys(): Array[String] = propertyNameStore.mapString2Int.keys.toArray
+  def allPropertyKeyIds(): Array[Int] = propertyNameStore.mapInt2String.keys.toArray
+  def getPropertyKeyName(keyId: Int): Option[String] = propertyNameStore.key(keyId)
+  def getPropertyKeyId(keyName: String): Option[Int] = propertyNameStore.id(keyName)
+  def addPropertyKey(keyName: String): Int = propertyNameStore.getOrAddId(keyName)
+
+  def beginTransaction(): NodeStoreTransactionAPI = {
+    val nodeLabelTX: NodeLabelTX = nodeLabelStore.beginTransaction()
+    new NodeStoreTransactionAPI(nodeStore = nodeStore.beginTransaction(), nodeLabelTX
+      , nodeLabelNameStore, propertyNameStore
+      , nodeDB = nodeDB, nodeLabelDB = nodeLabelDB, nodeDBPath = nodeDBPath)
+  }
+
+  def close(): Unit = {
+    nodeStore.close()
+    nodeLabelStore.close()
+    nodeMetaDB.close()
+  }
+}
+
+
+class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: NodeLabelTX
+                              , nodeLabelName: NodeLabelNameStore
+                              , propertyName: PropertyNameStore
+                              , nodeDB: RocksDBStorageTX
+                              , nodeLabelDB: RocksDBStorageTX, nodeDBPath: String) extends InternalTransaction
+  with NodeStoreSPI {
+
+  private val nodeLabelStore = nodeLabelTX.nodeLabelStoreTransaction
+  private val idGenerator = nodeLabelTX.idGenerator
+
   private val writeOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
-  writeOptions.setIgnoreMissingColumnFamilies(true)
   writeOptions.setSync(false)
-  private val nodeStore = new NodeStore(nodeDB)
-  private val nodeLabelDB = RocksDBStorage.getDB(nodeLabelDBPath, rocksdbConfigPath = nodeLabelConfigPath)
-  private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
-  private val nodeLabelName = new NodeLabelNameStore(metaDB)
-  private val propertyName = new PropertyNameStore(metaDB)
-  private val idGenerator = new IdGenerator(nodeLabelDB, 200)
 
   val NONE_LABEL_ID: Int = 0
 
-  def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB, blobStore: BlobStoreAPI) {
-    this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath, metaDB, blobStore)
+  override def commit(): Unit = {
+    nodeStore.commit()
+    nodeLabelTX.commit()
+  }
+  override def rollback(): Unit = {
+    nodeStore.rollback()
+    nodeLabelTX.rollback()
   }
 
-  override def getDBPath() = nodeDBPath
+  override def close(): Unit = {
+    nodeStore.close()
+    nodeLabelTX.close()
+  }
+
+  def getDBPath() = nodeDBPath
 
   override def allLabels(): Array[String] = nodeLabelName.mapString2Int.keys.toArray
 
@@ -123,34 +178,8 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def nodeSetProperty(nodeId: Long, propertyKeyId: Int, propertyValue: Any): Unit = {
-    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-    val value: Any = propertyValue match {
-      case blobImpl: Blob =>
-        val blobWithIds = Array(BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl))
-        blobs.put(propertyKeyId, blobWithIds)
-        blobWithIds(0)
-      case blobImplArr: List[_] => {
-        var blobWithIds: Array[BlobWithId] = Array.empty
-        if (blobImplArr.forall(_.isInstanceOf[LynxBlob])) {
-          blobWithIds = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.asInstanceOf[LynxBlob].blob), item.asInstanceOf[LynxBlob].blob)).toArray
-          blobs.put(propertyKeyId, blobWithIds)
-        }
-        blobWithIds
-      }
-      case blobImplArr: Array[_] =>
-        var blobWithIds: Array[BlobWithId] = Array.empty
-        if (blobImplArr.forall(_.isInstanceOf[Blob])) {
-          blobWithIds = blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob.asInstanceOf[Blob]), blob.asInstanceOf[Blob]))
-          blobs.put(propertyKeyId, blobWithIds)
-        }
-        blobWithIds
-      case _ => propertyValue
-    }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-    }
     val labels = nodeLabelStore.getAll(nodeId)
-    nodeStore.set(nodeId, labels, Map(propertyKeyId -> BaseSerializer.encodeAny(value)))
+    nodeStore.set(nodeId, labels, Map(propertyKeyId -> BaseSerializer.encodeAny(propertyValue)))
   }
 
   override def nodeRemoveProperty(nodeId: Long, propertyKeyId: Int): Any = {
@@ -170,33 +199,33 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   }
 
   override def addNode(nodeId: NodeId, labelIds: Array[Int], props: Map[Int, Any]): Unit = {
-    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-    val propsWithBlobId: Map[Int, Array[Byte]] = props.map {
-      case (key, value) =>
-        value match {
-          case blobImpl: Blob => {
-            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-            blobs.put(key, Array(blobWithId))
-            (key, BaseSerializer.encodeAny(blobWithId))
-          }
-          case blobImplArr:List[LynxBlob]=>{
-            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-            blobs.put(key, blobWithIds)
-            (key, BaseSerializer.encodeAny(blobWithIds))
-          }
-          case blobImplArr: Array[Blob] => {
-            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
-            blobs.put(key, blobWithIds)
-            (key, BaseSerializer.encodeAny(blobWithIds))
-          }
-          case _ => (key, BaseSerializer.encodeAny())
-        }
-    }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-    }
-    addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithBlobId))
+//    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
+//    val propsWithBlobId: Map[Int, Array[Byte]] = props.map {
+//      case (key, value) =>
+//        value match {
+//          case blobImpl: Blob => {
+//            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
+//            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
+//            blobs.put(key, Array(blobWithId))
+//            (key, BaseSerializer.encodeAny(blobWithId))
+//          }
+//          case blobImplArr:List[LynxBlob]=>{
+//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
+//            blobs.put(key, blobWithIds)
+//            (key, BaseSerializer.encodeAny(blobWithIds))
+//          }
+//          case blobImplArr: Array[Blob] => {
+//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
+//            blobs.put(key, blobWithIds)
+//            (key, BaseSerializer.encodeAny(blobWithIds))
+//          }
+//          case _ => (key, BaseSerializer.encodeAny())
+//        }
+//    }
+//    if (blobs.nonEmpty) {
+//      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
+//    }
+//    addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithBlobId))
   }
 
   override def allNodes(): Iterator[StoredNodeWithProperty] = nodeStore.all()
@@ -236,8 +265,10 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
         labelWB.delete(NodeSerializer.encodeNodeLabelKey(nid, lid))
       })
     })
-    nodeDB.write(writeOptions, nodesWB) //TODO Important! to guarantee atomic
-    nodeLabelDB.write(writeOptions, labelWB) //TODO Important! to guarantee atomic
+//    nodeDB.write(writeOptions, nodesWB) //TODO Important! to guarantee atomic
+//    nodeLabelDB.write(writeOptions, labelWB) //TODO Important! to guarantee atomic
+    nodeStore.write(nodesWB)
+    nodeLabelStore.write(labelWB)
     nodeDB.compactRange(null, null)
     nodeLabelDB.compactRange(null, null)
     size
@@ -259,17 +290,11 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
             labelWB.delete(NodeSerializer.encodeNodeLabelKey(node.id, label))
           })
       }
+    nodeStore.write(nodesWB)
+    nodeLabelStore.write(labelWB)
     nodeStore.deleteByLabel(labelId)
-    nodeDB.write(writeOptions, nodesWB)
-    nodeLabelDB.write(writeOptions, labelWB)
     nodeDB.compactRange(null, null)
     nodeLabelDB.compactRange(null, null)
-  }
-
-  override def close(): Unit = {
-    nodeDB.close()
-    nodeLabelDB.close()
-    metaDB.close()
   }
 
   override def newNodeId(): Long = {
@@ -298,5 +323,6 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
     BaseSerializer.decodePropMap(bytes)
   }
 
-  def getDBs(): mutable.Map[String, KeyValueDB] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
+  def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
+
 }

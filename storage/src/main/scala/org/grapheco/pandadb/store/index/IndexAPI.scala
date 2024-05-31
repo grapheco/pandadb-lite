@@ -1,29 +1,54 @@
 package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils, KeyConverter}
-import org.grapheco.pandadb.store.meta.{DBNameMap, IdGenerator}
+import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 
-class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) {
-
-  type IndexId   = Long
-
-  private val metaDB = RocksDBStorage.getDB(metaDBPath, rocksdbConfigPath = metaDBConfigPath)
-  private val indexMetaStore = new IndexMetaStore(metaDB)
-  private val indexDB = RocksDBStorage.getDB(indexDBPath, rocksdbConfigPath = indexDBConfigPath)
-  private val indexStore = new IndexStore(indexDB)
-
+class IndexAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) extends InternalTransactionStore {
   def this(dbPath: String, rocksdbCfgPath: String = "default") {
     this(s"${dbPath}/${DBNameMap.indexMetaDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.indexDB}", rocksdbCfgPath)
   }
 
-  private val indexIdGenerator = new IdGenerator(metaDB, 200)
+  private val indexMetaDB = RocksDBStorage.getTXDB(metaDBPath, rocksdbConfigPath = metaDBConfigPath)
+  private val indexMetaStore = new IndexMetaStore(indexMetaDB)
+  private val indexDB = RocksDBStorage.getTXDB(indexDBPath, rocksdbConfigPath = indexDBConfigPath)
+  private val indexStore = new IndexStore(indexDB)
+
+
+  override def beginTransaction(): IndexTransaction =
+    new IndexTransaction(indexMetaStore.beginTransaction(), indexStore.beginTransaction())
+  override def close(): Unit = {
+    indexMetaStore.close()
+    indexStore.close()
+  }
+}
+
+class IndexTransaction(indexMetaStoreTransaction: IndexMetaStoreTransaction, indexStore: IndexStoreTransaction)
+extends InternalTransaction{
+
+  type IndexId   = Long
+  private val indexMetaStore = indexMetaStoreTransaction.indexMetaStoreAPI
+  private val indexIdGenerator = indexMetaStoreTransaction.idGenerator
+
+  override def commit(): Unit = {
+    indexMetaStoreTransaction.commit()
+    indexStore.commit()
+  }
+
+  override def rollback(): Unit = {
+    indexMetaStoreTransaction.rollback()
+    indexStore.rollback()
+  }
+
+  override def close(): Unit = {
+    indexMetaStoreTransaction.close()
+    indexStore.close()
+  }
 
   def getPandaDBIndexId(): Long = indexIdGenerator.nextId()
 
-  def getIndexMetaStore(): IndexMetaStore ={
-    indexMetaStore
-  }
+  def getIndexMetaStore(): IndexMetaStoreAPI = indexMetaStore
 
   def insertIndexRecord(indexId: IndexId, data: Array[Byte], id: Long): Unit = {
     indexStore.set(indexId, IndexEncoder.typeCode(data), data, id)
@@ -47,7 +72,7 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
 
 
   def findByPrefix(prefix: Array[Byte]): Iterator[Long] = {
-    val iter = indexDB.newIterator()
+    val iter = indexStore.newIterator()
     iter.seek(prefix)
     new Iterator[Long] (){
       override def hasNext: Boolean =
@@ -76,7 +101,7 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
     val typePrefix  = KeyConverter.toIndexKey(indexId, valueType)
     val startPrefix = KeyConverter.toIndexKey(indexId, valueType, startValue, startTail.toLong)
     val endPrefix   = KeyConverter.toIndexKey(indexId, valueType, endValue, endTail.toLong)
-    val iter = indexDB.newIterator()
+    val iter = indexStore.newIterator()
     iter.seekForPrev(endPrefix)
     val endKey = iter.key()
     iter.seek(startPrefix)
@@ -113,9 +138,4 @@ class IndexStoreAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: S
                      startClosed: Boolean = false,
                      endClosed: Boolean = false): Iterator[Long] =
     findRange(indexId, IndexEncoder.FLOAT_CODE, BaseSerializer.encodeAny(startValue), BaseSerializer.encodeAny(endValue), startClosed, endClosed)
-
-  def close(): Unit = {
-    indexDB.close()
-    metaDB.close()
-  }
 }

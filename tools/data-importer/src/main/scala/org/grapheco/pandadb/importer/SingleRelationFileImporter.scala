@@ -90,7 +90,6 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
 
   val writeOptions: WriteOptions = new WriteOptions()
   writeOptions.setDisableWAL(true)
-  writeOptions.setIgnoreMissingColumnFamilies(true)
   writeOptions.setSync(false)
 
   val innerFileRelCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
@@ -107,6 +106,7 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
     val labelBatch = new WriteBatch()
 
     while (importerFileReader.notFinished) {
+      val blobStoreTX = blobStore.beginTransaction()
       val batchData = importerFileReader.getLines
       if (batchData.nonEmpty) {
         batchData.foreach(line => try{
@@ -136,10 +136,10 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
               }
           }
           if (blobs.nonEmpty) {
-            blobStore.putBlobs(relation._1, blobs.flatMap(_._2))
+            blobStoreTX.putBlobs(relation._1, blobs.flatMap(_._2))
           }
           if (sblobs.nonEmpty) {
-            blobStore.putSblobs(relation._1, generateSBlobStream((relation._1, sblobs.toMap)))
+            blobStoreTX.putSblobs(relation._1, generateSBlobStream((relation._1, sblobs.toMap)))
           }
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
 
@@ -177,6 +177,9 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
         Await.result(f2, Duration.Inf)
         Await.result(f3, Duration.Inf)
         Await.result(f4, Duration.Inf)
+
+        blobStoreTX.commit()
+        blobStoreTX.close()
 
         storeBatch.clear()
         inBatch.clear()

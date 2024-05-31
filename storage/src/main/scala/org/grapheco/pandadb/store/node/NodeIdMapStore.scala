@@ -12,8 +12,8 @@ import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
  * @Modified By:
  */
 class NodeIdMapStore(path:String) extends BaseSerializer {
-  val arrayDB = Array(RocksDBStorage.getDB(path+"db0"),RocksDBStorage.getDB(path+"db1")
-    ,RocksDBStorage.getDB(path+"db2"),RocksDBStorage.getDB(path+"db3") )
+  val arrayDB: Array[RocksDBStorage] = Array(RocksDBStorage.getDB(path + "db0"), RocksDBStorage.getDB(path + "db1")
+    , RocksDBStorage.getDB(path + "db2"), RocksDBStorage.getDB(path + "db3"))
   val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
   def encodeKey(labelId: Int, labelNodeId:String):Array[Byte] = {
     val _bytebuf = allocator.directBuffer()

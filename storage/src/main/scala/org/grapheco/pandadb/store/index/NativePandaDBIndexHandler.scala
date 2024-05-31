@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.KeyConverter.PropertyId
 import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 
-class NativePandaDBIndexHandler(indexStoreAPI: IndexStoreAPI) extends IndexHandler {
+class NativePandaDBIndexHandler(indexStoreAPI: IndexTransaction) extends IndexHandler {
 
   private var pandadbIndex: PandadbIndex = null
 

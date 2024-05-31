@@ -1,6 +1,5 @@
 package org.grapheco.pandadb.SerializerTest
 
-import io.netty.buffer.{ByteBuf, ByteBufAllocator}
 import org.grapheco.pandadb.serializer.{BaseSerializer, SBlobMetaDataSerializer, SerializerDataType}
 import org.junit.{Assert, Test}
 

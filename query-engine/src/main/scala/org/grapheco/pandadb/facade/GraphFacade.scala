@@ -1,740 +1,105 @@
 package org.grapheco.pandadb.facade
-
 import org.grapheco.lynx.LynxResult
-import org.grapheco.lynx.cypherplus.{CypherRunnerPlus, LynxBlob}
-import org.grapheco.lynx.physical.{ContextualNodeInputRef, NodeInput, NodeInputRef, RelationshipInput, StoredNodeInputRef}
-import org.grapheco.lynx.runner.{CypherRunner, EQUAL, IndexManager, NodeFilter, RelationshipFilter, Statistics, WriteTask}
+import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.composite.LynxList
-import org.grapheco.lynx.types.structural.{HasProperty, LynxElement, LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
-import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.lynx.cypherplus.blob.BlobId
-import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer}
-import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
-import org.grapheco.pandadb.graph.{LazyPandaNode, LazyPandaRelationship, LynxNodeId, LynxRelationshipId, PandaNode, PandaRelationship}
-import org.grapheco.pandadb.serializer.BaseSerializer
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.index.{IndexMetaStore, IndexStoreAPI, PandaDBIndexManager}
+import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.pandadb.graph.{LazyPandaRelationship, PandaNode}
+import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
+import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
-import org.grapheco.pandadb.store.node._
-import org.grapheco.pandadb.store.relationship._
-import org.grapheco.pandadb.util.{Logging, PluginUtil}
+import org.grapheco.pandadb.store.node.NodeStoreTransactionAPI
+import org.grapheco.pandadb.store.relationship.RelationshipStoreTX
+import org.grapheco.pandadb.store.transaction.InternalTransaction
 import org.opencypher.v9_0.expressions.SemanticDirection
-import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
-
-import scala.collection.mutable
-import scala.concurrent.{ExecutionContext, promise}
-import scala.collection.parallel._
 
 /**
- * @ClassName GraphFacade
- * @Description Needs further impl.
- * @Author huchuan
- * @Date 2022/3/24
- * @Version 0.1
+ * @Author renhao
+ * @Description:
+ * @Data 2024/5/30 14:21
+ * @Modified By:
  */
-class GraphFacade(nodeStore: NodeStoreSPI,
-                  relationStore: RelationStoreSPI,
-                  blobStore: BlobStoreAPI,
-                  pandaDBindexManager: PandaDBIndexManager,
-                  statisticsStore: StatisticsStoreAPI,
-                  onClose: => Unit
-                 ) extends Logging with GraphModelPlusImpl {
+class GraphFacade(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
+                  , blobStore: BlobStoreTransactionAPI, indexTX: IndexTransaction
+                  , staticsStore: StatisticsStoreAPI) extends PandaTransaction {
 
-  override val indexManager = pandaDBindexManager
-  implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
+  private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
+  private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, blobStore, pandaDBIndexManager, staticsStore, ()=>{})
+  private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, blobStore, indexTX, staticsStore.newTransaction())
 
-  def getNodeStore(): NodeStoreSPI ={
-    nodeStore
+  override def commit(): Unit = transactions.foreach(_.commit())
+
+  override def rollback(): Unit = transactions.foreach(_.rollback())
+
+  override def terminate(): Unit = transactions.foreach(_.close())
+
+  override def close(): Unit = transactions.foreach(_.close())
+
+  override def cypher(query: String, param: Map[String, Any]): LynxResult = graphModel.cypher(query, param)
+
+  override def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = graphModel.addNode(id, labels, nodeProps)
+
+  override def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long =
+    graphModel.addRelation(id, label, from, to, relProps)
+
+  override def nodeAt(id: Long): Option[PandaNode] = graphModel.nodeAt(id)
+
+  override def relationshipAt(id: Long): Option[LazyPandaRelationship] = graphModel.relationshipAt(id)
+
+  override def allNodes(): Iterator[LynxNode] = graphModel.nodes()
+
+  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = graphModel.nodes(nodeFilter)
+
+  def getNodeByLabel(label: String): Iterator[PandaNode] = graphModel.getNodeByLabel(label)
+
+  override def allRelationships(): Iterator[PathTriple] = graphModel.relationships()
+
+  override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] =
+    graphModel.relationships(relationshipFilter)
+
+  override def paths(startNodeFilter: NodeFilter
+                     , relationshipFilter: RelationshipFilter
+                     , endNodeFilter: NodeFilter
+                     , direction: Direction.type
+                     , upperLimit: Int, lowerLimit: Int): Iterator[LynxPath] = {
+    val semanticDirection = direction match {
+      case Direction.BOTH => SemanticDirection.BOTH
+      case Direction.INCOMING => SemanticDirection.INCOMING
+      case Direction.OUTGOING => SemanticDirection.OUTGOING
+    }
+    graphModel.paths(startNodeFilter, relationshipFilter, endNodeFilter, semanticDirection, upperLimit, lowerLimit)
   }
 
-  private def nodeLabelNameToId(name: String): Option[Int] = {
-    val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
-    nodeLabelId match {
-      case Some(labelId) => Some(labelId)
-      case None => {
-        nodeStore.addLabel(name)
-        nodeStore.getLabelId(name)
-      }
-    }
-  }
+  override def deleteNodesSafely(nodesIDs: Iterator[LynxId], forced: Boolean): Unit =
+    graphModel.deleteNodesSafely(nodesIDs, forced)
 
-  private def nodePropNameToId(name: String): Option[Int] = {
-    val propId = nodeStore.getPropertyKeyId(name)
-    propId match {
-      case Some(propertyId) => Some(propertyId)
-      case None => {
-        nodeStore.addPropertyKey(name)
-        nodeStore.getPropertyKeyId(name)
-      }
-    }
-  }
+  override def deleteRelations(ids: Iterator[LynxId]): Unit = graphModel.deleteRelations(ids)
 
-  private def relTypeNameToId(name: String): Option[Int] = {
-    val relTypeId = relationStore.getRelationTypeId(name)
-    relTypeId match {
-      case Some(typeId) => Some(typeId)
-      case None => {
-        relationStore.addRelationType(name)
-        relationStore.getRelationTypeId(name)
-      }
-    }
+  override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
+    graphModel.setNodesProperties(nodeIds, data, cleanExistProperties)
 
-  }
+  override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] = graphModel.setNodesLabels(nodeIds, labels)
 
-  private def relPropNameToId(name: String): Option[Int] = {
-    val propId = relationStore.getPropertyKeyId(name)
-    propId match {
-      case Some(propertyKeyId) => Some(propertyKeyId)
-      case None => {
-        relationStore.addPropertyKey(name)
-        relationStore.getPropertyKeyId(name)
-      }
-    }
-  }
+  override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(String, Any)]): Iterator[Option[LynxRelationship]] =
+    graphModel.setRelationshipsProperties(relationshipIds, data)
 
-  private def mapLynxNodeLabel(id: Int): LynxNodeLabel =
-    nodeStore.getLabelName(id).map(LynxNodeLabel).getOrElse(LynxNodeLabel("unknown"))
+  override def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]] =
+    graphModel.setRelationshipsType(relationshipIds, typeName)
 
-  private def mapLynxRelationshipType(id: Int): LynxRelationshipType =
-    relationStore.getRelationTypeName(id).map(LynxRelationshipType).getOrElse(LynxRelationshipType("unknown"))
+  override def removeNodesProperties(nodeIds: Iterator[LynxId], data: Array[String]): Iterator[Option[LynxNode]] =
+    graphModel.removeNodesProperties(nodeIds, data)
 
-  private def mapLynxPropKeyOfNodes(id: Int): LynxPropertyKey =
-    nodeStore.getPropertyKeyName(id).map(LynxPropertyKey).getOrElse(LynxPropertyKey("unknown"))
+  override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] =
+    graphModel.removeNodesLabels(nodeIds, labels)
 
-  private def mapLynxPropKeyOfRelationships(id: Int): LynxPropertyKey =
-    relationStore.getPropertyKeyName(id).map(LynxPropertyKey).getOrElse(LynxPropertyKey("unknown"))
+  override def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[String]): Iterator[Option[LynxRelationship]] =
+    graphModel.removeRelationshipsProperties(relationshipIds, data)
 
-  private def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = {//TODO add index if exists
-    val nodeId = id.getOrElse(nodeStore.newNodeId())
-    val labelIds = labels.map(nodeStore.addLabel).toArray
-    val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-    val propsWithBlobId: Map[Int, Any] = props.map {
-      case (propId, propValue) =>
-        propValue match {
-          case blobImpl: Blob => {
-            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-            blobs.put(propId, Array(blobWithId))
-            (propId, blobWithId)
-          }
-          case blobImplArr: Array[Blob] => {
-            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
-            blobs.put(propId, blobWithIds)
-            (propId, blobWithIds)
-          }
-          case _ => (propId, propValue)
-        }
-    }
-    if(blobs.nonEmpty){
-      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-    }
-    val node = StoredNodeWithProperty.asStoredNode(nodeId, labelIds, propsWithBlobId)
-    nodeStore.addNode(node)
-    val propsBytes = node.props
-    indexManager.getIndexHandlerOfLabels(labels).foreach{indexHandler => {
-      val propId = indexHandler.getPropId
-      if(propsBytes.keys.toSet.contains(propId)){
-        indexHandler.indexNode((propsBytes.get(propId).get,propId), true) //todo move to indexmanager
-        logger.debug(s"indexHandler $indexHandler, node $node")
-      }
-    }}
-    //TODO nodeStore and indices would become inconsistency with each other if this statement aborted due to exceptions or machine failure,
-    statisticsStore.increaseNodeCount(1)
-    labelIds.foreach(statisticsStore.increaseNodeLabelCount(_, 1))
-    nodeId
-  }
+  override def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]] =
+    graphModel.removeRelationshipType(relationshipIds, typeName)
 
-  private def addRelation(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long = {
-    val rid = id.getOrElse(relationStore.newRelationId())
-    val labelId = relationStore.addRelationType(label)
-    val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
-    val rel = StoredRelationship.createStoredRelationship(rid, from, to, labelId, props)
-    relationStore.addRelation(rel)
-    statisticsStore.increaseRelationCount(1)
-    statisticsStore.increaseRelationTypeCount(labelId, 1)
-    rid
-  }
+  override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] =
+    graphModel.write.updateNode(lynxId, labels, props)
 
-  protected def mapNode(node: StoredNode): PandaNode = {
-    PandaNode(node.id,
-      node.labelIds.map(mapLynxNodeLabel).toSeq,
-      node.properties.toSeq.map {
-        case (keyId, value) => value match {
-          case sBlobPointer: SBlobPointer=>
-            (mapLynxPropKeyOfNodes(keyId).value,LynxList(blobStore.getBlob(node.id, keyId.toString).map(LynxBlob).toList))
-          case blobId:BlobId =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobStore.getBlob(node.id,blobId)))
-          case blobIds:Array[BlobId]=>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobStore.getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
-          case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
-        }
-      })
-  }
-
-  protected def mapNode(nodeId: Long): LazyPandaNode = {
-    LazyPandaNode(nodeId, nodeStore, blobStore)
-  }
-
-  protected def mapRelation(rel: StoredRelationship): LazyPandaRelationship = {
-    LazyPandaRelationship(rel.id,
-      rel.from, rel.to,
-      relationStore.getRelationTypeName(rel.typeId).map(LynxRelationshipType),
-      relationStore,blobStore)
-  }
-
-  def nodeAt(id: Long): Option[PandaNode] = nodeStore.getNodeById(id).map(mapNode)
-
-  def nodeAt(lynxId: LynxId): Option[PandaNode] = nodeAt(lynxId.toLynxInteger.value)
-
-  def relationshipAt(id: Long): Option[LazyPandaRelationship] = relationStore.getRelationById(id).map(mapRelation)
-
-  def relationshipAt(lynxId: LynxId): Option[LazyPandaRelationship] = relationshipAt(lynxId.toLynxInteger.value)
-
-  implicit def lynxId2NodeId(lynxId: LynxId): LynxNodeId = LynxNodeId(lynxId.value.asInstanceOf[Long])
-
-  implicit def lynxId2RelationshipId(lynxId: LynxId): LynxRelationshipId = LynxRelationshipId(lynxId.value.asInstanceOf[Long])
-
-  private def deleteNodesNew(ids: Seq[LynxId]): Int = {
-    val deleteNodeCount: Int = nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-    statisticsStore.decreaseNodes(deleteNodeCount)
-    ids.foreach { id =>
-      val labelIds = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get.labelIds
-      labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
-    }
-    deleteNodeCount
-  }
-
-  /**
-   * An WriteTask object needs to be returned.
-   * There is no default implementation, you must override it.
-   *
-   * @return The WriteTask object
-   */
-  override def write: WriteTask = this._writeTask
-
-  /**
-   * All nodes.
-   *
-   * @return An Iterator of all nodes.
-   */
-  override def nodes(): Iterator[LynxNode] = nodeStore.allNodes().map(mapNode)
-
-  /*
-    * Filter the nodes.
-    * Returns: An iterator of filtered nodes.
-    * */
-  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
-    val labels = nodeFilter.labels
-    val properties = nodeFilter.properties.keys.toSet
-    val indexHandlerOption = indexManager.findIndexHandler(labels, properties, true)
-    logger.debug(s"try to filter nodes using NodeFilter $nodeFilter and IndexHandler $indexHandlerOption")
-    if (indexHandlerOption.nonEmpty){
-      val (indexHandler, indexedLabel, indexedPros) = indexHandlerOption.get
-      val (indexedKVs, remainKVs) = nodeFilter.properties.partition(pair => indexedPros.contains(pair._1))
-      val newNodeFilter = NodeFilter(nodeFilter.labels.filter(_ != indexedLabel), remainKVs, nodeFilter.propOps)
-      logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
-      val iter = indexHandler.search(indexedKVs.map {kv =>
-        nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value
-      }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
-      if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
-      else iter.filter(newNodeFilter.matches)
-    }
-    else if(labels.length>0){
-      labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get)).reduce(_++_).map(n=>mapNode(n))
-        .filter(nodeFilter.matches)
-    }
-    else{
-      nodes().filter(nodeFilter.matches)
-    }
-  }
-
-  override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] = {
-    relationships().filter(f => relationshipFilter.matches(f.storedRelation))
-  }
-
-  def getOutRelationships(keys: (Long,Int)*): Iterator[PathTriple] ={
-    relationStore.findOutRelationsWithType(keys: _*)
-      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
-  }
-
-  def getInRelationships(keys: (Long, Int)*): Iterator[PathTriple] = {
-    relationStore.findInRelationsWithType(keys: _*)
-      .map(rel => PathTriple(mapNode(rel.from), mapRelation(rel), mapNode(rel.to)))
-  }
-
-  def getOutRelationships(fromNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
-    relationStore.findOutRelations(fromNodeId, edgeType)
-      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
-  }
-  def getInRelationships(toNodeId: Long, edgeType: Option[Int] = None): Iterator[PathTriple] = {
-    relationStore.findInRelations(toNodeId, edgeType)
-      .map(rel=> PathTriple(mapNode(rel.from),mapRelation(rel),mapNode(rel.to)))
-  }
-
-  def getOutRelationshipsBetween(fromNodeId: Long, toNodeId: Long,edgeType: Option[Int] = None): Iterator[PathTriple] = {
-    relationStore.findOutRelationsBetween(fromNodeId,toNodeId,edgeType)
-      .map(rel =>  PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-  }
-
-  def getInRelationshipsBetween(toNodeId: Long, fromNodeId: Long,edgeType: Option[Int] = None): Iterator[PathTriple] = {
-    relationStore.findInRelationsBetween(toNodeId, fromNodeId,edgeType)
-      .map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-  }
-
-  override def deleteNodesSafely(nodesIDs: Iterator[LynxId], forced: Boolean): Unit = {
-    val ids = nodesIDs.toSet
-    if(ids.nonEmpty){
-      val affectedRelationships = ids.map(id => getOutRelationships(id.value.asInstanceOf[Long]).++(getInRelationships(id.value.asInstanceOf[Long])))
-        .reduce(_.++(_)).map(x => x.storedRelation)
-      if (affectedRelationships.nonEmpty) {
-        if (forced)
-          this.write.deleteRelations(affectedRelationships.map(_.id))
-        else
-          throw org.grapheco.lynx.runner.ConstrainViolatedException(s"deleting referred nodes")
-      }
-      this.write.deleteNodes(ids.toSeq)
-    }
-  }
-  override def paths(startNodeFilter: NodeFilter,
-                     relationshipFilter: RelationshipFilter,
-                     endNodeFilter: NodeFilter,
-                     direction: SemanticDirection,
-                     upperLimit: Int,
-                     lowerLimit: Int): Iterator[LynxPath] = {
-    if(startNodeFilter.properties.isEmpty){
-      if(relationshipFilter.types.isEmpty){
-        relationStore.allRelations(true).map(s=> PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
-          .map(_.toLynxPath)
-      }else{
-        relationStore.getRelationsByRelationType(relationStore.getRelationTypeId(relationshipFilter.types.head.value).get)
-          .map(s => PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
-          .map(_.toLynxPath)
-      }
-    }else{
-      val originStations = nodes(startNodeFilter)
-      logger.info(startNodeFilter)
-      if (!endNodeFilter.properties.isEmpty) {
-        if (upperLimit == lowerLimit) {
-          return expandByStop(startNodeFilter, endNodeFilter, relationshipFilter, direction, upperLimit)
-        }
-        val leftPaths = originStations.flatMap(originStation => expandNonStop(originStation, relationshipFilter, direction, lowerLimit)).toList
-        val leftSteps = Math.min(upperLimit, 100) - lowerLimit
-        return extendPathByStop(leftPaths, relationshipFilter, endNodeFilter, direction, leftSteps)
-      }
-      val result = originStations.toParArray.flatMap { originStation =>
-        val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
-        val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
-        val result = firstStop.toParArray.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
-        result
-      }
-      if (endNodeFilter.labels.isEmpty) {
-        return result.toIterator
-      }
-      val fResult = result.filter(p => endNodeFilter.matches(p.endNode.get)).toIterator
-      fResult
-    }
-
-  } // path：The newly added node cannot be an existing node!!!
-
-  override def varExpand(start: LynxNode,
-                         relationshipFilter: RelationshipFilter,
-                         direction: SemanticDirection,
-                         upperLimit: Int,
-                         lowerLimit: Int): Iterator[LynxPath] = {
-    val firstStop = expandNonStop(start, relationshipFilter, direction, lowerLimit)
-    val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
-    val result = firstStop.toParArray.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
-    val fresult = result.toIterator
-    fresult
-  }
-
-  def extendPathByStop(paths: List[LynxPath], relationshipFilter: RelationshipFilter, endNodeFilter: NodeFilter, direction: SemanticDirection, steps: Int): Iterator[LynxPath] = {
-    val reversal_direction = direction match {
-      case BOTH => BOTH
-      case INCOMING => OUTGOING
-      case OUTGOING => INCOMING
-    }
-    if(paths.isEmpty){
-      return Iterator.empty
-    }
-    val endNodes = nodes(endNodeFilter).toList
-    val rightPaths = endNodes.toParArray
-      .flatMap(endNode=>{
-        expand(endNode.id, relationshipFilter, reversal_direction).toParArray.map(_.toLynxPath)
-          .flatMap(extendPath(_, relationshipFilter, reversal_direction, steps - 1))
-          .map(_.reversed)
-      }
-    )
-    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
-    val resultPaths = paths.toParArray.flatMap(path=>{
-      val leftNode: LynxNode = path.endNode.get
-      val ListPath1 = {
-        if(endNodes.map(_.id).contains(leftNode.id))  List(path)
-        else List.empty[LynxPath]
-      }
-      if (rightMap.get(leftNode.id).nonEmpty)
-        rightMap.get(leftNode.id).get.map(_.connectLeft(path)) ++ ListPath1
-      else
-        List.empty[LynxPath] ++ ListPath1
-    })
-    resultPaths.toIterator
-  }
-
-  override def expand(nodeId: LynxId, direction: SemanticDirection): Iterator[PathTriple] = {
-    direction match {
-      case BOTH => getOutRelationships(nodeId.value.asInstanceOf[Long]).++(getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert))
-      case INCOMING => getInRelationships(nodeId.value.asInstanceOf[Long]).map(_.revert)
-      case OUTGOING => getOutRelationships(nodeId.value.asInstanceOf[Long])
-    }
-  }
-
-  override def expand(id: LynxId, filter: RelationshipFilter, direction: SemanticDirection): Iterator[PathTriple] = {
-    val relType:Option[Int] = {
-      if(filter.types.isEmpty){
-        None
-      }else{
-        relationStore.getRelationTypeId(filter.types.head.value)
-      }
-    }
-    direction match {
-      case BOTH => getOutRelationships(id.value.asInstanceOf[Long],relType )
-        .++(getInRelationships(id.value.asInstanceOf[Long], relType).map(_.revert))
-      case INCOMING => getInRelationships(id.value.asInstanceOf[Long], relType).map(_.revert)
-      case OUTGOING => getOutRelationships(id.value.asInstanceOf[Long], relType)
-    }
-  }
-
-  override def expand(nodeId: LynxId, relationshipFilter: RelationshipFilter, endNodeFilter: NodeFilter, direction: SemanticDirection): Iterator[PathTriple] = {
-    if(indexManager.findIndexHandler(endNodeFilter.labels, endNodeFilter.properties.keys.toSet, true).nonEmpty){
-      direction match {
-        case BOTH =>
-          nodes(endNodeFilter).map(endNode => {
-            getOutRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-              , endNode.id.value.asInstanceOf[Long]
-              , relationStore.getRelationTypeId(relationshipFilter.types.head.value))
-              .++(getInRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-                , endNode.id.value.asInstanceOf[Long]
-                , relationStore.getRelationTypeId(relationshipFilter.types.head.value)).map(_.revert))
-          }).flatMap(x => x)
-        case INCOMING =>
-          nodes(endNodeFilter).map(endNode => {
-            getInRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-              , endNode.id.value.asInstanceOf[Long]
-              , relationStore.getRelationTypeId(relationshipFilter.types.head.value)).map(_.revert)
-          }).flatMap(x => x)
-        case OUTGOING =>
-          nodes(endNodeFilter).map(endNode => {
-            getOutRelationshipsBetween(nodeId.value.asInstanceOf[Long]
-              , endNode.id.value.asInstanceOf[Long]
-              , relationStore.getRelationTypeId(relationshipFilter.types.head.value))
-          }).flatMap(x => x)
-      }
-    }else{
-      expand(nodeId: LynxId, relationshipFilter: RelationshipFilter, direction: SemanticDirection)
-        .filter(p=>{
-          nodeAt(p.endNode.id.value.asInstanceOf[Long]).forall(endNodeFilter.matches)
-        })
-        .map(rel=>PathTriple(nodeAt(rel.startNode.id.value.asInstanceOf[Long]).get, rel.storedRelation, nodeAt(rel.endNode.id.value.asInstanceOf[Long]).get))
-    }
-  }
-  //TODO steps<3, endNodeFilter check cycle
-  def expandByStop(startNodeFilter: NodeFilter, endNodeFilter: NodeFilter, relationshipFilter: RelationshipFilter, direction: SemanticDirection, steps: PropertyId): Iterator[LynxPath] ={
-    if(steps<2){
-      nodes(startNodeFilter).flatMap(start=>expandNonStop(start, relationshipFilter, direction, steps))
-        .filter(p=>endNodeFilter.matches(p.endNode.get))
-    }else{
-      val reversal_direction = direction match {
-        case BOTH => BOTH
-        case INCOMING => OUTGOING
-        case OUTGOING => INCOMING
-      }
-      val leftSteps = {if(steps%2==1) Math.abs(steps/2)+1 else Math.abs(steps/2)}
-      val rightSteps = Math.abs(steps/2)
-
-      val leftPaths = nodes(startNodeFilter).toParArray.flatMap(start=>expandNonStop(start, relationshipFilter, direction, leftSteps))
-      val rightPaths = nodes(endNodeFilter).toParArray.flatMap(end=>expandNonStop(end, relationshipFilter, reversal_direction, rightSteps)).map(_.reversed)
-
-      val rightMap = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
-      //TODO Add Determine if there are duplicate nodes on a LynxPath
-      val resultPaths = leftPaths.flatMap(path=>{
-        val leftNode: LynxNode = path.endNode.get
-        if (rightMap.get(leftNode.id).nonEmpty) {
-          rightMap.get(leftNode.id).get.map(_.connectLeft(path))
-        }else{
-          List.empty[LynxPath]
-        }
-      })
-      resultPaths.toIterator
-    }
-  }
-
-  override def expandNonStop(start: LynxNode, relationshipFilter: RelationshipFilter, direction: SemanticDirection, steps: PropertyId): Iterator[LynxPath] = {
-    if (steps < 0) return Iterator(LynxPath.EMPTY)
-    if (steps == 0) return Iterator(LynxPath.startPoint(start))
-    // TODO check cycle
-    expand(start.id, relationshipFilter, direction).toParArray
-      .flatMap { triple =>
-        expandNonStop(triple.endNode, relationshipFilter, direction, steps - 1)
-          .filterNot(p => {
-            if(p.elements.length==1) false else
-            p.nodeIds.contains(triple.startNode.id)
-          })
-          .map {
-            _.connectLeft(triple.toLynxPath)
-          }
-      }.toIterator
-  }
-
-  override def extendPath(path: LynxPath, relationshipFilter: RelationshipFilter, direction: SemanticDirection, steps: Int): Iterator[LynxPath] = {
-    if (path.isEmpty || steps <= 0) return Iterator(path)
-    Iterator(path) ++
-      (expand(path.endNode.get.id, relationshipFilter, direction)
-        .toParArray
-        .filterNot(tri => path.nodeIds.contains(tri.endNode.id))
-        .map(_.toLynxPath)
-        .map(_.connectLeft(path)).flatMap(p => extendPath(p, relationshipFilter, direction, steps - 1)).toIterator)
-  }
-
-  /**
-   * Return all relationships as PathTriple.
-   *
-   * @return An Iterator of PathTriple
-   */
-  override def relationships(): Iterator[PathTriple] =
-    relationStore.allRelations().map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
-
-  private val _writeTask: WriteTask = new WriteTask {
-
-    override def createElements[T](nodesInput: Seq[(String, NodeInput)],
-                                   relationshipsInput: Seq[(String, RelationshipInput)],
-                                   onCreated: (Seq[(String, LynxNode)], Seq[(String, LynxRelationship)]) => T): T = {
-      val nodesMap: Map[String, PandaNode] = nodesInput
-        .map { case (valueName, input) => valueName ->
-          PandaNode(nodeStore.newNodeId(), input.labels, input.props.map(kv => (kv._1.value, kv._2)))
-        }.toMap
-
-      def localNodeRef(ref: NodeInputRef): LynxNodeId = ref match {
-        case StoredNodeInputRef(id) => id
-        case ContextualNodeInputRef(valueName) => nodesMap(valueName).id
-      }
-
-      val relationshipsMap: Map[String, PandaRelationship] = relationshipsInput.map {
-        case (valueName, input) =>
-          valueName -> PandaRelationship(relationStore.newRelationId(), localNodeRef(input.startNodeRef).value,
-            localNodeRef(input.endNodeRef).value, input.types.headOption, input.props.map(kv => (kv._1.value, kv._2)))
-      }.toMap
-
-      nodesMap.foreach {
-        node => addNode(Some(node._2.longId), node._2.labels.map(_.value), node._2.props.toMap.mapValues(_.value))
-      }
-
-      relationshipsMap.foreach {
-        rel => addRelation(Some(rel._2.id.toLynxInteger.value), rel._2.relationType.get.value, rel._2.startId, rel._2.endId, rel._2.properties.mapValues(_.value))
-      }
-      onCreated(nodesMap.toSeq, relationshipsMap.toSeq)
-    }
-
-    override def deleteRelations(ids: Iterator[LynxId]): Unit = {
-      ids.foreach { id =>
-        statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
-        relationStore.deleteRelation(id.value.asInstanceOf[Long])
-      }
-      statisticsStore.decreaseRelations(ids.size)
-    }
-
-    //TODO PDBMetaData information update
-    override def deleteNodes(ids: Seq[LynxId]): Unit = {
-      ids.foreach { id =>
-        val node = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get
-        val labelIds = node.labelIds
-        indexManager.getIndexHandlerOfLabels(labelIds.map(nodeStore.getLabelName(_).get))
-          .foreach(indexHandler=>{
-            val propertyId = indexHandler.getPropId
-            if(node.props.keys.toSeq.contains(propertyId))
-              indexHandler.deleteIndex(node.props.get(propertyId).get, id.value.asInstanceOf[Long])
-          })
-
-        labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
-      }
-      nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
-    }
-
-    override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
-      nodeIds.map {
-        id =>
-          val node = nodeStore.getNodeById(id.value.asInstanceOf[Long])
-          if(node.nonEmpty){
-            val labels = node.get.labelIds.map(nodeStore.getLabelName(_).get)
-            indexManager.getIndexHandlerOfLabels(labels)
-              .foreach(indexHandler=>{
-                val propertyId = indexHandler.getPropId
-                data.foreach(kv => {
-                  if(nodePropNameToId(kv._1.value).get==propertyId){
-                    indexHandler.updateIndex(node.get.props.get(propertyId).get, id.value.asInstanceOf[Long], BaseSerializer.encodeAny(kv._2))
-                  }
-                })
-              })
-            data.foreach { case (key, value) =>
-              nodeStore.nodeSetProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get, value)
-            }
-          }
-          nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-      }
-
-    override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
-      val nodeIDArray: Array[LynxId] = nodeIds.toArray
-      nodeIDArray.map(lynxNodeId =>
-        {
-          val nodeId: Long = lynxNodeId.value.asInstanceOf[Long]
-          val node = nodeStore.getNodeById(nodeId)
-          if(node.nonEmpty){
-            indexManager.getIndexHandlerOfLabels(labels.map(_.value))
-              .foreach(indexHandler=>{
-                val propertyId = indexHandler.getPropId
-                if(node.get.props.keys.toSeq.contains(propertyId)){
-                  indexHandler.indexNode((node.get.props.get(propertyId).get, nodeId))
-                }
-              })
-          }
-          labels.foreach(lynxNodeLabel => {
-              val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-              statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
-            }
-          )
-          nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
-        }
-      ).toIterator
-    }
-
-    override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
-      id =>
-        data.foreach { case (key, value) =>
-          relationStore.relationSetProperty(id.toLynxInteger.value, relPropNameToId(key.value).get, value)
-        }
-        relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-    }
-
-
-    override def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = {
-      val relationshipIdArray: Array[LynxId] = relationshipIds.toArray
-      relationshipIdArray.map {
-        id =>
-          val typeId = relTypeNameToId(typeName.value).get
-          val oldTypeId = relationStore.getRelationTypeIdByID(id.value.asInstanceOf[Long]).get
-          relationStore.relSetType(id.toLynxInteger.value, typeId)
-          statisticsStore.decreaseRelationLabelCount(oldTypeId, 1)
-          statisticsStore.increaseRelationTypeCount(typeId, 1)
-          relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-      }
-    }.toIterator
-
-    override def removeNodesProperties(nodeIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxNode]] = nodeIds.map {
-      id =>
-        data.foreach { key =>
-          nodeStore.nodeRemoveProperty(id.toLynxInteger.value, nodeLabelNameToId(key.value).get)
-        }
-        nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-    }
-
-    override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
-      val nodeIdsArray:Array[LynxId] = nodeIds.toArray
-      nodeIdsArray.map {
-      id =>
-        labels.foreach { label =>
-          val labelId = nodeLabelNameToId(label.value).get
-          statisticsStore.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
-        }
-        nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
-    }
-    }.toIterator
-
-    override def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
-      id =>
-        data.foreach { key =>
-          relationStore.relationRemoveProperty(id.toLynxInteger.value, relPropNameToId(key.value).get)
-        }
-        relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-    }
-
-    override def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: LynxRelationshipType): Iterator[Option[LynxRelationship]] = {
-      val relationshipIdArray: Array[LynxId] = relationshipIds.toArray
-      relationshipIdArray.map {
-        id =>
-          val typeId = relTypeNameToId(typeName.value).get
-          relationStore.relRemoveType(id.toLynxInteger.value, typeId)
-          statisticsStore.decreaseRelationLabelCount(typeId, 1)
-          statisticsStore.decreaseRelations(1)
-          relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
-      }
-    }.toIterator
-
-    /**
-     * Commit write tasks. It is called at the end of the statement.
-     *
-     * @return Is it successful?
-     */
-    override def commit: Boolean = {
-      // need flush?
-      true
-    }
-
-    override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
-
-      labels.foreach(lynxNodeLabel => {
-        val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-        statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
-      }
-      )
-
-      props.foreach {
-        case (key, value) =>
-        nodeStore.nodeSetProperty(lynxId.toLynxInteger.value, nodePropNameToId(key.value).get, value.value)
-      }
-      nodeStore.getNodeById(lynxId.toLynxInteger.value).map(mapNode)
-
-    }
-
-    override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] = {
-      props.foreach { case (key, value) =>
-        relationStore.relationSetProperty(lynxId.toLynxInteger.value, relPropNameToId(key.value).get, value.value)
-      }
-      relationStore.getRelationById(lynxId.toLynxInteger.value).map(mapRelation)
-    }
-  }
-  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this
-    , PluginUtil.getClassNamesByInterface("org.grapheco.lynx.cypherplus.DefaultFunctions"))
-
-  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
-
-  def close(): Unit = {
-    indexManager.close()
-    nodeStore.close()
-    relationStore.close()
-    statisticsStore.flush()
-    statisticsStore.close()
-    blobStore.close()
-  }
-
-  override def statistics: Statistics = new Statistics {
-    override def numNode: Long = {
-      statisticsStore.nodeCount
-    }
-
-    override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
-      statisticsStore.getNodeLabelCountByName(labelName.value).get
-    }
-
-    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
-
-    override def numRelationship: Long = {
-      statisticsStore.relationCount
-    }
-
-    override def numRelationshipByType(typeName: LynxRelationshipType): Long = {
-      statisticsStore.getRelationTypeCountByName(typeName.value).get
-    }
-  }
-
+  override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] =
+    graphModel.write.updateRelationShip(lynxId, props)
 }

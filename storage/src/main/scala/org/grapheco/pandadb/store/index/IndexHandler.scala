@@ -101,7 +101,7 @@ trait IndexHandlerCache extends Logging {
     }
   }
 
-  def initPandaDBIndexHandler(pandaIndex: PandadbIndex, indexStoreAPI: IndexStoreAPI): IndexHandler = {
+  def initPandaDBIndexHandler(pandaIndex: PandadbIndex, indexStoreAPI: IndexTransaction): IndexHandler = {
     new NativePandaDBIndexHandler(indexStoreAPI).open(pandaIndex)
   }
 
@@ -116,7 +116,7 @@ trait IndexHandlerCache extends Logging {
     handler
   }
 
-  private def deleteIndexData(indexMetaStore: IndexMetaStore, index: PandadbIndex, parentPath: String) = {
+  private def deleteIndexData(indexMetaStore: IndexMetaStoreAPI, index: PandadbIndex, parentPath: String) = {
     val fileDir = new File(s"$parentPath/${index.id}")
     if (fileDir.exists()) FileUtils.deleteDirectory(fileDir)
     indexMetaStore.delete(index)
@@ -203,7 +203,7 @@ trait IndexHandlerCache extends Logging {
     }.map(_._2._3).headOption
   }
 
-  def initCache(indexStoreAPI: IndexStoreAPI): Unit ={
+  def initCache(indexStoreAPI: IndexTransaction): Unit ={
     val indexMetaStore = indexStoreAPI.getIndexMetaStore()
     indexMetaStore.getAll().foreach { index => {
       if (index.status == IndexStatus.indexing.id) {

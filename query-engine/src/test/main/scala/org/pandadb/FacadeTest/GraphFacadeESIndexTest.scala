@@ -1,35 +1,80 @@
 package org.pandadb.FacadeTest
 
+import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
+import org.grapheco.pandadb.{GraphDataBaseBuilder, GraphDataBaseService, GraphDataBaseServiceImpl, PandaInstanceContext}
 import org.grapheco.lynx.types.structural._
-import org.grapheco.lynx.types.structural.LynxId
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
-import org.grapheco.pandadb.facade.GraphFacade
 import org.grapheco.pandadb.graph.{LynxNodeId, PandaNode}
-import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer, NodeSerializer}
-import org.grapheco.pandadb.store.index.IndexStoreAPI
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 import org.junit.{After, BeforeClass, Test}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.pandadb.FacadeTest.GraphFacadeESIndexTest.db
 
 import java.time.LocalDate
 import scala.collection.parallel._
 
 object GraphFacadeESIndexTest{
-  var db: GraphFacade = _
-  var dbPath = "/data/renhao/bio/ldbc_1000_cf.db"
+  var db: GraphDataBaseServiceImpl = _
+//  var dbPath = "/data/renhao/bio/ldbc_1000_cf.db"
 //  var dbPath = "/data/renhao/bio/ldbc_1000_new.db"
+  var dbPath = "/Users/renhao/IdeaProjects/pandadb-lite-100billion_blob_storage_dev/tools/data-importer/testImporter/test.db"
   @BeforeClass
   def onStart(): Unit = {
 //    dbPath = "/data/renhao/bio/ldbc_1000_newcf.db"
-    db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
+    db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath).asInstanceOf[GraphDataBaseServiceImpl]
+  }
+
+
+  def runTX(cypher: String, params: Map[String, Any] = Map.empty[String, Any]): Unit = {
+    val tx = db.beginTransaction()
+    var result: LynxResult = null
+    try{
+      result = tx.cypher(
+        """
+          |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
+          |""".stripMargin)
+    }catch {
+
+      case e:Exception =>
+        tx.rollback()
+        throw e
+    }
+    tx.commit()
+    tx.close()
+    result.show()
   }
 }
 
 class GraphFacadeESIndexTest extends Logging{
+
+  @Test
+  def tt123(): Unit = {
+//    val result1 = GraphFacadeESIndexTest.runTX(
+//      """
+//        |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
+//        |""".stripMargin)
+//    result1.show()
+    val ddd = GraphFacadeESIndexTest.db
+    val tx = ddd.beginTransaction()
+    var result: LynxResult = null
+    try{
+      result = tx.cypher(
+        """
+          |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
+          |""".stripMargin)
+    }catch {
+
+      case e:Exception =>
+        tx.rollback()
+        throw e
+    }
+
+    result.show()
+    tx.commit()
+    tx.close()
+  }
 
   @Test
   def test(): Unit ={
@@ -41,13 +86,13 @@ class GraphFacadeESIndexTest extends Logging{
 //        logger.info("删除数据")
 
 //        GraphFacadeESIndexTest.db.deleteNodesSafely(iterator.map(LynxNodeId(_)), false)
-        GraphFacadeESIndexTest.db.cypher("match (n:brother1) delete n")
+        GraphFacadeESIndexTest.db.cypherTransactionally("match (n:brother1) delete n")
       }
 //      val array = Array(Map("name" -> s"LiGang${item}", "age" -> 18, "gender" -> true, "id" -> 19890406L), Map("name" -> s"JiangLei${item}", "age" -> 8, "gender" -> true, "id" -> 19890406L))
 //      GraphFacadeESIndexTest.db.addNode(Option(item+2000001.toLong), Seq("brother1"), Map("name" -> s"LiGang${item}", "age" -> 18, "gender" -> true, "id" -> 19890406L))
 //      GraphFacadeESIndexTest.db.addNode(Option((item+3000001).toLong), Seq("brother1"), Map("name" -> s"LiGang${item}", "age" -> 18, "gender" -> true, "id" -> 19890406L))
       logger.info(s"插入${item}条数据")
-      val re = GraphFacadeESIndexTest.db.cypher(
+      val re = GraphFacadeESIndexTest.db.cypherTransactionally(
         """
           |unwind $batchs as number create(n:brother2) set n.name = number.name,n.age = number.age
           |""".stripMargin, Map("batchs" -> Array(Map("name" -> s"LiGang${item}", "age" -> 18, "gender" -> true, "id" -> 19890406L), Map("name" -> s"JiangLei${item}", "age" -> 8, "gender" -> true, "id" -> 19890406L))))
@@ -55,85 +100,36 @@ class GraphFacadeESIndexTest extends Logging{
 //      GraphFacadeESIndexTest.db.addNode(Option(item+4000001.toLong), Seq("brother3"), Map("name" -> s"LiGang${item}", "age" -> 18, "gender" -> true, "id" -> 19890406L))
     }
   }
+
   @Test
   def temp(): Unit ={
-    val result1 = GraphFacadeESIndexTest.db.cypher(
-      //2205152771 id pId 1129  26388280798346
-      """
-        |MATCH (:Person {id:'19791209755816'})-[:KNOWS]-(friend:Person)<-[:HAS_CREATOR]-(message)
-        |  RETURN count(message)
-        |""".stripMargin)
-//    match (n:`江磊`{name:'123'}) delete n
-    //    create (n:`江磊`{name:'123'}) return n
-    //    call db.index.schema.statics
-    result1.show()
-//    val db = RocksDBStorage.getDB("/home/renhao/ldbc1/graph.db/nodeLabel")
-//    val iter = db.newIterator()
-//    iter.seekToLast()
-//    val value: Array[Byte] = iter.key()
-//    println(value.length)
-//    println("________")
-//    println(MetaDataSerializer.decodeCurrentId(value))
-//    println(NodeSerializer.decodeNodeIdInNodeLabelKey(value))
-//    while (iter.isValid){
-//      iter.next()
-//      val value: Array[Byte] = iter.key()
-//      println(value.length)
-//      println("________")
-//      println(MetaDataSerializer.decodeCurrentId(value))
-//      println(NodeSerializer.decodeNodeIdInNodeLabelKey(value))
-//    }
+    val ddd = GraphFacadeESIndexTest.db
+    val tx = ddd.beginTransaction()
+    var result: LynxResult = null
+    try{
+      result = tx.cypher(
+        """
+          |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
+          |""".stripMargin)
+    }catch {
 
-//    db.close()
+      case e:Exception =>
+        tx.rollback()
+        throw e
+    }
+    result.show()
+    tx.commit()
+    tx.close()
+
 
   }
   @Test
   def m1(): Unit ={
-//    Blob.fromFile("https://cdn.sanity.io/images/"+n.photoUrl)
-//    MATCH (n:person) where n.firstName='Hossein' SET n.photo = Blob.fromFile("https://cdn.sanity.io/images/"+n.photoUrl)
-//    return Blob.fromURL('https://www.baidu.com/img/flexible/logo/pc/result@2.png')
-//    /face/imdb_crop/02/nm0000502_rm1803926016_1938-10-22_1985.jpg
-//    MATCH (p:Person{id:4194})-[r:KNOWS*2..4]->(e:Person{firstName:'Mahinda'}) RETURN count(r) limit 1000
-//    SET n.photoUrl2 = '/face/imdb_crop/02/'
-//    val result = GraphFacadeESIndexTest.db.cypher(
-//      """
-//        |MATCH p=(a:Person{id:933})-[r:KNOWS*2..4]->(e:Person{firstName:'Mahinda'})
-//        |WITH nodes(p) as userNodes
-//        |UNWIND userNodes as user
-//        |OPTIONAL MATCH (post:Post{id:1236950581248})<-[:LIKES]-(user)
-//        |RETURN user.id as friendId
-//        |,'' as friendLastName
-//        |,4 as distanceFromPerson
-//        |,user.id as friendBirthday
-//        |,post.id as friendCreationDate
-//        |,'' as friendGendera
-//        |,'' as friendBrowserUsed
-//        |,'' as friendLocationIp
-//        |,null as emails
-//        |,null as languages
-//        |,'' as friendCityName
-//        |,null as universities
-//        |,null as companies limit 1000
-//        |""".stripMargin)
-//    val result = GraphFacadeESIndexTest.db.cypher(
-//  """
-//    |MATCH p=(a:Person{id:933})-[r:KNOWS*2..4]->(e:Person{firstName:'Mahinda'})
-//    |WITH nodes(p) as userNodes
-//    |UNWIND userNodes as user
-//    |return distinct user.birthday
-//    |order by user.birthday limit 1000
-//    |""".stripMargin)
-//    2199024220729
-val date1 = LynxDate.now()
-    val dateTime1 = LynxDateTime.now()
-//    create(n:brotherTime1) set n.name='LiGang',n.d = $d1,n.age = $d2
-    val result = GraphFacadeESIndexTest.db.cypher(
+    val result1: LynxResult = GraphFacadeESIndexTest.db.cypherTransactionally(
       """
-        |MATCH (n:brotherTime1) RETURN n.age LIMIT 25
-        |""".stripMargin, Map("d1"->date1,"d2"->dateTime1))
-//    MATCH (p:Person{id:19791209755409})-[r:KNOWS*3]->(e:Person{firstName:'Meera'}) RETURN count(r)
-//    MATCH (p:Person{id:6597069767117})-[r:KNOWS*3]->(e:Person{firstName:'Michael'}) RETURN count(r)
-    result.show()
+        |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
+        |""".stripMargin)
+    result1.records().foreach(println)
   }
   @Test
   def m1_api: Unit ={
@@ -147,16 +143,16 @@ val date1 = LynxDate.now()
     val lowLimit = 3
 //    val result = GraphFacadeESIndexTest.db.paths(startNodeFilter,relFilter,endNodeFilter,direction,upperLimit,lowLimit)
 
-    val leftPaths = GraphFacadeESIndexTest.db.nodes(startNodeFilter).flatMap(originStation=> GraphFacadeESIndexTest.db.expandNonStop(originStation, relFilter, direction, lowLimit)).toList
+//    val leftPaths = GraphFacadeESIndexTest.db.nodes(startNodeFilter).flatMap(originStation=> GraphFacadeESIndexTest.db.expandNonStop(originStation, relFilter, direction, lowLimit)).toList
 //    val result1 = GraphFacadeESIndexTest.db.nodes(endNodeFilter)
 //      .toParArray.flatMap(GraphFacadeESIndexTest.db.extendPathByStop(leftPaths,relFilter,_,direction,1)).toIterator
-    val result = GraphFacadeESIndexTest.db.extendPathByStop(leftPaths,relFilter,endNodeFilter,direction,1)
+//    val result = GraphFacadeESIndexTest.db.extendPathByStop(leftPaths,relFilter,endNodeFilter,direction,1)
 //    val result = GraphFacadeESIndexTest.db.nodes(startNodeFilter).toParArray.flatMap(node=>{
 //      val firstStops = GraphFacadeESIndexTest.db.expandNonStop(node, relFilter, direction, 3)
 //      val leftSteps = Math.min(upperLimit, 100) - 3 // TODO set a super upperLimit
 //      firstStops.flatMap(p => GraphFacadeESIndexTest.db.extendPath(p, relFilter, direction, leftSteps))
 //    })
-    logger.info("#####"+result.length )
+//    logger.info("#####"+result.length )
   }
   @Test
   def m2_api(): Unit ={
@@ -169,46 +165,46 @@ val date1 = LynxDate.now()
     val startNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("id") -> LynxInteger(21990232716620L)), Map(LynxPropertyKey("id") -> org.grapheco.lynx.runner.EQUAL))
     val endNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("firstName") -> LynxValue("Meera")), Map(LynxPropertyKey("firstName") -> org.grapheco.lynx.runner.EQUAL))
 
-    val leftPaths = GraphFacadeESIndexTest.db.nodes(startNodeFilter).toParArray.flatMap(start => GraphFacadeESIndexTest.db.expandNonStop(start, relFilter, direction, 3))
+//    val leftPaths = GraphFacadeESIndexTest.db.nodes(startNodeFilter).toParArray.flatMap(start => GraphFacadeESIndexTest.db.expandNonStop(start, relFilter, direction, 3))
 //    val rightPaths = GraphFacadeESIndexTest.db.nodes(endNodeFilter).toParArray.flatMap(end => GraphFacadeESIndexTest.db.expandNonStop(end, relFilter, reversal_direction, 1)).map(_.reversed)
 
 //    val steps = 2
 //    val result = GraphFacadeESIndexTest.db.expandNonStop(startNode, relFilter, direction, 3)
 //    logger.info(result.length)
 //    val paths = GraphFacadeESIndexTest.db.expandByStop(startNodeFilter, endNodeFilter, relFilter, direction, 3)
-    logger.info(leftPaths.length)
+//    logger.info(leftPaths.length)
   }
   @Test
   def m3_api(): Unit ={
-    val paths1 = GraphFacadeESIndexTest.db.getOutRelationships(2205793540L, Option(12))
-    val keysByPath1: List[(Long, Int)] = paths1.map(p=>(p.endNode.id.value.asInstanceOf[Long],12)).toList
-    val paths2 = GraphFacadeESIndexTest.db.getOutRelationships(keysByPath1: _*).map(_.toLynxPath.reversed)
-    val endNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("firstName") -> LynxValue("Meera")), Map(LynxPropertyKey("firstName") -> org.grapheco.lynx.runner.EQUAL))
-    val iter = GraphFacadeESIndexTest.db.nodes(endNodeFilter).toList
-    val pathRights = GraphFacadeESIndexTest.db.getOutRelationships(iter.map(p=>(p.id.value.asInstanceOf[Long],12)): _*)
-      .map(_.toLynxPath.reversed)
-
-    val rightMap = pathRights.map(p => (p.startNode.get.id, p)).toList.groupBy(_._1).mapValues(_.map(_._2))
-    val resultPaths = paths2.flatMap(path => {
-      val leftNode: LynxNode = path.endNode.get
-      if (rightMap.get(leftNode.id).nonEmpty) {
-        rightMap.get(leftNode.id).get.map(_.connectLeft(path))
-      } else {
-        List.empty[LynxPath]
-      }
-    })
-
-    logger.info(resultPaths.length)
+//    val paths1 = GraphFacadeESIndexTest.db.getOutRelationships(2205793540L, Option(12))
+//    val keysByPath1: List[(Long, Int)] = paths1.map(p=>(p.endNode.id.value.asInstanceOf[Long],12)).toList
+//    val paths2 = GraphFacadeESIndexTest.db.getOutRelationships(keysByPath1: _*).map(_.toLynxPath.reversed)
+//    val endNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("firstName") -> LynxValue("Meera")), Map(LynxPropertyKey("firstName") -> org.grapheco.lynx.runner.EQUAL))
+//    val iter = GraphFacadeESIndexTest.db.nodes(endNodeFilter).toList
+//    val pathRights = GraphFacadeESIndexTest.db.getOutRelationships(iter.map(p=>(p.id.value.asInstanceOf[Long],12)): _*)
+//      .map(_.toLynxPath.reversed)
+//
+//    val rightMap = pathRights.map(p => (p.startNode.get.id, p)).toList.groupBy(_._1).mapValues(_.map(_._2))
+//    val resultPaths = paths2.flatMap(path => {
+//      val leftNode: LynxNode = path.endNode.get
+//      if (rightMap.get(leftNode.id).nonEmpty) {
+//        rightMap.get(leftNode.id).get.map(_.connectLeft(path))
+//      } else {
+//        List.empty[LynxPath]
+//      }
+//    })
+//
+//    logger.info(resultPaths.length)
   }
   @Test
   def m4_api(): Unit ={
-    val endNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("firstName")->LynxValue("Meera")), Map(LynxPropertyKey("firstName")->org.grapheco.lynx.runner.EQUAL))
-    val iter = GraphFacadeESIndexTest.db.nodes(endNodeFilter)
-    iter.foreach(println)
+//    val endNodeFilter = NodeFilter(Seq(LynxNodeLabel("Person")), Map(LynxPropertyKey("firstName")->LynxValue("Meera")), Map(LynxPropertyKey("firstName")->org.grapheco.lynx.runner.EQUAL))
+//    val iter = GraphFacadeESIndexTest.db.nodes(endNodeFilter)
+//    iter.foreach(println)
   }
   @Test
   def indexingTest(): Unit = {
-    GraphFacadeESIndexTest.db.cypher("create index on :Message(id)")
+//    GraphFacadeESIndexTest.db.cypher("create index on :Message(id)")
 //    GraphFacadeESIndexTest.db.cypher("create index on :tag(name)")
 //    GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
   }
@@ -216,7 +212,7 @@ val date1 = LynxDate.now()
 
   @Test
   def dropIndex(): Unit ={
-    GraphFacadeESIndexTest.db.cypher("drop index on :Person(id)")
+//    GraphFacadeESIndexTest.db.cypher("drop index on :Person(id)")
 //    GraphFacadeESIndexTest.db.cypher("drop index on :tag(name)")
 //    GraphFacadeESIndexTest.db.cypher("drop index on :person(gender)")
   }
@@ -224,11 +220,11 @@ val date1 = LynxDate.now()
   @Test
   def exactlyIndexPerformingTest(): Unit = {
     TimeUtil.enableTiming = true
-    TimeUtil.timing("timing match without index", GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show())
-    GraphFacadeESIndexTest.db.cypher("drop index on :person(gender)")
-    GraphFacadeESIndexTest.db.cypher("create index on :person(gender)")
-    TimeUtil.timing("timing match with index", GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show())
-    TimeUtil.timing("timing match with index", GraphFacadeESIndexTest.db.cypher("match (n: person{gender: 'male'}) return count(n)").show())
+    TimeUtil.timing("timing match without index", GraphFacadeESIndexTest.db.cypherTransactionally("match (n: person{gender: 'male'}) return count(n)").show())
+    GraphFacadeESIndexTest.db.cypherTransactionally("drop index on :person(gender)")
+    GraphFacadeESIndexTest.db.cypherTransactionally("create index on :person(gender)")
+    TimeUtil.timing("timing match with index", GraphFacadeESIndexTest.db.cypherTransactionally("match (n: person{gender: 'male'}) return count(n)").show())
+    TimeUtil.timing("timing match with index", GraphFacadeESIndexTest.db.cypherTransactionally("match (n: person{gender: 'male'}) return count(n)").show())
   }
 
   @Test
@@ -237,7 +233,8 @@ val date1 = LynxDate.now()
     val labels = Array("comment").map(x => new LynxNodeLabel(x))
     val map_properties = Map(LynxPropertyKey("locationIP") -> LynxString("117.104.248.211"))
     val nodeIndexFilter = NodeFilter(labels.toSeq, map_properties)
-    GraphFacadeESIndexTest.db.nodes(nodeIndexFilter).foreach(println)  }
+//    GraphFacadeESIndexTest.db.nodes(nodeIndexFilter).foreach(println)
+  }
   @Test
   def testRelationIndex(): Unit ={
     //933ms
@@ -245,7 +242,7 @@ val date1 = LynxDate.now()
     val d = LocalDate.of(2011, 8, 30)
     val map_properties = Map(LynxPropertyKey("creationDate") -> LynxDate(d))
     val indexRelationFilter = RelationshipFilter(relaTypes, map_properties)
-    GraphFacadeESIndexTest.db.relationships(indexRelationFilter).foreach(println)
+//    GraphFacadeESIndexTest.db.relationships(indexRelationFilter).foreach(println)
   }
 
   @After

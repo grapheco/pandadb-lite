@@ -2,13 +2,34 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.MetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.KeyType
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.meta.IdGenerator
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.grapheco.pandadb.util.Logging
 
 import scala.collection.mutable
 
-class IndexMetaStore(db: KeyValueDB) extends Logging {
+class IndexMetaStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore {
+
+  override def beginTransaction(): IndexMetaStoreTransaction = {
+    val indexMetaTX = rocksDB.beginTransaction()
+    IndexMetaStoreTransaction(indexMetaTX, new IndexMetaStoreAPI(indexMetaTX), new IdGenerator(indexMetaTX, 200) )
+  }
+
+  override def close(): Unit = rocksDB.close()
+}
+
+case class IndexMetaStoreTransaction(db: KeyValueDBTransaction, indexMetaStoreAPI: IndexMetaStoreAPI, idGenerator: IdGenerator)
+extends InternalTransaction {
+
+  override def close(): Unit = db.close()
+
+  override def commit(): Unit = db.commit()
+
+  override def rollback(): Unit = db.rollback()
+}
+
+class IndexMetaStoreAPI(db: KeyValueDBTransaction)  extends Logging {
 
   /**
    * Index MetaData
@@ -20,10 +41,10 @@ class IndexMetaStore(db: KeyValueDB) extends Logging {
    * ╚═════════╩═══════╩═══════╩══════════╩════════╝
    */
 
+
   private def encodeKey(index: PandadbIndex) = MetaDataSerializer.encodeNodePropertyIndexMetaKey(index.id, index.labelId, index.propertyIds.toArray)
 
   private def encodeValue(index: PandadbIndex) = MetaDataSerializer.encodeNodePropertyIndexMetaValue(index.status, index.driver)
-
 
   def add(index: PandadbIndex): Unit = {
     db.put(encodeKey(index), encodeValue(index))
@@ -54,11 +75,6 @@ class IndexMetaStore(db: KeyValueDB) extends Logging {
     }
     all
   }
-
-  def close(): Unit = {
-    db.close()
-  }
-
 }
 
 

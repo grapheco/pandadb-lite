@@ -76,14 +76,14 @@ object PandaImporter extends Logging {
     //
 //    val arrayDB = Array(unstructuredDB, blobStoreDB1, blobStoreDB2, blobStoreDB3, blobStoreDB5, blobStoreDB6
 //      , blobStoreDB7, blobStoreDB8, blobStoreDB9)
-    val unstructuredDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
+    val unstructuredDB = RocksDBStorage.getTXDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
     val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
-    val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB, new BlobStoreAPI(unstructuredDB))
+    val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB)
     val nodeDB = nodeStore.getDBs()("nodeDB")
     val nodeLabelDB = nodeStore.getDBs()("nodeLabelDB")
     val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(relationDBPath, importCmd.rocksDBConfFilePath, inRelationDBPath, importCmd.rocksDBConfFilePath,
-      outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB, new BlobStoreAPI(unstructuredDB))
+      outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB)
     val relationDB = relationStore.getDBs()("relationDB")
     val inRelationDB = relationStore.getDBs()("inRelationDB")
     val outRelationDB = relationStore.getDBs()("outRelationDB")
@@ -138,20 +138,26 @@ object PandaImporter extends Logging {
 //   Persistence of metadata information
     PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath,metaDB,nodeMetaDB,relationMetaDB)
 
+    metaDB.close()
+    nodeMetaDB.close()
+    relationMetaDB.close()
+
     service.shutdown()
     val endTime: Long = new Date().getTime
     val timeUsed: String = TimeUtil.millsSecond2Time(endTime - startTime)
 
     // Transfer the importerStatics into Statistics.
-    importerStatics.getNodePropCount.foreach(kv => globalArgs.statistics.setNodePropCountById(kv._1, kv._2))
-    importerStatics.getRelPropCount.foreach(kv=> globalArgs.statistics.setRelPropCountById(kv._1, kv._2))
-    importerStatics.getNodeCountByLabel.foreach(kv => globalArgs.statistics.setNodeLabelCount(kv._1, kv._2))
-    importerStatics.getRelCountByType.foreach(kv => globalArgs.statistics.setRelationTypeCount(kv._1, kv._2))
-    globalArgs.statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()
-    globalArgs.statistics.relationCount = importerStatics.getGlobalRelCount.get()
+    val statisticsTX = statistics.newTransaction()
+    importerStatics.getNodePropCount.foreach(kv => statistics.setNodePropCountById(kv._1, kv._2))
+    importerStatics.getRelPropCount.foreach(kv=> statistics.setRelPropCountById(kv._1, kv._2))
+    importerStatics.getNodeCountByLabel.foreach(kv => statistics.setNodeLabelCount(kv._1, kv._2))
+    importerStatics.getRelCountByType.foreach(kv => statistics.setRelationTypeCount(kv._1, kv._2))
+    statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()
+    statistics.relationCount = importerStatics.getGlobalRelCount.get()
 //  Persistence of statistical information
-    globalArgs.statistics.flush()
-    globalArgs.statistics.close()
+    statisticsTX.commit()
+    statistics.flush()
+    statistics.close()
 
     logger.info(s"${importerStatics.getGlobalNodeCount} nodes imported. $time")
     logger.info(s"${importerStatics.getGlobalNodePropCount} props of node imported. $time")

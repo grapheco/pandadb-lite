@@ -9,8 +9,8 @@ import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey}
 import org.grapheco.pandadb.blob.SBlobPointer
 import org.grapheco.pandadb.serializer.BaseSerializer
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
-import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNodeWithProperty,StoredNode}
+import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
+import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNode, StoredNodeWithProperty}
 
 /**
  * @Author: Airzihao
@@ -36,7 +36,7 @@ case class PandaNode(longId: Long, labels: Seq[LynxNodeLabel], props: Seq[(Strin
 
 object PandaNode{
 
-  def getNodeByStoreNode(storeNode: StoredNode, nodeStore: NodeStoreSPI, blobStore: BlobStoreAPI): PandaNode ={
+  def getNodeByStoreNode(storeNode: StoredNode, nodeStore: NodeStoreSPI, blobStore: BlobStoreTransactionAPI): PandaNode ={
     val nodeId = storeNode.id
     val nodeLabels = nodeStore.getNodeLabelsById(nodeId).map(f => LynxNodeLabel(nodeStore.getLabelName(f).get)).toSeq
     val properties: Seq[(String, LynxValue)] = storeNode.props.toSeq.map(kv => {
@@ -59,7 +59,7 @@ object PandaNode{
   }
 }
 
-case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI=null, blobStore: BlobStoreAPI=null) extends LynxNode {
+case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI=null, blobStore: BlobStoreTransactionAPI=null) extends LynxNode {
   lazy val nodeValue: PandaNode = transfer(nodeStoreSPI)
   override val id: LynxId = LynxNodeId(longId)
 

@@ -14,9 +14,12 @@ import scala.collection.mutable.ArrayBuffer
  * @author: LiamGao
  * @create: 2022-03-24 17:50
  */
-class NodePerformance(nodeStore: NodeStoreAPI, testScanAllNodeData: Boolean) extends Logging{
+class NodePerformance(nodeStoreAPI: NodeStoreAPI, testScanAllNodeData: Boolean) extends Logging{
   private var startTime: Long = _
   private val costArray: ArrayBuffer[Long] = ArrayBuffer.empty
+
+  private val nodeStore = nodeStoreAPI.beginTransaction()
+
 
   def run(): Unit ={
     val nodes = prepareNodesData()
@@ -37,6 +40,9 @@ class NodePerformance(nodeStore: NodeStoreAPI, testScanAllNodeData: Boolean) ext
 
     logger.info("+++++++++++++++++++++++++++++  Start [Delete And Add Node] Test +++++++++++++++++++++++++++++")
     addAndDeleteNodeTest(nodes)
+
+    nodeStore.commit()
+    nodeStore.close()
   }
 
   private def prepareNodesData(): Array[StoredNodeWithProperty] = {

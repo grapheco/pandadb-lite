@@ -2,11 +2,21 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.KeyConverter
 import org.grapheco.pandadb.serializer.KeyConverter.{IndexId, NodeId}
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, KeyValueIterator, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.grapheco.pandadb.util.Logging
 import org.rocksdb.{WriteBatch, WriteOptions}
 
-class IndexStore(db: KeyValueDB) extends Logging{
+class IndexStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore {
+
+  override def beginTransaction(): IndexStoreTransaction = {
+    new IndexStoreTransaction(rocksDB = rocksDB, db = rocksDB.beginTransaction())
+  }
+
+  override def close(): Unit = rocksDB.close()
+}
+
+class IndexStoreTransaction (rocksDB: RocksDBStorageTX, db: KeyValueDBTransaction) extends InternalTransaction with Logging {
 
   /**
    * Single Column Index:
@@ -16,6 +26,13 @@ class IndexStore(db: KeyValueDB) extends Logging{
    * ║ indexId ║ typeCode ║  value   ║  nodeId  ║
    * ╚═════════╩══════════╩══════════╩══════════╝
    */
+
+  override def commit(): Unit = db.commit()
+
+  override def rollback(): Unit = db.rollback()
+
+  override def close(): Unit = db.close()
+
   def set(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Unit = {
     db.put(KeyConverter.toIndexKey(indexId, typeCode, value, nodeId), Array.emptyByteArray)
   }
@@ -24,7 +41,6 @@ class IndexStore(db: KeyValueDB) extends Logging{
     val batch = new WriteBatch()
     val writeOptions: WriteOptions = new WriteOptions()
     writeOptions.setDisableWAL(true)
-    writeOptions.setIgnoreMissingColumnFamilies(true)
     writeOptions.setSync(false)
     var i = 0
     while (data.hasNext) {
@@ -33,12 +49,12 @@ class IndexStore(db: KeyValueDB) extends Logging{
         KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(d._1), d._1, d._2),
         Array.emptyByteArray)
       if (i % 100000 == 0) {
-        db.write(writeOptions, batch)
+        rocksDB.write(writeOptions, batch)
         batch.clear()
       }
       i += 1
     }
-    db.write(writeOptions, batch)
+    rocksDB.write(writeOptions, batch)
     batch.clear()
   }
 
@@ -56,4 +72,9 @@ class IndexStore(db: KeyValueDB) extends Logging{
     delete(indexId, typeCode, value, nodeId)
     set(indexId, newTypeCode, newValue, nodeId)
   }
+
+  def newIterator(): KeyValueIterator = {
+    db.newIterator()
+  }
+
 }

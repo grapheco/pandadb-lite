@@ -3,7 +3,8 @@ package org.grapheco.pandadb.store.relationship
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.relationship.RelationDirection.{Direction, IN}
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX, KeyValueDBTransaction}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.rocksdb._
 
 import scala.collection.parallel._
@@ -19,7 +20,22 @@ object RelationDirection extends Enumeration {
   val IN = Value (0)
   val OUT = Value (1)
 }
-class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
+
+class RelationshipDirectionStore(rocksDB: RocksDBStorageTX, DIRECTION: Direction) extends InternalTransactionStore {
+  def beginTransaction(): RelationshipDirectionTX = {
+    new RelationshipDirectionTX(rocksDB, rocksDB.beginTransaction(), DIRECTION)
+  }
+  def close(): Unit = rocksDB.close()
+}
+
+class RelationshipDirectionTX(rocksDB: RocksDBStorageTX,db: KeyValueDBTransaction, DIRECTION: Direction)
+extends InternalTransaction{
+  override def commit(): Unit = db.commit()
+
+  override def rollback(): Unit = db.rollback()
+
+  override def close(): Unit = db.close()
+
   /**
    * in edge data structure
    * ------------------------
@@ -48,10 +64,10 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
   }
 
   def deleteRange(firstId: Long): Unit = {
-    db.getShards().foreach(shardKey=>{
+    rocksDB.getShards().foreach(shardKey=>{
       db.deleteRange(
         RelationshipSerializer.encodeRelationshipPrefix(firstId, 0),
-        RelationshipSerializer.encodeRelationshipPrefix(firstId, -1),shardKey)
+        RelationshipSerializer.encodeRelationshipPrefix(firstId, Int.MaxValue),shardKey)
 
     })
   }
@@ -59,7 +75,7 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
   def deleteRange(firstId: Long, typeId: Int): Unit = {
     db.deleteRange(
       RelationshipSerializer.encodeDirectedRelationshipKey(firstId, typeId, 0),
-      RelationshipSerializer.encodeDirectedRelationshipKey(firstId, typeId, -1),NodeSerializer.encodeShardKey(typeId))
+      RelationshipSerializer.encodeDirectedRelationshipKey(firstId, typeId, Long.MaxValue),NodeSerializer.encodeShardKey(typeId))
 
   }
 
@@ -74,7 +90,7 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
 
   def getNodeIds(nodeId: Long): Iterator[Long] = {
     val prefix = RelationshipSerializer.encodeRelationshipPrefix(nodeId)
-    db.getShards().map(shardKey=>new NodeIdIterator(db, prefix, shardKey))
+    rocksDB.getShards().map(shardKey=>new NodeIdIterator(db, prefix, shardKey))
       .map(_.asInstanceOf[Iterator[Long]])
       .reduceOption(_ ++ _).getOrElse(Iterator.empty)
   }
@@ -98,7 +114,7 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
 
   def getRelationIds(nodeId: Long): Iterator[Long] = {
     val prefix = RelationshipSerializer.encodeRelationshipPrefix(nodeId)
-    db.getShards().map(new RelationIdIterator(db, prefix, _))
+    rocksDB.getShards().map(new RelationIdIterator(db, prefix, _))
       .map(_.asInstanceOf[Iterator[Long]])
       .reduceOption(_ ++ _).getOrElse(Iterator.empty)
   }
@@ -123,7 +139,7 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
 
   def getRelations(nodeIds: Long*): Iterator[StoredRelationship] = {
     val prefixes = nodeIds.map(RelationshipSerializer.encodeRelationshipPrefix(_))
-    multiPrefixQueryParallel(prefixes, db.getShards())
+    multiPrefixQueryParallel(prefixes, rocksDB.getShards())
   }
 
   def getRelations(nodeId: Long, edgeType: Int): Iterator[StoredRelationship] = {
@@ -144,7 +160,7 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
 
   def getRelationsWithType(keys: Seq[(Long, Int)]): Iterator[StoredRelationship] ={
     val prefixes = keys.map(key=>RelationshipSerializer.encodeRelationshipPrefix(key._1, key._2))
-    multiPrefixQueryParallel(prefixes, db.getShards())
+    multiPrefixQueryParallel(prefixes, rocksDB.getShards())
   }
   def getRelationBetween(keys: Seq[(Long, Int, Long)]): Iterator[Option[StoredRelationship]] ={
     val keysSerializer = keys.map(key=>(key, RelationshipSerializer.encodeDirectedRelationshipKey(key._1, key._2, key._3)))
@@ -188,12 +204,8 @@ class RelationshipDirectionStore(db: KeyValueDB, DIRECTION: Direction) {
   }
 
   def all(): Iterator[StoredRelationship] = {
-    db.getShards().map(new RelationshipIterator(db, Array.emptyByteArray, _))
+    rocksDB.getShards().map(new RelationshipIterator(db, Array.emptyByteArray, _))
       .map(_.asInstanceOf[Iterator[StoredRelationship]])
       .reduceOption(_ ++ _).getOrElse(Iterator.empty)
-  }
-
-  def close(): Unit = {
-    db.close()
   }
 }

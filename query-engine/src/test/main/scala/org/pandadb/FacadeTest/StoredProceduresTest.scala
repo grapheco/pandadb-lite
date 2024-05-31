@@ -1,6 +1,6 @@
 package org.pandadb.FacadeTest
 
-import org.grapheco.pandadb.GraphDatabaseBuilder
+import org.grapheco.pandadb.{GraphDataBaseBuilder, GraphDataBaseService}
 import org.grapheco.pandadb.test.TestUtils
 import org.grapheco.pandadb.facade.GraphFacade
 import org.junit.{After, BeforeClass, Test}
@@ -14,12 +14,12 @@ import org.junit.{After, BeforeClass, Test}
  */
 object StoredProceduresTest{
   val dbPath = s"${TestUtils.getModuleRootPath}/graph.db"
-  var db: GraphFacade = _
+  var db: GraphDataBaseService = _
 
   @BeforeClass
   def onStart(): Unit = {
     println(dbPath)
-    db = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
+    db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }
 
@@ -28,7 +28,7 @@ class StoredProceduresTest {
   @Test
   def test(): Unit ={
 
-    val result = StoredProceduresTest.db.cypher(
+    val result = StoredProceduresTest.db.cypherTransactionally(
       """
         |call db.test.add(12, 34)
         |""".stripMargin)

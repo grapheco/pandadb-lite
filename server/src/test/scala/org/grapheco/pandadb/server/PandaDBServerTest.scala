@@ -6,7 +6,7 @@ import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, Lyn
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.lynx.types.property.LynxString
-import org.grapheco.pandadb.GraphDatabaseBuilder
+import org.grapheco.pandadb.{GraphDataBaseService, GraphDataBaseBuilder}
 import org.grapheco.pandadb.facade.GraphFacade
 import org.junit.Test
 
@@ -18,9 +18,9 @@ import org.junit.Test
  */
 class PandaDBServer(dbPath: String) {
 
-  val db: GraphFacade = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
+  val db: GraphDataBaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   def query(cypher: String, params: Map[String, Any] = Map.empty[String, Any]): Iterator[Array[Byte]] ={
-    val result: Iterator[LynxRecord] = db.cypher(cypher, params).records()
+    val result: Iterator[LynxRecord] = db.cypherTransactionally(cypher, params).records()
     /**
      * result返回的结果经过反序列化，
      * 要经过bolt协议，需要将result重新序列化

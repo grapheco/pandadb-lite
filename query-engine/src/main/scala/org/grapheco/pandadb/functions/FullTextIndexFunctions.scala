@@ -3,9 +3,8 @@ package org.grapheco.pandadb.functions
 import org.grapheco.lynx.func.LynxProcedure
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
-import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNode, StoredNodeWithProperty}
+import org.grapheco.pandadb.{GraphDataBaseServiceImpl, PandaInstanceContext}
 
 import scala.collection.mutable.ArrayBuffer
 
@@ -16,32 +15,85 @@ import scala.collection.mutable.ArrayBuffer
  * @Modified By:
  */
 class FullTextIndexFunctions {
-  val indexManager = PandaInstanceContext.getObject("PandaDBIndexManager").asInstanceOf[PandaDBIndexManager]
-  val nodeStore = PandaInstanceContext.getObject("nodeStore").asInstanceOf[NodeStoreAPI]
+  val embeddedDB = PandaInstanceContext.getObject("embeddedDB").asInstanceOf[GraphDataBaseServiceImpl]
 
+  val indexAPI = embeddedDB.indexAPI
+  val nodeStore = embeddedDB.nodeStoreAPI
 
   @LynxProcedure(name = "db.index.fulltext.queryNodes")
   def queryNodes(labelName: LynxString, propKey: LynxString, propValue: LynxString, limit: LynxInteger=LynxInteger(10)): LynxList = {
-    val iter = indexManager.queryNodes(labelName, propKey, propValue)
-    var num = 0
-    val arr = new ArrayBuffer[Long]()
-    while (iter.hasNext){
-      arr.append(iter.next())
-      num+=1
-      if(num==limit.value){
-        return LynxList(arr.toList.map(LynxInteger(_)))
+    val indexAPITX = indexAPI.beginTransaction()
+    val nodeStoreAPITX = nodeStore.beginTransaction()
+    val indexManager = new PandaDBIndexManager(indexAPITX, nodeStoreAPITX)
+    try {
+      val iter = indexManager.queryNodes(labelName, propKey, propValue)
+      var num = 0
+      val arr = new ArrayBuffer[Long]()
+      while (iter.hasNext){
+        arr.append(iter.next())
+        num+=1
+        if(num==limit.value){
+          return LynxList(arr.toList.map(LynxInteger(_)))
+        }
       }
+      LynxList(arr.toList.map(LynxInteger(_)))
+    }catch {
+      case e:Exception => {
+        indexAPITX.rollback()
+        nodeStoreAPITX.rollback()
+        throw e
+      }
+    }finally {
+      indexAPITX.commit()
+      nodeStoreAPITX.commit()
+      indexAPITX.close()
+      nodeStoreAPITX.close()
     }
-    LynxList(arr.toList.map(LynxInteger(_)))
+
   }
 
   @LynxProcedure(name = "db.index.fulltext.createNodeIndex")
   def createFullTextIndex(labelName: LynxString, properties: LynxString): Unit = {
-    indexManager.createFullTextIndex(labelName, properties)
+    val indexAPITX = indexAPI.beginTransaction()
+    val nodeStoreAPITX = nodeStore.beginTransaction()
+    val indexManager = new PandaDBIndexManager(indexAPITX, nodeStoreAPITX)
+    try {
+      indexManager.createFullTextIndex(labelName, properties)
+    }catch {
+      case e:Exception => {
+        indexAPITX.rollback()
+        nodeStoreAPITX.rollback()
+        throw e
+      }
+    }finally {
+      indexAPITX.commit()
+      nodeStoreAPITX.commit()
+      indexAPITX.close()
+      nodeStoreAPITX.close()
+    }
+
   }
 
   @LynxProcedure(name = "db.index.fulltext.dropNodeIndex")
   def dropFullTextIndex(labelName: LynxString, properties: LynxString): Unit = {
-    indexManager.dropFullTextIndex(labelName, properties)
+    val indexAPITX = indexAPI.beginTransaction()
+    val nodeStoreAPITX = nodeStore.beginTransaction()
+    val indexManager = new PandaDBIndexManager(indexAPITX, nodeStoreAPITX)
+    try {
+      indexManager.dropFullTextIndex(labelName, properties)
+    }catch {
+      case e:Exception => {
+        indexAPITX.rollback()
+        nodeStoreAPITX.rollback()
+        throw e
+      }
+    }finally {
+      indexAPITX.commit()
+      nodeStoreAPITX.commit()
+      indexAPITX.close()
+      nodeStoreAPITX.close()
+    }
+
+
   }
 }

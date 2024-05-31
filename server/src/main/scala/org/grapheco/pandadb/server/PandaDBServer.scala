@@ -8,8 +8,7 @@ import io.grpc.stub.StreamObserver
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.lynx.types.property.LynxString
-import org.grapheco.pandadb.{GraphDatabaseBuilder, PandaInstanceContext}
-import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.{GraphDataBaseService, GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.network.Query.QueryResponse
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
@@ -56,7 +55,7 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
 }
 
 class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
-  val db: GraphFacade = GraphDatabaseBuilder.newEmbeddedDatabase(dbPath)
+  val db: GraphDataBaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   override def query(request: Query.QueryRequest,
                      responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
@@ -66,7 +65,7 @@ class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryS
     val lynxValueDerializer: LynxValueDeserializer = new LynxValueDeserializer
     val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
     logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    val queryResultIter = db.cypher(queryStat, params).records()
+    val queryResultIter = db.cypherTransactionally(queryStat, params).records()
     if(!queryResultIter.hasNext) {
       // Have to mkString here, or the query would not be executed.
       queryResultIter.mkString

@@ -1,14 +1,10 @@
 package org.grapheco.pandadb.APITest
 
 import org.apache.commons.io.FileUtils
-import org.grapheco.pandadb.SerializerTest.SerializerTestBase
-import org.grapheco.pandadb
-import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.grapheco.pandadb.serializer.SpecialID.PROP_LABEL_ID
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
+import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, Before, Test}
 
@@ -24,8 +20,8 @@ import java.io.File
 class NodeStoreAPITest {
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/nodeStoreTest"
   var metaDB: KeyValueDB = _
-  var nodeStore: NodeStoreAPI = _
-  var blobStoreDB: KeyValueDB = _
+  var nodeStoreAPI: NodeStoreAPI = _
+  var nodeStore: NodeStoreTransactionAPI = _
 
   val labelIds1: Array[Int] = Array(1, 2)
   val labelIds2: Array[Int] = Array(2)
@@ -40,15 +36,16 @@ class NodeStoreAPITest {
     if (file.exists()) FileUtils.deleteDirectory(file)
 
     metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
-    blobStoreDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.unstructuredDB}")
-    nodeStore = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
-      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB, new BlobStoreAPI(blobStoreDB))
+    nodeStoreAPI = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
+      s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)
+    nodeStore = nodeStoreAPI.beginTransaction()
   }
 
   @After
   def close(): Unit = {
+    nodeStore.commit()
     nodeStore.close()
-    blobStoreDB.close()
+    nodeStoreAPI.close()
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
   }
@@ -63,6 +60,7 @@ class NodeStoreAPITest {
     Assert.assertEquals(2, nodeStore.allNodes().length)
     nodeStore.deleteNode(1l)
     Assert.assertEquals(1, nodeStore.allNodes().length)
+
     nodeStore.deleteNode(2l)
     Assert.assertFalse(nodeStore.allNodes().hasNext)
   }
