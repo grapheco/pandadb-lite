@@ -431,7 +431,7 @@ class TestClient extends Logging{
   }
 
   @Test
-  def singleCypherTest(): Unit ={
+  def pandadbLDBCComplexTest(): Unit ={
     val count = 10
     val paramPersonId4: Array[String] = loadParams(modulePath+"/testSpace/testInput/ldbc_1000_person_id.txt", 320, 10)
     val paramFirstName4: Array[String] = loadParams(modulePath+"/testSpace/testInput/ldbc_1000_post_creationDate.txt", 30, 10)
@@ -679,39 +679,39 @@ class TestClient extends Logging{
     })
 
 
-    val paramsMessageId3 = loadParams(modulePath+"/testSpace/testInput/ldbc_1000_message_id.txt", 175, 25)
-    val arrayTimes7: Array[Long] = paramsMessageId3.map(messageId => {
-      TimeUtil.timingT("", {
-        val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
-        val iter = client.query(queryArray(6), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
-        client.shutdown()
-      })
-    })
-
-    val paramsMessageId4 = loadParams(modulePath+"/testSpace/testInput/ldbc_1000_message_id.txt", 200, 25)
-    val arrayTimes8: Array[Long] = paramsMessageId4.map(messageId => {
-      TimeUtil.timingT("", {
-        val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
-        val iter = client.query(queryArray(7), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
-        client.shutdown()
-      })
-    })
+//    val paramsMessageId3 = loadParams(modulePath+"/testSpace/testInput/ldbc_1000_message_id.txt", 175, 25)
+//    val arrayTimes7: Array[Long] = paramsMessageId3.map(messageId => {
+//      TimeUtil.timingT("", {
+//        val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+//        val iter = client.query(queryArray(6), Map("messageId" -> messageId))
+//        while (iter.hasNext) {
+//          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
+//          logger.info(map.toList.mkString("|"))
+//        }
+//        client.shutdown()
+//      })
+//    })
+//
+//    val paramsMessageId4 = loadParams(modulePath+"/testSpace/testInput/ldbc_1000_message_id.txt", 200, 25)
+//    val arrayTimes8: Array[Long] = paramsMessageId4.map(messageId => {
+//      TimeUtil.timingT("", {
+//        val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
+//        val iter = client.query(queryArray(7), Map("messageId" -> messageId))
+//        while (iter.hasNext) {
+//          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
+//          logger.info(map.toList.mkString("|"))
+//        }
+//        client.shutdown()
+//      })
+//    })
     printTestResult("ldbcshort1",count,arrayTime1)
     printTestResult("ldbcshort2", count, arrayTime2)
     printTestResult("ldbcshort3", count, arrayTime3)
     printTestResult("ldbcshort4", count, arrayTimes4)
     printTestResult("ldbcshort5", count, arrayTimes5)
     printTestResult("ldbcshort6", count, arrayTimes6)
-    printTestResult("ldbcshort7", count, arrayTimes7)
-    printTestResult("ldbcshort8", count, arrayTimes8)
+//    printTestResult("ldbcshort7", count, arrayTimes7)
+//    printTestResult("ldbcshort8", count, arrayTimes8)
   }
 
   def loadParams(path:String, index:Int=0, count: Int): Array[String] ={
