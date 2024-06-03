@@ -1,105 +1,94 @@
 package org.grapheco.pandadb.facade
+
 import org.grapheco.lynx.LynxResult
-import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
-import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
-import org.grapheco.pandadb.graph.{LazyPandaRelationship, PandaNode}
-import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
-import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
+import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
+import org.grapheco.pandadb.store.index.{IndexAPI, IndexTransaction}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
-import org.grapheco.pandadb.store.node.NodeStoreTransactionAPI
-import org.grapheco.pandadb.store.relationship.RelationshipStoreTX
-import org.grapheco.pandadb.store.transaction.InternalTransaction
-import org.opencypher.v9_0.expressions.SemanticDirection
+import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI}
+import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, RelationshipStoreTX}
+
+import scala.concurrent.{Future, Await}
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.duration._
 
 /**
  * @Author renhao
  * @Description:
- * @Data 2024/5/30 14:21
+ * @Data 2024/5/30 16:02
  * @Modified By:
  */
-class GraphFacade(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
-                  , blobStore: BlobStoreTransactionAPI, indexTX: IndexTransaction
-                  , staticsStore: StatisticsStoreAPI) extends PandaTransaction {
+class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: RelationshipStoreAPI
+                  , val blobStoreAPI: BlobStoreAPI, val indexAPI: IndexAPI
+                  , val statisticsStoreAPI: StatisticsStoreAPI) extends GraphDataBaseService {
 
-  private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
-  private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, blobStore, pandaDBIndexManager, staticsStore, ()=>{})
-  private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, blobStore, indexTX, staticsStore.newTransaction())
-
-  override def commit(): Unit = transactions.foreach(_.commit())
-
-  override def rollback(): Unit = transactions.foreach(_.rollback())
-
-  override def terminate(): Unit = transactions.foreach(_.close())
-
-  override def close(): Unit = transactions.foreach(_.close())
-
-  override def cypher(query: String, param: Map[String, Any]): LynxResult = graphModel.cypher(query, param)
-
-  override def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = graphModel.addNode(id, labels, nodeProps)
-
-  override def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long =
-    graphModel.addRelation(id, label, from, to, relProps)
-
-  override def nodeAt(id: Long): Option[PandaNode] = graphModel.nodeAt(id)
-
-  override def relationshipAt(id: Long): Option[LazyPandaRelationship] = graphModel.relationshipAt(id)
-
-  override def allNodes(): Iterator[LynxNode] = graphModel.nodes()
-
-  override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = graphModel.nodes(nodeFilter)
-
-  def getNodeByLabel(label: String): Iterator[PandaNode] = graphModel.getNodeByLabel(label)
-
-  override def allRelationships(): Iterator[PathTriple] = graphModel.relationships()
-
-  override def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple] =
-    graphModel.relationships(relationshipFilter)
-
-  override def paths(startNodeFilter: NodeFilter
-                     , relationshipFilter: RelationshipFilter
-                     , endNodeFilter: NodeFilter
-                     , direction: Direction.type
-                     , upperLimit: Int, lowerLimit: Int): Iterator[LynxPath] = {
-    val semanticDirection = direction match {
-      case Direction.BOTH => SemanticDirection.BOTH
-      case Direction.INCOMING => SemanticDirection.INCOMING
-      case Direction.OUTGOING => SemanticDirection.OUTGOING
+  override def executeQuery(cypher: String, params: Map[String, Any]= Map.empty[String, Any]): Unit = {
+    val graphFacade: PandaTransaction = beginTransaction()
+    try {
+      graphFacade.cypher(cypher, params)
+    }catch {
+      case e: Exception => {
+        graphFacade.rollback()
+        throw e
+      }
+    }finally {
+      graphFacade.commit()
+      graphFacade.close()
     }
-    graphModel.paths(startNodeFilter, relationshipFilter, endNodeFilter, semanticDirection, upperLimit, lowerLimit)
   }
 
-  override def deleteNodesSafely(nodesIDs: Iterator[LynxId], forced: Boolean): Unit =
-    graphModel.deleteNodesSafely(nodesIDs, forced)
+  override def executeQuery[T](cypher: String, f: LynxResult => T, params: Map[String, Any]= Map.empty[String, Any]): T = {
+    val graphFacade: PandaTransaction = beginTransaction()
+    try {
+      f(graphFacade.cypher(cypher, params))
+    }catch {
+      case e: Exception => {
+        graphFacade.rollback()
+        throw e
+      }
+    }finally {
+      graphFacade.commit()
+      graphFacade.close()
+    }
+  }
 
-  override def deleteRelations(ids: Iterator[LynxId]): Unit = graphModel.deleteRelations(ids)
+  private def withTimeout[T](duration: FiniteDuration)(block: => T): T = {
+    val future = Future(block)
+    try {
+      Await.result(future, duration)
+    } catch {
+      case e: Exception => throw new RuntimeException("Operation timed out", e)
+    }
+  }
 
-  override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
-    graphModel.setNodesProperties(nodeIds, data, cleanExistProperties)
+  override def executeQueryWithTimeOut(cypher: String, duration: FiniteDuration, params: Map[String, Any]= Map.empty[String, Any]): Unit = {
+//    val timeoutDuration = 30.seconds
+    withTimeout(duration){
+      executeQuery(cypher, params)
+    }
+  }
 
-  override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] = graphModel.setNodesLabels(nodeIds, labels)
+  override def executeQueryWithTimeOut[T](cypher: String, f: LynxResult => T, duration: FiniteDuration, params: Map[String, Any]= Map.empty[String, Any]): T = {
+    withTimeout[T](duration){
+      executeQuery(cypher, f, params)
+    }
+  }
 
-  override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(String, Any)]): Iterator[Option[LynxRelationship]] =
-    graphModel.setRelationshipsProperties(relationshipIds, data)
+  override def beginTransaction(): PandaTransactionImpl = {
+    val nodeStoreTX: NodeStoreTransactionAPI = nodeStoreAPI.beginTransaction()
+    val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction()
+    val indexTX: IndexTransaction = indexAPI.beginTransaction()
+    val blobStore: BlobStoreTransactionAPI = blobStoreAPI.beginTransaction()
+    val staticsStore: StatisticsStoreAPI = statisticsStoreAPI
+    new PandaTransactionImpl(nodeStoreTX, relationStoreTX, blobStore, indexTX, staticsStore)
+  }
 
-  override def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]] =
-    graphModel.setRelationshipsType(relationshipIds, typeName)
+  override def close(): Unit = {
+    nodeStoreAPI.close()
+    relationshipStoreAPI.close()
+    blobStoreAPI.close()
+    indexAPI.close()
+    statisticsStoreAPI.flush()
+    statisticsStoreAPI.close()
+  }
 
-  override def removeNodesProperties(nodeIds: Iterator[LynxId], data: Array[String]): Iterator[Option[LynxNode]] =
-    graphModel.removeNodesProperties(nodeIds, data)
-
-  override def removeNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] =
-    graphModel.removeNodesLabels(nodeIds, labels)
-
-  override def removeRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[String]): Iterator[Option[LynxRelationship]] =
-    graphModel.removeRelationshipsProperties(relationshipIds, data)
-
-  override def removeRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]] =
-    graphModel.removeRelationshipType(relationshipIds, typeName)
-
-  override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] =
-    graphModel.write.updateNode(lynxId, labels, props)
-
-  override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] =
-    graphModel.write.updateRelationShip(lynxId, props)
 }

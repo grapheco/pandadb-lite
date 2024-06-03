@@ -1,15 +1,12 @@
 package org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
+import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.lynx.types.property.LynxInteger
-import org.grapheco.pandadb.{GraphDataBaseService, GraphDataBaseBuilder, GraphDataBaseServiceImpl}
-import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.graph.LynxNodeId
+import org.grapheco.pandadb.GraphDataBaseBuilder
+import org.grapheco.pandadb.facade.{GraphDataBaseService, GraphFacade, PandaTransactionImpl}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{AfterClass, Assert, BeforeClass, Test}
-import org.pandadb.FacadeTest.GraphFacadeStatisticsTest.{db, nodeId, relationId, statistics}
-import org.grapheco.lynx.runner.Statistics
-import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxRelationshipType}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 
 import java.io.File
@@ -19,15 +16,18 @@ object GraphFacadeStatisticsTest {
   val _dbPath = s"${TestUtils.getModuleRootPath}/testOutput"
 
   val db: GraphDataBaseService = GraphDataBaseBuilder.newEmbeddedDatabase(_dbPath)
-  val statistics: StatisticsStoreAPI = db.asInstanceOf[GraphDataBaseServiceImpl].statisticsStoreAPI
+  val statistics: StatisticsStoreAPI = db.asInstanceOf[GraphFacade].statisticsStoreAPI
 
   var nodeId:Long = _
   var relationId:Long = _
+
+  def getRecords(lynxResult: LynxResult): Iterator[LynxRecord] = lynxResult.records()
+
   @BeforeClass
   def onStart(): Unit = {
-    db.cypherTransactionally("create (n:comment)-[:hasCreator]->(b:person{name:'Bob'})")
-    nodeId = db.cypherTransactionally("Match(n:comment) return id(n) limit 1").records().next().get("id(n)").get.value.asInstanceOf[Long]
-    relationId = db.cypherTransactionally("Match(n:comment)-[r]->(m:person) return id(r) limit 1").records().next().get("id(r)").get.asInstanceOf[LynxInteger].value
+    db.executeQuery("create (n:comment)-[:hasCreator]->(b:person{name:'Bob'})")
+    nodeId = db.executeQuery[Iterator[LynxRecord]]("Match(n:comment) return id(n) limit 1", getRecords).next().get("id(n)").get.value.asInstanceOf[Long]
+    relationId = db.executeQuery[Iterator[LynxRecord]]("Match(n:comment)-[r]->(m:person) return id(r) limit 1", getRecords).next().get("id(r)").get.asInstanceOf[LynxInteger].value
   }
 
   @AfterClass

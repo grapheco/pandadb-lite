@@ -1,12 +1,10 @@
-package org.grapheco.pandadb.facade
+package org.grapheco.pandadb.graph
 
-import org.grapheco.aipm.rpc.netio.AIPMRPCClient
 import org.grapheco.lynx.cypherplus.{Blob, GraphModelPlus, LynxBlob, SemanticComparator}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.{LynxNull, LynxString}
 import org.grapheco.lynx.types.structural.HasProperty
-import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.util.PluginUtil
 import org.opencypher.v9_0.expressions.VerNum
 

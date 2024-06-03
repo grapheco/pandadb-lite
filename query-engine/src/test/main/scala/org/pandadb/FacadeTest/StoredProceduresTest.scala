@@ -1,8 +1,8 @@
 package org.pandadb.FacadeTest
 
-import org.grapheco.pandadb.{GraphDataBaseBuilder, GraphDataBaseService}
+import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.test.TestUtils
-import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.facade.{GraphDataBaseService, PandaTransactionImpl}
 import org.junit.{After, BeforeClass, Test}
 
 
@@ -28,11 +28,10 @@ class StoredProceduresTest {
   @Test
   def test(): Unit ={
 
-    val result = StoredProceduresTest.db.cypherTransactionally(
+    val result = StoredProceduresTest.db.executeQuery(
       """
         |call db.test.add(12, 34)
         |""".stripMargin)
-    result.show()
 
   }
 

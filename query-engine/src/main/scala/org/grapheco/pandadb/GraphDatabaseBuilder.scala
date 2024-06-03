@@ -1,7 +1,7 @@
 package org.grapheco.pandadb
 
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.facade.{GraphFacade, PandaTransaction}
+import org.grapheco.pandadb.facade.{GraphDataBaseService, GraphFacade, PandaTransaction, PandaTransactionImpl}
 import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
 import org.grapheco.pandadb.store.index.{IndexAPI, IndexMetaStore, IndexTransaction, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeMetaStore, RelationMetaStore, StatisticsStoreAPI}
@@ -52,7 +52,7 @@ object GraphDataBaseBuilder extends Logging {
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     statisticsStrore.init()
-    val embeddedDB = new GraphDataBaseServiceImpl(nodeStore, relationStore, blobStoreAPI = blobStore, indexAPI, statisticsStoreAPI = statisticsStrore)
+    val embeddedDB = new GraphFacade(nodeStore, relationStore, blobStoreAPI = blobStore, indexAPI, statisticsStoreAPI = statisticsStrore)
     PandaInstanceContext.setObject("embeddedDB", embeddedDB)
     embeddedDB
   }

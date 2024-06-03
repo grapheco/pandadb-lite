@@ -5,10 +5,12 @@ import io.grpc.Server
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
+import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.composite.LynxMap
 import org.grapheco.lynx.types.property.LynxString
-import org.grapheco.pandadb.{GraphDataBaseService, GraphDataBaseBuilder, PandaInstanceContext}
+import org.grapheco.pandadb.facade.GraphDataBaseService
+import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.network.Query.QueryResponse
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
@@ -56,6 +58,7 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
 
 class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
   val db: GraphDataBaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
+  def getRecords(lynxResult: LynxResult): Iterator[LynxRecord] = lynxResult.records()
   override def query(request: Query.QueryRequest,
                      responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
@@ -65,7 +68,7 @@ class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryS
     val lynxValueDerializer: LynxValueDeserializer = new LynxValueDeserializer
     val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
     logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    val queryResultIter = db.cypherTransactionally(queryStat, params).records()
+    val queryResultIter = db.executeQuery[Iterator[LynxRecord]](queryStat, getRecords,params)
     if(!queryResultIter.hasNext) {
       // Have to mkString here, or the query would not be executed.
       queryResultIter.mkString

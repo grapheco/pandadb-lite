@@ -4,7 +4,8 @@ import org.grapheco.lynx.func.LynxProcedure
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
-import org.grapheco.pandadb.{GraphDataBaseServiceImpl, PandaInstanceContext}
+import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.facade.GraphFacade
 
 import scala.collection.mutable.ArrayBuffer
 
@@ -15,7 +16,7 @@ import scala.collection.mutable.ArrayBuffer
  * @Modified By:
  */
 class FullTextIndexFunctions {
-  val embeddedDB = PandaInstanceContext.getObject("embeddedDB").asInstanceOf[GraphDataBaseServiceImpl]
+  val embeddedDB = PandaInstanceContext.getObject("embeddedDB").asInstanceOf[GraphFacade]
 
   val indexAPI = embeddedDB.indexAPI
   val nodeStore = embeddedDB.nodeStoreAPI

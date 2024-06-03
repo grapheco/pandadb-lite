@@ -6,7 +6,8 @@ import org.junit.{After, BeforeClass, Test}
 
 import java.io.File
 import org.apache.commons.io.FileUtils
-import org.grapheco.pandadb.{GraphDataBaseService, GraphDataBaseBuilder}
+import org.grapheco.pandadb.GraphDataBaseBuilder
+import org.grapheco.pandadb.facade.GraphDataBaseService
 
 /**
  * @Author: RenHao
@@ -38,33 +39,31 @@ class AddPropertyTest {
 
   @Test
   def getNewPropertyData(): Unit ={
-    val result = AddPropertyTest.db.cypherTransactionally(
+    val result = AddPropertyTest.db.executeQuery(
       """
         |match (n) return n limit 10
         |""".stripMargin)
-    result.show()
   }
 
 //  Query secondary properties
   @Test
   def querySubProperty(): Unit ={
-    val result = AddPropertyTest.db.cypherTransactionally(
+    val result = AddPropertyTest.db.executeQuery(
       """
         |match (n:Nucleotide) return n.fasta_seq->information limit 10
         |""".stripMargin)
-    result.show()
   }
 
   @Test
   def createNode(): Unit ={
-    AddPropertyTest.db.cypherTransactionally(
+    AddPropertyTest.db.executeQuery(
       """
         |create (n:BioSample{accn:BioSequence.fromFile('/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/query-engine/src/main/resources/testData/NZ_AAKL01000018.1.fasta')}) return n
         |""".stripMargin)
-    AddPropertyTest.db.cypherTransactionally(
+    AddPropertyTest.db.executeQuery(
       """
         |match (n) return n limit 10
-        |""".stripMargin).show()
+        |""".stripMargin)
   }
 
   @After
