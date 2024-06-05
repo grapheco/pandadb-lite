@@ -15,9 +15,6 @@ import org.grapheco.pandadb.PandaInstanceContext
 object BlobIdGenerator {
 
   def generateBlobId(blob: Blob): BlobId = {
-    //    val sha256: MessageDigest = MessageDigest.getInstance("SHA-256")
-    //    sha256.update(blob.toBytes())
-    //    BlobId(BaseEncoding.base16.encode(sha256.digest).toLowerCase(Locale.US))
     BlobId(PandaInstanceContext.blobIdGenerator.nextId)
   }
 }

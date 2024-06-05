@@ -7,8 +7,6 @@ import org.grapheco.lynx.types.property.{LynxBoolean, LynxFloat, LynxInteger, Ly
 import org.grapheco.lynx.types.structural.{LynxElement, LynxNode, LynxPath, LynxRelationship}
 import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
 
-import scala.collection.mutable
-
 /**
  * @Author renhao
  * @Description:

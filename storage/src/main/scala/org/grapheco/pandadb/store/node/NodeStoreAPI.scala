@@ -1,13 +1,10 @@
 package org.grapheco.pandadb.store.node
 
-import org.grapheco.lynx.cypherplus.{Blob, LynxBlob}
-import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId}
 import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
-import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, NodeMetaStore, NodeMetaStoreTransaction, PropertyNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
@@ -19,7 +16,6 @@ import scala.collection.mutable
  * @Date: Created at 12:14 下午 2022/1/29
  * @Modified By:
  */
-// NodeStoreAPI is supplied for the Query Engine
 
 class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
                    nodeLabelDBPath: String, nodeLabelConfigPath: String,
@@ -198,35 +194,7 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
     }
   }
 
-  override def addNode(nodeId: NodeId, labelIds: Array[Int], props: Map[Int, Any]): Unit = {
-//    val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-//    val propsWithBlobId: Map[Int, Array[Byte]] = props.map {
-//      case (key, value) =>
-//        value match {
-//          case blobImpl: Blob => {
-//            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-//            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-//            blobs.put(key, Array(blobWithId))
-//            (key, BaseSerializer.encodeAny(blobWithId))
-//          }
-//          case blobImplArr:List[LynxBlob]=>{
-//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-//            blobs.put(key, blobWithIds)
-//            (key, BaseSerializer.encodeAny(blobWithIds))
-//          }
-//          case blobImplArr: Array[Blob] => {
-//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
-//            blobs.put(key, blobWithIds)
-//            (key, BaseSerializer.encodeAny(blobWithIds))
-//          }
-//          case _ => (key, BaseSerializer.encodeAny())
-//        }
-//    }
-//    if (blobs.nonEmpty) {
-//      blobStore.putBlobs(nodeId, blobs.flatMap(_._2))
-//    }
-//    addNode(new StoredNodeWithProperty(nodeId, labelIds, propsWithBlobId))
-  }
+  override def addNode(nodeId: NodeId, labelIds: Array[Int], props: Map[Int, Any]): Unit = ???
 
   override def allNodes(): Iterator[StoredNodeWithProperty] = nodeStore.all()
   override def nodesCount: Long = nodeLabelStore.getNodesCount
@@ -245,7 +213,6 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
   }
 
   override def deleteNodes(nodeIDs: Iterator[NodeId]): Int = {
-//    val nodes = new mutable.HashMap[NodeId, StoredNodeWithProperty]
     var size = 0
     val nodesWB = new WriteBatch()
     val labelWB = new WriteBatch()

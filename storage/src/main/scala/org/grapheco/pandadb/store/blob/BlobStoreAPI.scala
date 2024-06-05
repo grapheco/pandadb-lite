@@ -8,7 +8,7 @@ import org.grapheco.pandadb.blob.{BlobWithId, CoordinateBlobClient}
 import org.grapheco.pandadb.serializer.{BaseSerializer, BlobSerializer}
 import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
 import org.grapheco.pandadb.store.meta.TypeManager.NodeId
-import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.grapheco.pandadb.util.PluginUtil
 

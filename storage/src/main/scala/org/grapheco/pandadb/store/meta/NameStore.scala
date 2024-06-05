@@ -5,7 +5,6 @@ import org.grapheco.pandadb.store.storage.KeyValueDB
 
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.concurrent.TrieMap
-import scala.collection.mutable
 /**
  * @Author: Airzihao
  * @Description:

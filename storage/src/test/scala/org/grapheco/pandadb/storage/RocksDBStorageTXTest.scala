@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import scala.concurrent._
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
-import scala.util.{Failure, Success}
 
 /**
  * @Author renhao

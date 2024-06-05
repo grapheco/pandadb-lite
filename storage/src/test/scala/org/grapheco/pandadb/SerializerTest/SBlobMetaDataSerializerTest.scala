@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.SerializerTest
 
-import org.grapheco.pandadb.serializer.{BaseSerializer, SBlobMetaDataSerializer, SerializerDataType}
+import org.grapheco.pandadb.serializer.{SBlobMetaDataSerializer}
 import org.junit.{Assert, Test}
 
 class SBlobMetaDataSerializerTest {

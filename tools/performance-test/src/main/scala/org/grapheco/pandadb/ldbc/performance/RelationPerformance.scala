@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.ldbc.performance
 
-import org.grapheco.pandadb.exception.{LabelNotFoundException, PandaDBException}
+import org.grapheco.pandadb.exception.LabelNotFoundException
 import org.grapheco.pandadb.ldbc.performance.Tools.printTimeCalculateResult
 import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, StoredRelationship}
 import org.grapheco.pandadb.util.Logging

@@ -7,7 +7,7 @@ import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 import org.grapheco.pandadb.blob.SBlobPointer
-import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
+import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
 import org.grapheco.pandadb.store.relationship.RelationStoreSPI
 
 /**

@@ -3,14 +3,13 @@ package org.grapheco.pandadb.APITest
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.APITest.RelationshipStoreAPITest.{nodeStore, relationshipStore}
 import org.grapheco.pandadb.test.TestUtils
-import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
+import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.meta.TypeManager.TypeId
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.relationship.{RelationshipPropertyStore, RelationshipStoreAPI, RelationshipStoreTX, StoredRelationship}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
-import org.junit.{After, AfterClass, Assert, Before, BeforeClass, Test}
+import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, RelationshipStoreTX, StoredRelationship}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.junit.{After, AfterClass, Assert, BeforeClass, Test}
 
 import java.io.File
 

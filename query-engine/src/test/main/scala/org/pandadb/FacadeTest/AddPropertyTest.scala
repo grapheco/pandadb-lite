@@ -2,12 +2,13 @@ package org.pandadb.FacadeTest
 
 import org.grapheco.pandadb.importer.PandaImporter
 import org.grapheco.pandadb.test.TestUtils
-import org.junit.{After, BeforeClass, Test}
+import org.junit.{After, Assert, Before, BeforeClass, Test}
 
 import java.io.File
 import org.apache.commons.io.FileUtils
+import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.pandadb.GraphDataBaseBuilder
-import org.grapheco.pandadb.facade.GraphDataBaseService
+import org.grapheco.pandadb.facade.GraphDatabaseService
 
 /**
  * @Author: RenHao
@@ -15,10 +16,13 @@ import org.grapheco.pandadb.facade.GraphDataBaseService
  * @Date: Created at 4/2/24 3:59 PM
  * @Modified By:
  */
-object AddPropertyTest{
+
+class AddPropertyTest {
   val dbPath = s"${TestUtils.getModuleRootPath}/graph.db"
-  var db: GraphDataBaseService = _
-  @BeforeClass
+  var db: GraphDatabaseService = _
+
+
+  @Before
   def onStart(): Unit = {
     val dbFile: File = new File(dbPath)
     if (dbFile.exists()) FileUtils.deleteDirectory(new File(dbPath))
@@ -26,49 +30,54 @@ object AddPropertyTest{
       s"""
          |panda-admin-import
          |--db-path=${dbPath}
-         |--nodes=Nucleotide=${TestUtils.getModuleRootPath}/src/main/resources/testData/fastA.csv
+         |--nodes=Nucleotide=${TestUtils.getModuleRootPath}/src/test/main/resources/testData/fastA.csv
          |--delimeter=灬 --array-delimeter=;
          |""".stripMargin
+
     val import_cmd_args = cmd.split("\\s+")
     PandaImporter.main(import_cmd_args)
     db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   }
-}
-
-class AddPropertyTest {
 
   @Test
   def getNewPropertyData(): Unit ={
-    val result = AddPropertyTest.db.executeQuery(
+    db.executeQuery[Unit](
       """
         |match (n) return n limit 10
-        |""".stripMargin)
+        |""".stripMargin, (l: LynxResult)=>{
+        l.show()
+        Assert.assertTrue(l.records().length==3)
+      })
   }
 
 //  Query secondary properties
   @Test
   def querySubProperty(): Unit ={
-    val result = AddPropertyTest.db.executeQuery(
+    db.executeQuery(
       """
         |match (n:Nucleotide) return n.fasta_seq->information limit 10
-        |""".stripMargin)
+        |""".stripMargin, (l: LynxResult)=>{
+        l.show()
+      })
   }
 
   @Test
   def createNode(): Unit ={
-    AddPropertyTest.db.executeQuery(
-      """
-        |create (n:BioSample{accn:BioSequence.fromFile('/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/query-engine/src/main/resources/testData/NZ_AAKL01000018.1.fasta')}) return n
+    db.executeQuery(
+      s"""
+        |create (n:BioSample{accn:BioSequence.fromFile('${TestUtils.getModuleRootPath}/src/test/main/resources/testData/sequence.fasta')}) return n
         |""".stripMargin)
-    AddPropertyTest.db.executeQuery(
+    db.executeQuery(
       """
         |match (n) return n limit 10
-        |""".stripMargin)
+        |""".stripMargin, (l: LynxResult)=>{
+        l.show()
+      })
   }
 
   @After
   def close(): Unit ={
-    AddPropertyTest.db.close()
+    db.close()
   }
 
 }

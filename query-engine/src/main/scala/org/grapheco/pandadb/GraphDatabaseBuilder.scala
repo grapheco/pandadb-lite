@@ -1,13 +1,12 @@
 package org.grapheco.pandadb
 
-import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.facade.{GraphDataBaseService, GraphFacade, PandaTransaction, PandaTransactionImpl}
-import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
-import org.grapheco.pandadb.store.index.{IndexAPI, IndexMetaStore, IndexTransaction, PandaDBIndexManager}
-import org.grapheco.pandadb.store.meta.{DBNameMap, NodeMetaStore, RelationMetaStore, StatisticsStoreAPI}
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI}
-import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, RelationshipStoreTX}
-import org.grapheco.pandadb.store.storage.{RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.facade.{GraphDatabaseService, GraphFacade}
+import org.grapheco.pandadb.store.blob.{BlobStoreAPI}
+import org.grapheco.pandadb.store.index.IndexAPI
+import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
+import org.grapheco.pandadb.store.node.NodeStoreAPI
+import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
+import org.grapheco.pandadb.store.storage.RocksDBStorage
 import org.grapheco.pandadb.util.Logging
 
 import java.io.File
@@ -21,7 +20,7 @@ import java.io.File
 
 object GraphDataBaseBuilder extends Logging {
 
-  def newEmbeddedDatabase(dataPath: String, rocksdbConfPath: String = "default"): GraphDataBaseService  = {
+  def newEmbeddedDatabase(dataPath: String, rocksdbConfPath: String = "default"): GraphDatabaseService  = {
     val file = new File(dataPath)
     if (!file.exists()) {
       file.mkdirs()

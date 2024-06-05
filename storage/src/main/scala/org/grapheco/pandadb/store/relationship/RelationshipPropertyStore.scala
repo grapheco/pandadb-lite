@@ -2,7 +2,7 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId, TypeId}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX, KeyValueDBTransaction}
+import org.grapheco.pandadb.store.storage.{RocksDBStorageTX, KeyValueDBTransaction}
 import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}

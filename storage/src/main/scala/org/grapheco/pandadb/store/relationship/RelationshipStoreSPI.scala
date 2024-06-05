@@ -1,7 +1,5 @@
 package org.grapheco.pandadb.store.relationship
 
-import org.opencypher.v9_0.util.RelTypeId
-
 /**
  * @Author: Airzihao
  * @Description:

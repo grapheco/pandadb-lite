@@ -18,7 +18,6 @@ import scala.language.postfixOps
  * @Modified By:
  */
 trait GraphModelPlusImpl extends GraphModelPlus {
-//  lazy val aipmClient: AIPMRPCClient = new AIPMRPCClient(PandaInstanceContext.getAIPMClientIP)
 
   private def getFistLine(lynxBlob: LynxBlob): String ={
     val fis = new ByteArrayInputStream(lynxBlob.blob.toBytes())
@@ -36,13 +35,10 @@ trait GraphModelPlusImpl extends GraphModelPlus {
 
   override def getSubProperty(value: LynxValue, subPropertyKey: String): LynxValue = {
     value match {
-      case lynxBlob: LynxBlob => {
+      case lynxBlob: LynxBlob =>
         LynxValue(PluginUtil.callBlobMethod(lynxBlob.blob, "subProperty").getOrElse(throw new Exception(s"${lynxBlob.value.getClass.getName} does not have SubProperty $subPropertyKey"))(subPropertyKey))
-//        LynxValue(getFistLine(value.asInstanceOf[LynxBlob]))
-      }
       case LynxNull => LynxNull
       case _ => throw new Exception(s"Not supporting querying secondary properties of this data type")
-//      case _ => LynxValue(aipmClient.getResult(subPropertyKey, value.asInstanceOf[LynxList].v.head.asInstanceOf[LynxBlob].blob.toBytes()))
     }
   }
 

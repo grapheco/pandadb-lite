@@ -3,7 +3,7 @@ package org.grapheco.pandadb.store.node
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.rocksdb.WriteBatch
 

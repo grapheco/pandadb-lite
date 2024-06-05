@@ -2,7 +2,7 @@ package org.pandadb.FacadeTest
 
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.test.TestUtils
-import org.grapheco.pandadb.facade.{GraphDataBaseService, PandaTransactionImpl}
+import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.junit.{After, BeforeClass, Test}
 
 
@@ -14,7 +14,7 @@ import org.junit.{After, BeforeClass, Test}
  */
 object StoredProceduresTest{
   val dbPath = s"${TestUtils.getModuleRootPath}/graph.db"
-  var db: GraphDataBaseService = _
+  var db: GraphDatabaseService = _
 
   @BeforeClass
   def onStart(): Unit = {
@@ -28,11 +28,10 @@ class StoredProceduresTest {
   @Test
   def test(): Unit ={
 
-    val result = StoredProceduresTest.db.executeQuery(
+    StoredProceduresTest.db.executeQuery(
       """
         |call db.test.add(12, 34)
-        |""".stripMargin)
-
+        |""".stripMargin, l=>l.show())
   }
 
   @After

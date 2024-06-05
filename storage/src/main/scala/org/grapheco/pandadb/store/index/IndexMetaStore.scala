@@ -1,8 +1,7 @@
 package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.MetaDataSerializer
-import org.grapheco.pandadb.store.meta.TypeManager.KeyType
-import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.grapheco.pandadb.util.Logging

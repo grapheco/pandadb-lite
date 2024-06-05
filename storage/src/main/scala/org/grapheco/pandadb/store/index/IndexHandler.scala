@@ -12,8 +12,6 @@ import scala.collection.mutable.ArrayBuffer
 
 trait IndexHandler {
 
-//  def indexBatch(nodes: Iterator[StoredNodeWithProperty], forExactlySearch: Boolean = false)
-
   def getPropId: PropertyId
 
   def indexBatch(kvs: Iterator[(Array[Byte], Long)], forExactlySearch: Boolean = false)

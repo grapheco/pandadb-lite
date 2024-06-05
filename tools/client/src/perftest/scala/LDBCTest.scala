@@ -10,8 +10,6 @@ import scala.io.Source
 import TestClient.driver
 import org.grapheco.pandadb.test.TestUtils
 
-import java.time.{LocalDate, ZonedDateTime}
-
 object TestClient {
   val testConnectionPort = 7600
   val testConnectionHost = "10.0.82.143"

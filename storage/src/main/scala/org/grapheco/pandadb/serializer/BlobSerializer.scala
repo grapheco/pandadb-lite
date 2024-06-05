@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.serializer
 
 import scala.reflect.runtime.{universe => ru}
-import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
+import io.netty.buffer.PooledByteBufAllocator
 /**
  * @Author: RenHao
  * @Description:

@@ -1,9 +1,7 @@
 package org.grapheco.pandadb.serializer
 
-import io.netty.buffer.{ByteBuf, PooledByteBufAllocator}
-import org.grapheco.pandadb.serializer.SpecialID.NONE_LABEL_ID
+import io.netty.buffer.PooledByteBufAllocator
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
-import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 
 import java.nio.ByteBuffer
 

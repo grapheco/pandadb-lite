@@ -2,17 +2,17 @@ package org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.{LynxRecord, LynxResult}
-import org.grapheco.pandadb.facade.{GraphDataBaseService, GraphFacade}
+import org.grapheco.pandadb.facade.{GraphDatabaseService, GraphFacade}
 
 import java.io.File
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.junit.{After, Assert, Before, Test}
 import org.grapheco.pandadb.test.TestUtils
 
-class PandaTransactionImplNativeFulltextIndexTest {
+class GraphFadeNativeFulltextIndexTest {
 
   val outputRoot: String = s"${TestUtils.getModuleRootPath}/testOutput/NativeFulltextIndexTest"
-  var db: GraphDataBaseService = _
+  var db: GraphDatabaseService = _
 
   def getRecords(lynxResult: LynxResult): Iterator[LynxRecord] = {
     lynxResult.records()
@@ -57,7 +57,7 @@ class PandaTransactionImplNativeFulltextIndexTest {
     val res = db.executeQuery[Iterator[LynxRecord]](
       """
         |match (n:Person) where n.intro = '2.person.person' return n.name
-        |""".stripMargin, getRecords).toArray
+        |""".stripMargin, getRecords _).toArray
     Assert.assertTrue(res.size == 1)
     Assert.assertTrue(res.head.toMap.get("n.name").get.value.asInstanceOf[String]=="test2")
   }
@@ -67,7 +67,7 @@ class PandaTransactionImplNativeFulltextIndexTest {
     val res1 = db.executeQuery[Iterator[LynxRecord]]( // TODO distinguish = and contains
       """
         |match (n:Person) where n.intro contains '1.person' return n.name
-        |""".stripMargin, getRecords).toArray
+        |""".stripMargin, getRecords _).toArray
     Assert.assertTrue(res1.size == 1)
     Assert.assertTrue(res1.head.toMap.get("n.name").get.value.asInstanceOf[String] == "test1")
   }
@@ -77,12 +77,12 @@ class PandaTransactionImplNativeFulltextIndexTest {
     db.executeQuery[Iterator[LynxRecord]](
       """
         |create (n: Person {name: 'test100', intro: '100.person.person', age: 1000})
-        |""".stripMargin,getRecords)
+        |""".stripMargin,getRecords _)
 
     val res2 = db.executeQuery[Iterator[LynxRecord]](
       """
         |match (n:Person) where n.intro = '100.person.person' return n.age
-        |""".stripMargin, getRecords).toArray
+        |""".stripMargin, getRecords _).toArray
 
     Assert.assertTrue(res2.size == 1)
     Assert.assertTrue(res2.head.toMap.get("n.age").get.value.asInstanceOf[Long] == 1000)

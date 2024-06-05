@@ -9,7 +9,6 @@ import org.apache.lucene.search.{BooleanClause, BooleanQuery, IndexSearcher, LRU
 import org.apache.lucene.store.FSDirectory
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.KeyConverter.PropertyId
-import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 import org.grapheco.pandadb.util.Logging
 
 import java.io.File

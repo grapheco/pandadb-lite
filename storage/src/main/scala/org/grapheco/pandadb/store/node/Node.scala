@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.store.node
 
-import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import shapeless.Lazy
+import org.grapheco.pandadb.serializer.BaseSerializer
 
 /**
  * @Author: Airzihao

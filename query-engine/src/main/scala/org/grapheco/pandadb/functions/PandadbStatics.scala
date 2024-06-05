@@ -3,7 +3,6 @@ package org.grapheco.pandadb.functions
 import org.grapheco.lynx.func.LynxProcedure
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.facade.GraphFacade
-import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 
 class PandadbStatics {
 

@@ -34,7 +34,7 @@ class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX
 
   override def close(): Unit = transactions.foreach(_.close())
 
-  override def cypher(query: String, param: Map[String, Any]): LynxResult = graphModel.cypher(query, param)
+  override def executeQuery(cypher: String, param: Map[String, Any]): LynxResult = graphModel.cypher(cypher, param)
 
   override def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = graphModel.addNode(id, labels, nodeProps)
 

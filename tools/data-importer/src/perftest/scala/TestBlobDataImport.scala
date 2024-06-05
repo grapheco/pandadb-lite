@@ -12,8 +12,6 @@ class TestBlobDataImport {
 
   @Test
   def testImport(): Unit = {
-
-
         val cmd =
           """
             |panda-admin-import

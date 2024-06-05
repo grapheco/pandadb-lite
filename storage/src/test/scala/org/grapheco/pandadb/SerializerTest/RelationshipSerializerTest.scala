@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.SerializerTest
 
 import org.grapheco.pandadb.serializer.RelationshipSerializer
-import org.junit.{Assert, Test}
 
 /**
  * @Author: Airzihao

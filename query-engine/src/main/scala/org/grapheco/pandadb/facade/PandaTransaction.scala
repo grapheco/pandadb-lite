@@ -24,7 +24,7 @@ abstract class PandaTransaction {
   def terminate(): Unit
   def close(): Unit
 
-  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult
+  def executeQuery(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult
 
   def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long
   def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long
@@ -59,6 +59,7 @@ abstract class PandaTransaction {
   def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship]
 
 }
+
 object Direction extends Enumeration {
   type Direction = Value
   val OUTGOING, INCOMING, BOTH = Value

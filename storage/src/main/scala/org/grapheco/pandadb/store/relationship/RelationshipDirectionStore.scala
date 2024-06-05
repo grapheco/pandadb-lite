@@ -5,7 +5,6 @@ import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.relationship.RelationDirection.{Direction, IN}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX, KeyValueDBTransaction}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
-import org.rocksdb._
 
 import scala.collection.parallel._
 

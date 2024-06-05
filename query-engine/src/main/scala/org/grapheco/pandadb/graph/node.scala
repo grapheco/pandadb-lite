@@ -1,6 +1,5 @@
 package org.grapheco.pandadb.graph
 
-import org.grapheco.lynx._
 import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.cypherplus.blob.BlobId
 import org.grapheco.lynx.types.LynxValue
@@ -9,8 +8,8 @@ import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey}
 import org.grapheco.pandadb.blob.SBlobPointer
 import org.grapheco.pandadb.serializer.BaseSerializer
-import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
-import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNode, StoredNodeWithProperty}
+import org.grapheco.pandadb.store.blob.{BlobStoreTransactionAPI}
+import org.grapheco.pandadb.store.node.{NodeStoreSPI, StoredNode}
 
 /**
  * @Author: Airzihao
@@ -27,7 +26,7 @@ case class PandaNode(longId: Long, labels: Seq[LynxNodeLabel], props: Seq[(Strin
   override val id: LynxId = LynxNodeId(longId)
   def property(name: String): Option[LynxValue] = properties.get(name)
 
-  override def toString: String = s"{<id>:${id.value}, labels:[${labels.mkString(",")}], properties:{${properties.map(kv=>kv._1+": "+kv._2.value.toString).mkString(",")}}"
+  override def toString: String = s"{<id>:${id.value}, labels:[${labels.mkString(",")}], properties:{${properties.map(kv=>kv._1+": "+kv._2.value).mkString(",")}}"
 
   override def keys: Seq[LynxPropertyKey] = props.map(pair => LynxPropertyKey(pair._1))
 

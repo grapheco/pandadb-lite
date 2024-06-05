@@ -1,6 +1,5 @@
 package org.grapheco.pandadb.serializer
 
-import java.nio.charset.{Charset, StandardCharsets}
 import io.netty.buffer.PooledByteBufAllocator
 
 class IllegalKeyException(s: String) extends RuntimeException(s) {

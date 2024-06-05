@@ -165,32 +165,7 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
     relationLabelStore.set(relation.typeId, relation.id)
   }
 
-  override def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
-//    val blobs: mutable.HashMap[PropertyId, Array[BlobWithId]] = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-//    val propsWithBlobId: Map[Int, Any] = props.map {
-//      case (key, value) =>
-//        value match {
-//          case blobImpl: Blob =>
-//            val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-//            val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-//            blobs.put(key, Array(blobWithId))
-//            (key, blobWithId)
-//          case blobImplArr: List[LynxBlob] => {
-//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-//            blobs.put(key, blobWithIds)
-//            (key, blobWithIds)
-//          }
-//          case blobImplArr: Array[Blob] => {
-//            val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
-//            blobs.put(key, blobWithIds)
-//            (key, blobWithIds)
-//          }
-//          case _ => (key, value)
-//        }
-//    }
-//    if (blobs.nonEmpty) blobStore.putBlobs(relationshipId, blobs.flatMap(_._2))
-//    addRelation(StoredRelationship.createStoredRelationship(relationshipId, fromId, toId, typeId, propsWithBlobId))
-  }
+  override def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = ???
 
   override def deleteRelation(id: Long): Unit = {
 

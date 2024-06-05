@@ -4,7 +4,7 @@ import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, Before, Test}
 
@@ -147,7 +147,6 @@ class NodeStoreAPITest {
 
   @Test
   def serializeTest(): Unit ={
-    val mapValue = Map(1->233, 2->"ABC", 3->true)
     val labelIds = Array(1,2,3)
     val slib = nodeStore.serializeLabelIdsToBytes(labelIds)
     Assert.assertTrue(labelIds sameElements nodeStore.deserializeBytesToLabelIds(slib))

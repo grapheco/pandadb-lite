@@ -2,7 +2,6 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.KeyConverter.PropertyId
-import org.grapheco.pandadb.store.node.StoredNodeWithProperty
 
 class NativePandaDBIndexHandler(indexStoreAPI: IndexTransaction) extends IndexHandler {
 

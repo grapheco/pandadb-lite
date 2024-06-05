@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.functions
 
 import org.grapheco.lynx.func.LynxProcedure
-import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
+import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
 import org.grapheco.pandadb.PandaInstanceContext

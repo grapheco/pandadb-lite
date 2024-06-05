@@ -8,10 +8,7 @@ import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, Ro
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.rocksdb.WriteBatch
 
-import scala.collection.generic.CanBuildFrom
 import scala.collection.mutable.ArrayBuffer
-import scala.reflect.io.Streamable.{Bytes, bytes}
-import scala.util.control.Breaks.break
 
 /**
  * @Author: RenHao

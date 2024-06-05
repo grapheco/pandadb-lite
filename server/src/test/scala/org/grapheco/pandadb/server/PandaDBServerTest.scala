@@ -5,9 +5,8 @@ import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.LynxMap
-import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.GraphDataBaseBuilder
-import org.grapheco.pandadb.facade.{GraphDataBaseService, PandaTransactionImpl}
+import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransactionImpl}
 import org.junit.Test
 
 /**
@@ -22,18 +21,9 @@ class PandaDBServer(dbPath: String) {
     lynxResult.records()
   }
 
-  val db: GraphDataBaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
+  val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   def query(cypher: String, params: Map[String, Any] = Map.empty[String, Any]): Iterator[Array[Byte]] ={
-    val result: Iterator[LynxRecord] = db.executeQuery[Iterator[LynxRecord]](cypher, getRecords, params)
-    /**
-     * result返回的结果经过反序列化，
-     * 要经过bolt协议，需要将result重新序列化
-     * 然后再在客户端反序列化
-     * 目前GraphFace API查询出来的数据都自动反序列化
-     * 需要将查询出的数据不进行反序列化，直接传输
-     * 拆分工作量较大，可以考虑先利用LynxRpcPlus里面工具进行序列化和反序列化
-     * */
-
+    val result: Iterator[LynxRecord] = db.executeQuery[Iterator[LynxRecord]](cypher, getRecords _, params)
     val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     if (!result.hasNext) {

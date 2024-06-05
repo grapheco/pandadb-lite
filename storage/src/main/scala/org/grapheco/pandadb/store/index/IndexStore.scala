@@ -2,7 +2,7 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.KeyConverter
 import org.grapheco.pandadb.serializer.KeyConverter.{IndexId, NodeId}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, KeyValueIterator, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, KeyValueIterator, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
 import org.grapheco.pandadb.util.Logging
 import org.rocksdb.{WriteBatch, WriteOptions}

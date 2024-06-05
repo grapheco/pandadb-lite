@@ -1,14 +1,13 @@
 package org.grapheco.pandadb.APITest
 
 import org.apache.commons.io.FileUtils
-import org.grapheco.pandadb.APITest.RelationshipStoreAPITest.{nodeStore, relationshipStore}
 import org.grapheco.pandadb.APITest.StatisticsStoreTest.statisticsStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
-import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI}
-import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, RelationshipStoreTX}
+import org.grapheco.pandadb.store.node.NodeStoreAPI
+import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.grapheco.pandadb.test.TestUtils
-import org.junit.{After, AfterClass, Assert, Before, BeforeClass, Test}
+import org.junit.{After, AfterClass, Assert, BeforeClass, Test}
 
 import java.io.File
 import scala.concurrent._
