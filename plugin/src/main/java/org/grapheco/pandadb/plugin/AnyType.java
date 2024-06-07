@@ -5,5 +5,7 @@ import org.grapheco.lynx.types.LynxValue;
 
 public interface AnyType extends LynxValue {
 
-    public byte[] serialize();
+    byte[] serialize();
+
+    AnyType deserialize(byte[] bytes);
 }
