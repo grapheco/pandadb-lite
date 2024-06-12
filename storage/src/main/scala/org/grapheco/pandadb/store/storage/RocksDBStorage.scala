@@ -256,6 +256,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
     val writeOptions: WriteOptions = new WriteOptions()
     val tx: Transaction = rocksDB.beginTransaction(writeOptions)
     new KeyValueDBTransaction {
+      //TODO check TransactionState before commit or rollback Otherwise
       override def commit(): Unit = {
         setState(TransactionState.PREPARED)
        if(getState==PREPARED) {
@@ -364,13 +365,11 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
   def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle ={
     if(cf==null) return defaultHandler
     val cfLabel = NodeSerializer.decodeShardKey(cf)
-    synchronized{
-      val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
-      if (handle != null) handle else {
-        val handler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
-        cfHandlers.put(cfLabel, handler)
-        handler
-      }
+    val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
+    if (handle != null) handle else synchronized {
+      val handler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
+      cfHandlers.put(cfLabel, handler)
+      handler
     }
   }
 

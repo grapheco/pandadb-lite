@@ -22,62 +22,64 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
                   , val statisticsStoreAPI: StatisticsStoreAPI) extends GraphDatabaseService {
 
   override def executeQuery(cypher: String, params: Map[String, Any]): Unit = {
-    val graphFacade: PandaTransaction = beginTransaction()
+    val tx: PandaTransaction = beginTransaction()
     try {
-      graphFacade.executeQuery(cypher, params).cache()
+      tx.executeQuery(cypher, params).cache()
+      tx.commit()
     }catch {
       case e: Exception => {
-        graphFacade.rollback()
+        tx.rollback()
         throw e
       }
     }finally {
-      graphFacade.commit()
-      graphFacade.close()
+      tx.close()
     }
   }
 
   override def executeQuery[T](cypher: String, f: LynxResult => T, params: Map[String, Any]): T = {
-    val graphFacade: PandaTransaction = beginTransaction()
+    val tx: PandaTransaction = beginTransaction()
     try {
-      f(graphFacade.executeQuery(cypher, params).cache())
+      val result = f(tx.executeQuery(cypher, params).cache())
+      tx.commit()
+      result
     }catch {
       case e: Exception => {
-        graphFacade.rollback()
+        tx.rollback()
         throw e
       }
     }finally {
-      graphFacade.commit()
-      graphFacade.close()
+      tx.close()
     }
   }
 
   override def executeQuery(cypher: String): Unit = {
-    val graphFacade: PandaTransaction = beginTransaction()
+    val tx: PandaTransaction = beginTransaction()
     try {
-      graphFacade.executeQuery(cypher).cache()
+      tx.executeQuery(cypher).cache()
+      tx.commit()
     }catch {
       case e: Exception => {
-        graphFacade.rollback()
+        tx.rollback()
         throw e
       }
     }finally {
-      graphFacade.commit()
-      graphFacade.close()
+      tx.close()
     }
   }
 
   override def executeQuery[T](cypher: String, f: LynxResult => T): T = {
-    val graphFacade: PandaTransaction = beginTransaction()
+    val tx: PandaTransaction = beginTransaction()
     try {
-      f(graphFacade.executeQuery(cypher).cache())
+      val result = f(tx.executeQuery(cypher).cache())
+      tx.commit()
+      result
     }catch {
       case e: Exception => {
-        graphFacade.rollback()
+        tx.rollback()
         throw e
       }
     }finally {
-      graphFacade.commit()
-      graphFacade.close()
+      tx.close()
     }
   }
 
@@ -107,7 +109,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
 
   override def executeQueryWithTimeOut[T](cypher: String, f: LynxResult => T, duration: FiniteDuration): T = withTimeout[T](duration){executeQuery(cypher, f)}
 
-  override def beginTransaction(): PandaTransactionImpl = {
+  override def beginTransaction(): PandaTransaction = {
     val nodeStoreTX: NodeStoreTransactionAPI = nodeStoreAPI.beginTransaction()
     val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction()
     val indexTX: IndexTransaction = indexAPI.beginTransaction()
