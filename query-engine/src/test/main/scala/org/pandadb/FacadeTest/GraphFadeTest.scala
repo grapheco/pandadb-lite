@@ -4,13 +4,17 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.importer.PandaImporter
+import org.grapheco.pandadb.store.meta.DBNameMap
+import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 import org.grapheco.pandadb.test.TestUtils
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, PluginUtil}
 import org.junit.{After, BeforeClass, Test}
 
 object GraphFadeTest{
   var db: GraphDatabaseService = _
   var dbPath = TestUtils.getModuleRootPath+"/src/main/resources/testData/test.db"
+  TestUtils.checkAndDeleteFolder(dbPath)
   @BeforeClass
   def onStart(): Unit = {
     var script = Array(s"--db-path=${dbPath}", s"--delimeter=|", s"--array-delimeter=;")
@@ -36,12 +40,12 @@ class GraphFadeTest extends Logging{
           |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
           |""".stripMargin)
       result.show()
+      tx.commit()
     }catch {
       case e:Exception =>
-        tx.commit()
+        tx.rollback()
         throw e
     }finally {
-      tx.commit()
       tx.close()
     }
   }

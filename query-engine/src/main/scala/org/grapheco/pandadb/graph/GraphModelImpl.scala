@@ -209,7 +209,6 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       else iter.filter(newNodeFilter.matches)
     }
     else if(labels.length>0){
-      nodeStore.getNodesByLabel(nodeLabelNameToId(labels(0).value).get).foreach(x=>println(x))
       labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get))
         .iterator.flatten.map(n=>mapNode(n))
         .filter(nodeFilter.matches)
