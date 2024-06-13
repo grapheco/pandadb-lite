@@ -3,7 +3,7 @@
   <parent>
     <artifactId>PandaDB-Embedded</artifactId>
     <groupId>org.grapheco</groupId>
-    <version>0.4.6</version>
+    <version>0.5.0-alpha</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
   <artifactId>packaging</artifactId>
@@ -14,7 +14,7 @@
         <plugins>
           <plugin>
             <artifactId>maven-shade-plugin</artifactId>
-            <version>3.4.1</version>
+            <version>3.5.1</version>
             <executions>
               <execution>
                 <phase>package</phase>
@@ -22,7 +22,7 @@
                   <goal>shade</goal>
                 </goals>
                 <configuration>
-                  <outputDirectory>/home/renhao/projects/pandadb_blob/pandadb-lite-100billion_blob_storage_dev/packaging/target</outputDirectory>
+                  <outputDirectory>/Users/renhao/IdeaProjects/pandadb-lite/packaging/target</outputDirectory>
                   <transformers>
                     <transformer>
                       <resource>META-INF/spring.handlers</resource>
@@ -35,7 +35,7 @@
                     </transformer>
                     <transformer />
                   </transformers>
-                  <finalName>pandadb-server-all-in-one-0.4.6</finalName>
+                  <finalName>pandadb-server-all-in-one-0.5.0-alpha</finalName>
                   <artifactSet>
                     <includes>
                       <include>*:*</include>
@@ -55,7 +55,7 @@
               </execution>
             </executions>
             <configuration>
-              <finalName>pandadb-server-all-in-one-0.4.6</finalName>
+              <finalName>pandadb-server-all-in-one-0.5.0-alpha</finalName>
               <artifactSet>
                 <includes>
                   <include>*:*</include>
@@ -79,25 +79,25 @@
         <dependency>
           <groupId>org.grapheco</groupId>
           <artifactId>server</artifactId>
-          <version>0.4.6</version>
+          <version>0.5.0-alpha</version>
           <scope>compile</scope>
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
           <artifactId>client</artifactId>
-          <version>0.4.6</version>
+          <version>0.5.0-alpha</version>
           <scope>compile</scope>
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
           <artifactId>data-importer</artifactId>
-          <version>0.4.6</version>
+          <version>0.5.0-alpha</version>
           <scope>compile</scope>
         </dependency>
         <dependency>
           <groupId>org.grapheco</groupId>
           <artifactId>performance-test</artifactId>
-          <version>0.4.6</version>
+          <version>0.5.0-alpha</version>
           <scope>compile</scope>
         </dependency>
         <dependency>
@@ -109,13 +109,8 @@
       </dependencies>
       <properties>
         <os.detected.arch>x86_64</os.detected.arch>
-        <os.detected.release.like.centos>true</os.detected.release.like.centos>
-        <os.detected.classifier>linux-x86_64</os.detected.classifier>
-        <os.detected.release.like.fedora>true</os.detected.release.like.fedora>
-        <os.detected.release.like.rhel>true</os.detected.release.like.rhel>
-        <os.detected.release>centos</os.detected.release>
-        <os.detected.release.version>7</os.detected.release.version>
-        <os.detected.name>linux</os.detected.name>
+        <os.detected.name>osx</os.detected.name>
+        <os.detected.classifier>osx-x86_64</os.detected.classifier>
       </properties>
     </profile>
     <profile>

@@ -15,6 +15,7 @@
         <module>storage</module>
         <module>tools</module>
         <module>packaging</module>
+        <module>plugin</module>
     </modules>
 
     <properties>
