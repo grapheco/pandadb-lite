@@ -26,6 +26,12 @@ abstract class PandaTransaction {
 
   def executeQuery(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult
 
+  def getAllLabelsInUse: Iterable[String]
+  def getAllRelationshipTypesInUse: Iterable[String]
+  def getAllLabels: Iterable[String]
+  def getAllRelationType: Iterable[String]
+  def getAllPropertyKeys: Iterable[String]
+
   def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long
   def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long
 

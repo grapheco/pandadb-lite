@@ -102,4 +102,31 @@ class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX
 
   override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] =
     graphModel.write.updateRelationShip(lynxId, props)
+
+  override def getAllLabelsInUse: Iterable[String] = {
+    val schema = graphModel.schemaStatics
+    schema.get("nodeMap").get.filter(kv=>kv._2>0).keys
+  }
+
+  override def getAllRelationshipTypesInUse: Iterable[String] = {
+    val schema = graphModel.schemaStatics
+    schema.get("relMap").get.filter(kv=>kv._2>0).keys
+  }
+
+  override def getAllLabels: Iterable[String] = {
+    val schema = graphModel.schemaStatics
+    schema.get("nodeMap").get.keys
+  }
+
+  override def getAllRelationType: Iterable[String] = {
+    val schema = graphModel.schemaStatics
+    schema.get("relMap").get.keys
+  }
+
+  override def getAllPropertyKeys: Iterable[String] = {
+    val schema = graphModel.schemaStatics
+    val nodePropMap = schema.get("nodePropMap").get.keys
+    val relPropMap = schema.get("relPropMap").get.keys
+    nodePropMap ++ relPropMap
+  }
 }

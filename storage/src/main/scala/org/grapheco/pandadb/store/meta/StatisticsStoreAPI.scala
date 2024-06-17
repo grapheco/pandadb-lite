@@ -98,6 +98,10 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
 
   def getRelPropCountById: Map[Int, Long] = _relPropCountByIdLocal.get().map(kv=>(kv._1, kv._2.get())).toMap
 
+  def getNodePropCountByName: Map[String, Long] = _nodePropCountByIdLocal.get().map(kv=>(nodeStore.getPropertyKeyName(kv._1).get, kv._2.get())).toMap
+
+  def getRelPropCountByName: Map[String, Long] = _relPropCountByIdLocal.get().map(kv=>(relationshipStore.getPropertyKeyName(kv._1).get, kv._2.get())).toMap
+
   private def getKey(prefix: Byte, key: Int): Array[Byte] = {
     val res = new Array[Byte](5)
     ByteUtils.setByte(res, 0, prefix)

@@ -703,6 +703,17 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 
+  //  TODO
+  def schemaStatics(): Map[String, Map[String, Long]] = {
+    val nodeMap: Map[String, Long] = statisticsStore.getNodeLabelNameCountMap
+    val relMap: Map[String, Long] = statisticsStore.getRelationTypeNameCountMap
+    val blobCount: Long = statisticsStore.blobCount
+    val nodePropMap: Map[String, Long] = statisticsStore.getNodePropCountByName
+    val relPropMap: Map[String, Long] = statisticsStore.getRelPropCountByName
+    Map("nodeMap" -> nodeMap, "relMap" -> relMap, "blobCount" -> Map("blobCount" -> blobCount), "nodePropMap" -> nodePropMap
+      , "relPropMap" -> relPropMap)
+  }
+
   override def statistics: Statistics = new Statistics {
     override def numNode: Long = {
       statisticsStore.nodeCount
