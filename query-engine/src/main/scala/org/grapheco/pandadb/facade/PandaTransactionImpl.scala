@@ -1,8 +1,9 @@
 package org.grapheco.pandadb.facade
-import org.grapheco.lynx.LynxResult
+import org.grapheco.lynx.{LynxResult, runner}
 import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.pandadb.facade.Direction.Direction
 import org.grapheco.pandadb.graph.{GraphModelImpl, LazyPandaRelationship, PandaNode}
 import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
 import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
@@ -59,7 +60,7 @@ class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX
   override def paths(startNodeFilter: NodeFilter
                      , relationshipFilter: RelationshipFilter
                      , endNodeFilter: NodeFilter
-                     , direction: Direction.type
+                     , direction: Direction
                      , upperLimit: Int, lowerLimit: Int): Iterator[LynxPath] = {
     val semanticDirection = direction match {
       case Direction.BOTH => SemanticDirection.BOTH
@@ -128,5 +129,22 @@ class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX
     val nodePropMap = schema.get("nodePropMap").get.keys
     val relPropMap = schema.get("relPropMap").get.keys
     nodePropMap ++ relPropMap
+  }
+
+  override def getRelationshipsByNode(lynxNode: LynxNode, relationTypes: Seq[String], direction: Direction): Iterator[PathTriple] = {
+    direction match {
+      case Direction.OUTGOING  => graphModel.getRelationshipsByNode(lynxNode, relationTypes, SemanticDirection.OUTGOING)
+      case Direction.INCOMING => graphModel.getRelationshipsByNode(lynxNode, relationTypes, SemanticDirection.INCOMING)
+      case Direction.BOTH => graphModel.getRelationshipsByNode(lynxNode, relationTypes, SemanticDirection.BOTH)
+    }
+  }
+
+  override def hasRelationship(lynxNode: LynxNode, relationTypes: Seq[String], direction: Direction): Boolean = {
+    //TODO add key isExists Method in KV DB
+    direction match {
+      case Direction.OUTGOING  => graphModel.getRelationshipsByNode(lynxNode, relationTypes, SemanticDirection.OUTGOING).nonEmpty
+      case Direction.INCOMING => graphModel.getRelationshipsByNode(lynxNode, relationTypes, SemanticDirection.INCOMING).nonEmpty
+      case Direction.BOTH => graphModel.getRelationshipsByNode(lynxNode, relationTypes, SemanticDirection.BOTH).nonEmpty
+    }
   }
 }

@@ -265,6 +265,26 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       this.write.deleteNodes(ids.toSeq)
     }
   }
+
+  def getRelationshipsByNode(lynxNode: LynxNode, relationshipTypes: Seq[String], direction: SemanticDirection): Iterator[PathTriple] = {
+    val nodeId = lynxNode.id.value.asInstanceOf[Long]
+    if(relationshipTypes.nonEmpty){
+      val result = direction match {
+        case BOTH => relationshipTypes.map(relTypeNameToId(_)).map(relTypeId => getOutRelationships(nodeId, relTypeId) ++ getInRelationships(nodeId, relTypeId))
+          .reduceOption(_ ++ _)
+        case OUTGOING => relationshipTypes.map(relTypeNameToId(_)).map(relTypeId => getOutRelationships(nodeId, relTypeId)).reduceOption(_ ++ _)
+        case INCOMING => relationshipTypes.map(relTypeNameToId(_)).map(relTypeId => getInRelationships(nodeId, relTypeId)).reduceOption(_ ++ _)
+      }
+      result.getOrElse(Iterator.empty)
+    }else{
+      direction match {
+        case BOTH => getOutRelationships(nodeId) ++ getInRelationships(nodeId)
+        case OUTGOING => getOutRelationships(nodeId)
+        case INCOMING => getInRelationships(nodeId)
+      }
+    }
+  }
+
   override def paths(startNodeFilter: NodeFilter,
                      relationshipFilter: RelationshipFilter,
                      endNodeFilter: NodeFilter,

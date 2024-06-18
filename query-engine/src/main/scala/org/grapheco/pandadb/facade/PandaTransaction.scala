@@ -4,8 +4,11 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, PathTriple}
+import org.grapheco.pandadb.facade.Direction.Direction
 import org.grapheco.pandadb.graph.{LazyPandaRelationship, PandaNode}
 import org.grapheco.pandadb.store.transaction.TransactionState.{STARTED, TransactionState}
+
+import javax.management.relation.RelationType
 
 /**
  * @Author renhao
@@ -47,9 +50,12 @@ abstract class PandaTransaction {
   def paths(startNodeFilter: NodeFilter,
             relationshipFilter: RelationshipFilter,
             endNodeFilter: NodeFilter,
-            direction: Direction.type ,
+            direction: Direction,
             upperLimit: Int,
             lowerLimit: Int): Iterator[LynxPath]
+
+  def getRelationshipsByNode(lynxNode: LynxNode, relationTypes: Seq[String]=Seq.empty, direction: Direction = Direction.OUTGOING ): Iterator[PathTriple]
+  def hasRelationship(lynxNode: LynxNode, relationTypes: Seq[String], direction: Direction = Direction.OUTGOING): Boolean
 
   def deleteNodesSafely(nodesIDs: Iterator[LynxId], forced: Boolean)
   def deleteRelations(ids: Iterator[LynxId]): Unit
