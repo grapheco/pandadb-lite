@@ -29,7 +29,7 @@ abstract class PandaTransaction {
   def getAllLabelsInUse: Iterable[String]
   def getAllRelationshipTypesInUse: Iterable[String]
   def getAllLabels: Iterable[String]
-  def getAllRelationType: Iterable[String]
+  def getAllRelationTypes: Iterable[String]
   def getAllPropertyKeys: Iterable[String]
 
   def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long

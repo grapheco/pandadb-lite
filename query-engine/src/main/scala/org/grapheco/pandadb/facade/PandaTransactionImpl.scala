@@ -118,7 +118,7 @@ class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX
     schema.get("nodeMap").get.keys
   }
 
-  override def getAllRelationType: Iterable[String] = {
+  override def getAllRelationTypes: Iterable[String] = {
     val schema = graphModel.schemaStatics
     schema.get("relMap").get.keys
   }
