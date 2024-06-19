@@ -24,7 +24,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
   override def executeQuery(cypher: String, params: Map[String, Any]): Unit = {
     val tx: PandaTransaction = beginTransaction()
     try {
-      tx.executeQuery(cypher, params).cache()
+      tx.executeQuery(cypher, params)
       tx.commit()
     }catch {
       case e: Exception => {
@@ -39,7 +39,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
   override def executeQuery[T](cypher: String, f: LynxResult => T, params: Map[String, Any]): T = {
     val tx: PandaTransaction = beginTransaction()
     try {
-      val result = f(tx.executeQuery(cypher, params).cache())
+      val result = f(tx.executeQuery(cypher, params))
       tx.commit()
       result
     }catch {
@@ -55,7 +55,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
   override def executeQuery(cypher: String): Unit = {
     val tx: PandaTransaction = beginTransaction()
     try {
-      tx.executeQuery(cypher).cache()
+      tx.executeQuery(cypher)
       tx.commit()
     }catch {
       case e: Exception => {
@@ -70,7 +70,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
   override def executeQuery[T](cypher: String, f: LynxResult => T): T = {
     val tx: PandaTransaction = beginTransaction()
     try {
-      val result = f(tx.executeQuery(cypher).cache())
+      val result = f(tx.executeQuery(cypher))
       tx.commit()
       result
     }catch {
