@@ -55,7 +55,7 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
   def set(labelId: LabelId, node: StoredNodeWithProperty): Unit = {
     if(!node.labelIds.contains(labelId)){
       val shardKey = NodeSerializer.encodeShardKey(labelId)
-      if(labelId!=PROP_LABEL_ID){
+      if(labelId!=NONE_LABEL_ID){
         val arrayBuffer: ArrayBuffer[LabelId] = ArrayBuffer[LabelId]() ++= node.labelIds
         arrayBuffer.append(labelId)
         db.put(NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID), BaseSerializer.encodeAny(arrayBuffer.toArray), shardKey)
@@ -82,6 +82,7 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
     iter.seek(prefix)
     val props = scala.collection.mutable.Map.empty[PropertyId, Array[Byte]]
     var labels: Array[LabelId] = Array.empty
+    if(!iter.isValid) return None
     while(iter.isValid && iter.key().startsWith(prefix)){
       val propId = NodeSerializer.decodeNodeKey(iter.key())._2
       if(propId == PROP_LABEL_ID){
@@ -91,8 +92,7 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
       }
       iter.next()
     }
-    if(props.isEmpty) None
-    else Some(StoredNodeWithProperty(nodeId, labels, props.toMap))
+    Some(StoredNodeWithProperty(nodeId, labels, props.toMap))
   }
 
   def all(): Iterator[StoredNodeWithProperty] = {
