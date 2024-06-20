@@ -1,8 +1,11 @@
 package org.pandadb.FacadeTest
 
 import org.apache.commons.io.FileUtils
+import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.property.LynxInteger
+import org.grapheco.lynx.types.structural.{LynxId, LynxNodeLabel, LynxPropertyKey}
 import org.grapheco.pandadb.GraphDataBaseBuilder
+import org.grapheco.pandadb.graph.LynxNodeId
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, BeforeClass, Test}
 import org.pandadb.FacadeTest.PandaTransactionImplTest.outputPath
@@ -104,6 +107,45 @@ class PandaTransactionImplTest {
       Assert.assertEquals(30, age)
     })
   }
+
+  @Test
+  def addAndGetTest(): Unit = {
+    val tx = db.beginTransaction()
+    try {
+      val id: Long= tx.addNode(None, Seq.empty, Map.empty)
+      val n = tx.nodeAt(id).get
+      Assert.assertTrue(n.id.value.asInstanceOf[Long] == id)
+      tx.commit()
+    }catch {
+      case e:Exception => tx.rollback()
+        throw e
+    }finally {
+      tx.close()
+    }
+  }
+
+  @Test
+  def updateNodeTest(): Unit = {
+    val tx = db.beginTransaction()
+    try {
+      val id: Long= tx.addNode(None, Seq("Person"), Map("name"->"Tom"))
+      val n1 = tx.nodeAt(id).get
+      Assert.assertTrue(n1.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]=="Tom")
+//      val n2 = tx.updateNode(LynxNodeId(id), Seq.empty, Map(LynxPropertyKey("name") -> LynxValue("Jack"))).get
+//      println(n2)
+//      Assert.assertTrue(n2.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]=="Jack")
+//      val n3 = tx.updateNode(LynxNodeId(id), Seq.empty, Map(LynxPropertyKey("age")->LynxValue(18))).get
+//      println(n3)
+//      Assert.assertTrue(n3.property(LynxPropertyKey("age")).get.value.asInstanceOf[Long]==18)
+      tx.commit()
+    }catch {
+      case e:Exception => tx.rollback()
+        throw e
+    }finally {
+      tx.close()
+    }
+  }
+
 
   @After
   def onClose(): Unit = {

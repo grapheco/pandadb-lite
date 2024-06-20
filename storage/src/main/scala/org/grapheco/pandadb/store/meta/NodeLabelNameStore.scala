@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.store.meta
 
-import org.grapheco.pandadb.serializer.MetaDataSerializer
+import org.grapheco.pandadb.serializer.SpecialID.NONE_LABEL_ID
+import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.KeyType
 import org.grapheco.pandadb.store.storage.KeyValueDB
 
@@ -16,4 +17,6 @@ class NodeLabelNameStore(kvDB: KeyValueDB) extends NameStore {
   override val keyPrefixFunc: () => Array[Byte] = () => Array(KeyType.NodeLabel.id.toByte)
   override val initInt: Int = 100000
   loadAll()
+  mapString2Int += "unknown" -> NONE_LABEL_ID
+  mapInt2String += NONE_LABEL_ID -> "unknown"
 }
