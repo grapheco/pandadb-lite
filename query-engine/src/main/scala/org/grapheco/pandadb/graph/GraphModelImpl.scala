@@ -103,7 +103,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-      .map(kv=>(kv._1,filterAndPutBlob(id.get, kv._2)))
+      .map(kv=>(kv._1,filterAndPutBlob(nodeId, kv._2)))
     val node = StoredNodeWithProperty.asStoredNode(nodeId, labelIds, props)
     nodeStore.addNode(node)
     val propsBytes = node.props
