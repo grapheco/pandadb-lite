@@ -1,4 +1,4 @@
-package org.grapheco.pandadb.plugin;
+package org.grapheco.pandadb.plugin.typesystem;
 
 
 import org.grapheco.lynx.types.LynxValue;
@@ -7,5 +7,4 @@ public interface AnyType extends LynxValue {
 
     byte[] serialize();
 
-    AnyType deserialize(byte[] bytes);
 }
