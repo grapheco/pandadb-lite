@@ -1,12 +1,12 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI}
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.concurrent.{Executors, ScheduledExecutorService, TimeUnit}
@@ -42,12 +42,24 @@ object PandaImporter extends Logging {
     val importCmd: ImportCmd = ImportCmd(args)
 
     val estNodeCount: Long = {
-      importCmd.nodeFileList.map(new java.io.File(_)).map(file => {
+      importCmd.nodeFileList.map(file => {
+        if(file.contains("=")){
+          new File(file.split("=")(1))
+        }else{
+          new java.io.File(file)
+        }
+      }).map(file => {
         CSVIOTools.estLineCount(file)
       }).sum
     }
     val estRelCount: Long = {
-      importCmd.relFileList.map(new java.io.File(_)).map(file => {
+      importCmd.relFileList.map(file => {
+        if(file.contains("=")){
+          new File(file.split("=")(1))
+        }else{
+          new java.io.File(file)
+        }
+      }).map(file => {
         CSVIOTools.estLineCount(file)
       }).sum
     }
@@ -95,7 +107,7 @@ object PandaImporter extends Logging {
       estNodeCount, estRelCount,
       nodeDB, nodeLabelDB = nodeLabelDB,
       relationDB = relationDB, inRelationDB = inRelationDB,
-      outRelationDB = outRelationDB, relationTypeDB = relationTypeDB, statistics, unstructuredDB
+      outRelationDB = outRelationDB, relationTypeDB = relationTypeDB, statistics
     )
     logger.info(s"Import task started. $time")
     service.scheduleAtFixedRate(nodeCountProgressLogger, 0, 30, TimeUnit.SECONDS)

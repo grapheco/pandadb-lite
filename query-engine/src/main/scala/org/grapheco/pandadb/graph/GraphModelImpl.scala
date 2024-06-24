@@ -1,16 +1,13 @@
 package org.grapheco.pandadb.graph
 
 import org.grapheco.lynx.LynxResult
-import org.grapheco.lynx.cypherplus.blob.BlobId
-import org.grapheco.lynx.cypherplus.{Blob, CypherRunnerPlus, LynxBlob}
 import org.grapheco.lynx.physical._
-import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter, Statistics, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.structural._
-import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer}
+import org.grapheco.pandadb.functions.{FullTextIndexFunctions, PandadbStatics}
 import org.grapheco.pandadb.serializer.BaseSerializer
-import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
+import org.grapheco.pandadb.serializer.SerializerExtendedDataType.getFunctionsClass
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
@@ -20,7 +17,6 @@ import org.grapheco.pandadb.util.{Logging, PluginUtil}
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
-import scala.collection.mutable.ArrayBuffer
 import scala.collection.parallel._
 import scala.concurrent.ExecutionContext
 
@@ -33,11 +29,10 @@ import scala.concurrent.ExecutionContext
  */
 class GraphModelImpl(nodeStore: NodeStoreSPI,
                   relationStore: RelationStoreSPI,
-                  blobStore: BlobStoreTransactionAPI,
                   pandaDBindexManager: PandaDBIndexManager,
                   statisticsStore: StatisticsStoreAPI,
                   onClose: => Unit
-                 ) extends Logging with GraphModelPlusImpl {
+                 ) extends Logging with GraphModel{
 
   override val indexManager = pandaDBindexManager
   implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
@@ -103,7 +98,6 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     val nodeId = id.getOrElse(nodeStore.newNodeId())
     val labelIds = labels.map(nodeStore.addLabel).toArray
     val props = nodeProps.map(v => (nodeStore.addPropertyKey(v._1), v._2))
-      .map(kv=>(kv._1,filterAndPutBlob(id.get, kv._2)))
     val node = StoredNodeWithProperty.asStoredNode(nodeId, labelIds, props)
     nodeStore.addNode(node)
     val propsBytes = node.props
@@ -124,7 +118,6 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     val rid = id.getOrElse(relationStore.newRelationId())
     val labelId = relationStore.addRelationType(label)
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
-      .map(kv=>(kv._1,filterAndPutBlob(id.get, kv._2)))
     val rel = StoredRelationship.createStoredRelationship(rid, from, to, labelId, props)
     relationStore.addRelation(rel)
     statisticsStore.increaseRelationCount(1)
@@ -135,28 +128,18 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
   protected def mapNode(node: StoredNode): PandaNode = {
     PandaNode(node.id,
       node.labelIds.map(mapLynxNodeLabel).toSeq,
-      node.properties.toSeq.map {
-        case (keyId, value) => value match {
-          case sBlobPointer: SBlobPointer=>
-            (mapLynxPropKeyOfNodes(keyId).value,LynxList(blobStore.getBlob(node.id, keyId.toString).map(LynxBlob).toList))
-          case blobId:BlobId =>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxBlob(blobStore.getBlob(node.id,blobId)))
-          case blobIds:Array[BlobId]=>
-            (mapLynxPropKeyOfNodes(keyId).value, LynxList(blobStore.getBlobs(node.id,blobIds.toIterator).map(LynxBlob).toList))
-          case _ => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))
-        }
-      })
+      node.properties.toSeq.map { case (keyId, value) => (mapLynxPropKeyOfNodes(keyId).value, LynxValue(value))})
   }
 
   protected def mapNode(nodeId: Long): LazyPandaNode = {
-    LazyPandaNode(nodeId, nodeStore, blobStore)
+    LazyPandaNode(nodeId, nodeStore)
   }
 
   protected def mapRelation(rel: StoredRelationship): LazyPandaRelationship = {
     LazyPandaRelationship(rel.id,
       rel.from, rel.to,
       relationStore.getRelationTypeName(rel.typeId).map(LynxRelationshipType),
-      relationStore,blobStore)
+      relationStore)
   }
 
   def nodeAt(id: Long): Option[PandaNode] = nodeStore.getNodeById(id).map(mapNode)
@@ -473,29 +456,6 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
   override def relationships(): Iterator[PathTriple] =
     relationStore.allRelations().map(rel => PathTriple(nodeAt(rel.from).get, mapRelation(rel), nodeAt(rel.to).get))
 
-  def filterAndPutBlob(relationId: Long, propertyValue: Any): Any = {
-    val blobs = new ArrayBuffer[Array[BlobWithId]]()
-    val value: Any = propertyValue match {
-      case blobImpl: Blob =>
-        val blobWithId = BlobWithId(BlobIdGenerator.generateBlobId(blobImpl), blobImpl)
-        blobs.append(Array(blobWithId))
-        blobWithId
-      case blobImplArr: List[LynxBlob] =>
-        val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item.blob), item.blob)).toArray
-        blobs.append(blobWithIds)
-        blobWithIds
-      case blobImplArr: Array[Blob] =>
-        val blobWithIds: Array[BlobWithId] = blobImplArr.map(blob => BlobWithId(BlobIdGenerator.generateBlobId(blob), blob))
-        blobs.append(blobWithIds)
-        blobWithIds
-      case _ => propertyValue
-    }
-    if (blobs.nonEmpty) {
-      blobStore.putBlobs(relationId, blobs.flatMap(a=>a))
-    }
-    value
-  }
-
   private val _writeTask: WriteTask = new WriteTask {
 
     override def createElements[T](nodesInput: Seq[(String, NodeInput)],
@@ -568,8 +528,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
                 })
               })
             data.foreach { case (key, value) =>
-              nodeStore.nodeSetProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get
-                , filterAndPutBlob(id.toLynxInteger.value, value))
+              nodeStore.nodeSetProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get, value)
             }
           }
           nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
@@ -603,8 +562,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
       id =>
         data.foreach { case (key, value) =>
-          relationStore.relationSetProperty(id.toLynxInteger.value, relPropNameToId(key.value).get
-            , filterAndPutBlob(id.toLynxInteger.value, value))
+          relationStore.relationSetProperty(id.toLynxInteger.value, relPropNameToId(key.value).get, value)
         }
         relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
     }
@@ -683,8 +641,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
 
       props.foreach {
         case (key, value) =>
-        nodeStore.nodeSetProperty(lynxId.toLynxInteger.value, nodePropNameToId(key.value).get
-          , filterAndPutBlob(lynxId.toLynxInteger.value, value.value))
+        nodeStore.nodeSetProperty(lynxId.toLynxInteger.value, nodePropNameToId(key.value).get, value.value)
       }
       nodeStore.getNodeById(lynxId.toLynxInteger.value).map(mapNode)
 
@@ -692,14 +649,15 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
 
     override def updateRelationShip(lynxId: LynxId, props: Map[LynxPropertyKey, LynxValue]): Option[LynxRelationship] = {
       props.foreach { case (key, value) =>
-        relationStore.relationSetProperty(lynxId.toLynxInteger.value, relPropNameToId(key.value).get
-          , filterAndPutBlob(lynxId.toLynxInteger.value, value.value))
+        relationStore.relationSetProperty(lynxId.toLynxInteger.value, relPropNameToId(key.value).get,value.value )
       }
       relationStore.getRelationById(lynxId.toLynxInteger.value).map(mapRelation)
     }
   }
-  private val runner: CypherRunnerPlus = new CypherRunnerPlus(this
-    , PluginUtil.getClassNamesByInterface("org.grapheco.lynx.cypherplus.DefaultFunctions"))
+  private val runner: CypherRunner = new CypherRunner(this)
+  getFunctionsClass.foreach(runner.registerAnnotatedClass(_))
+  runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
+  runner.registerAnnotatedClass(classOf[PandadbStatics])
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
 

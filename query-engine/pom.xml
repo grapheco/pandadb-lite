@@ -85,7 +85,7 @@
         </dependency>
         <dependency>
             <groupId>org.grapheco</groupId>
-            <artifactId>lynx-cypherplus</artifactId>
+            <artifactId>lynx</artifactId>
         </dependency>
 <!--        network-commons-->
         <dependency>

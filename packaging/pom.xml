@@ -92,6 +92,16 @@
                 <!--                </dependency>-->
                 <dependency>
                     <groupId>org.grapheco</groupId>
+                    <artifactId>pandadb-plugin</artifactId>
+                    <version>${project.parent.version}</version>
+                </dependency>
+                <dependency>
+                    <groupId>org.grapheco</groupId>
+                    <artifactId>blob</artifactId>
+                    <version>${project.parent.version}</version>
+                </dependency>
+                <dependency>
+                    <groupId>org.grapheco</groupId>
                     <artifactId>client</artifactId>
                     <version>${project.parent.version}</version>
                 </dependency>
@@ -235,6 +245,16 @@
 <!--                    <artifactId>storage</artifactId>-->
 <!--                    <version>${project.parent.version}</version>-->
 <!--                </dependency>-->
+                <dependency>
+                    <groupId>org.grapheco</groupId>
+                    <artifactId>pandadb-plugin</artifactId>
+                    <version>${project.parent.version}</version>
+                </dependency>
+                <dependency>
+                    <groupId>org.grapheco</groupId>
+                    <artifactId>blob</artifactId>
+                    <version>${project.parent.version}</version>
+                </dependency>
                 <dependency>
                     <groupId>org.grapheco</groupId>
                     <artifactId>client</artifactId>

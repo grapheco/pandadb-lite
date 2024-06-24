@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.facade
 
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.store.blob.{BlobStoreAPI, BlobStoreTransactionAPI}
 import org.grapheco.pandadb.store.index.{IndexAPI, IndexTransaction}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI}
@@ -18,7 +17,7 @@ import scala.concurrent.duration._
  * @Modified By:
  */
 class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: RelationshipStoreAPI
-                  , val blobStoreAPI: BlobStoreAPI, val indexAPI: IndexAPI
+                  , val indexAPI: IndexAPI
                   , val statisticsStoreAPI: StatisticsStoreAPI) extends GraphDatabaseService {
 
   override def executeQuery(cypher: String, params: Map[String, Any]): Unit = {
@@ -113,15 +112,13 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
     val nodeStoreTX: NodeStoreTransactionAPI = nodeStoreAPI.beginTransaction()
     val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction()
     val indexTX: IndexTransaction = indexAPI.beginTransaction()
-    val blobStore: BlobStoreTransactionAPI = blobStoreAPI.beginTransaction()
     val staticsStore: StatisticsStoreAPI = statisticsStoreAPI
-    new PandaTransactionImpl(nodeStoreTX, relationStoreTX, blobStore, indexTX, staticsStore)
+    new PandaTransactionImpl(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
   }
 
   override def close(): Unit = {
     nodeStoreAPI.close()
     relationshipStoreAPI.close()
-    blobStoreAPI.close()
     indexAPI.close()
     statisticsStoreAPI.flush()
     statisticsStoreAPI.close()

@@ -1,13 +1,8 @@
 package org.grapheco.pandadb.graph
 
-import org.grapheco.lynx.cypherplus.LynxBlob
-import org.grapheco.lynx.cypherplus.blob.BlobId
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
-import org.grapheco.pandadb.blob.SBlobPointer
-import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
 import org.grapheco.pandadb.store.relationship.RelationStoreSPI
 
 /**
@@ -33,20 +28,9 @@ case class PandaRelationship(_id: Long, startId: Long, endId: Long, relationType
 }
 
 case class LazyPandaRelationship(_id: Long, startId: Long, endId: Long, relationType: Option[LynxRelationshipType],
-                              relationStore: RelationStoreSPI, blobStore: BlobStoreTransactionAPI) extends LynxRelationship {
+                              relationStore: RelationStoreSPI) extends LynxRelationship {
   lazy val properties = relationStore.getRelationById(_id).get.properties
-    .map(kv=>{
-      val value = kv._2 match {
-        case sBlobPointer: SBlobPointer =>
-          LynxList(blobStore.getBlob(_id, kv._1.toString).map(LynxBlob).toList)
-        case blobId: BlobId =>
-          LynxBlob(blobStore.getBlob(_id, blobId))
-        case blobIds: Array[BlobId] =>
-          LynxList(blobStore.getBlobs(_id, blobIds.toIterator).map(LynxBlob).toList)
-        case _ => kv._2
-      }
-      (relationStore.getPropertyKeyName(kv._1).get,value)
-    })
+    .map(kv=>{(relationStore.getPropertyKeyName(kv._1).get,kv._2)})
   override val id: LynxId = LynxRelationshipId(_id)
   override val startNodeId: LynxId = LynxNodeId(startId)
   override val endNodeId: LynxId = LynxNodeId(endId)

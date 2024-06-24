@@ -30,6 +30,14 @@ public class PluginManager {
         loadPlugins();
     }
 
+    public void loadPlugin(Plugin plugin){
+        if (plugin instanceof ExtensionTypePlugin) {
+            ((ExtensionTypePlugin) plugin).set(factoryManager, functionManager, typeManager);
+        }
+        plugin.initialize();
+        plugins.add(plugin);
+    }
+
     private void loadPlugins() {
         File pluginDir = new File(this.pluginsDir);
         if (!pluginDir.exists() || !pluginDir.isDirectory()) {

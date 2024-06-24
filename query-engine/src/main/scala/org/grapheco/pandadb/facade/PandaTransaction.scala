@@ -29,7 +29,7 @@ abstract class PandaTransaction {
   def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long
   def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long
 
-  def nodeAt(id: Long): Option[PandaNode]
+  def nodeAt(id: Long): Option[LynxNode]
   def relationshipAt(id: Long): Option[LazyPandaRelationship]
 
   def allNodes(): Iterator[LynxNode]

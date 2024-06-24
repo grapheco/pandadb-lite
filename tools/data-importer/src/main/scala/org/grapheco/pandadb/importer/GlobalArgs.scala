@@ -20,7 +20,7 @@ case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(),
                       estNodeCount: Long, estRelCount: Long,
                       nodeDB: RocksDBStorageTX, nodeLabelDB: RocksDBStorageTX,
                       relationDB: RocksDBStorageTX, inRelationDB: RocksDBStorageTX, outRelationDB: RocksDBStorageTX, relationTypeDB: RocksDBStorageTX
-                      , statistics: StatisticsStoreAPI, unstructuredDB: RocksDBStorageTX, arrayBlobDB:Array[RocksDBStorageTX]=Array.empty[RocksDBStorageTX])
+                      , statistics: StatisticsStoreAPI)
 
 case class ImporterStatics() {
   private val globalNodeCount: AtomicLong = new AtomicLong(0)

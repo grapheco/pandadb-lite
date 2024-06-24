@@ -1,9 +1,6 @@
 package org.grapheco.pandadb.importer
 
-import io.netty.buffer.PooledByteBufAllocator
-import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.Sblob
-import org.grapheco.pandadb.serializer.SBlobMetaDataSerializer
+import org.grapheco.pandadb.serializer.{SBlobMetaDataSerializer, SerializerExtendedDataType}
 import org.grapheco.pandadb.util.{Logging, PluginUtil}
 
 import java.io.{ByteArrayInputStream, File, InputStream}
@@ -55,30 +52,6 @@ trait SingleFileImporter extends Logging{
             val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
             LocalDate.parse(dateStr, formatter)
           }
-          case "blob" =>
-            val blobAddress = lineArr(index).replace("\"", "").trim
-            if(blobAddress=="\"\"" || blobAddress==""){
-              Blob.makeBlob(0,null,null)
-            }else{
-              if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
-              else Blob.fromFile(new File(blobAddress))
-            }
-          case "sblob" => Sblob(lineArr(index).replace("\"", "").trim.replace("[", "")
-            .replace("]", "")
-            .split(cmd.arrayDelimeter)
-            .map { item =>
-              val blobAddress = item.trim
-              if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
-              else Blob.fromFile(new File(blobAddress))
-            })
-          case "blob[]"=> lineArr(index).replace("\"","").trim.replace("[", "")
-            .replace("]", "")
-            .split(cmd.arrayDelimeter)
-            .map{item =>
-              val blobAddress = item.trim
-              if (p.findFirstIn(blobAddress).isDefined) Blob.fromURL(blobAddress)
-              else Blob.fromFile(new File(blobAddress))
-            }
           case "long[]" => lineArr(index).replace("\"","").trim.replace("[", "")
             .replace("]", "")
             .split(cmd.arrayDelimeter)
@@ -104,30 +77,21 @@ trait SingleFileImporter extends Logging{
             .map(item => item.trim.toDouble)
             .toArray[Any]
           case item if item.endsWith("[]")=> {
-            val className = classNames.find(x=>x.endsWith(item.trim.replace("[", "")
-              .replace("]", ""))).getOrElse(throw new Exception(s"No defined $item data type"))
-            lineArr(index).replace("\"", "").trim.replace("[", "")
-              .replace("]", "")
-              .split(cmd.arrayDelimeter)
-              .map { item =>
-                val blobAddress = item.trim
-                if (blobAddress == "") {
-                  null
-                }else{
-                  if (p.findFirstIn(blobAddress).isDefined) PluginUtil.callCompanionMethod(className,"fromURL",blobAddress)
-                  else PluginUtil.callCompanionMethod(className,"fromFile",blobAddress)
-                }
+            val typeFactory = SerializerExtendedDataType.getExtendedDataTypeObject(item.trim.replace("[", "").replace("]", ""))
+              .getOrElse(throw new Exception(s"No defined $item data type"))
+            lineArr(index).replace("\"", "").trim.replace("[", "").replace("]", "").split(cmd.arrayDelimeter)
+              .map { address =>
+                val blobAddress = address.trim
+                if (blobAddress == "") null else typeFactory.fromString(blobAddress)
               }
           }
           case item => {
             val blobAddress = lineArr(index).replace("\"", "").trim
-            val className = classNames.find(x=>x.toLowerCase.endsWith(item.toLowerCase)).getOrElse(throw new Exception(s"No defined $item data type"))
-            if (blobAddress == "") {
-              null
-            } else {
-              if (p.findFirstIn(blobAddress).isDefined)
-                PluginUtil.callCompanionMethod(className,"fromURL",blobAddress)
-              else PluginUtil.callCompanionMethod(className,"fromFile",blobAddress)
+            val typeFactory = SerializerExtendedDataType.getExtendedDataTypeObject(item)
+              .getOrElse(throw new Exception(s"No defined $item data type"))
+            if (blobAddress == "") null else {
+              val result = typeFactory.fromString(blobAddress)
+              result
             }
           }
         }
@@ -170,23 +134,4 @@ trait SingleFileImporter extends Logging{
   }
 
   protected def _commitInnerFileStatToGlobal(): Boolean
-
-  def generateSBlobStream(node: (Long, Map[Int, Array[Blob]])): InputStream = {
-    val allocator: PooledByteBufAllocator = PooledByteBufAllocator.DEFAULT
-    val _bytebuf = allocator.directBuffer()
-    var offset: Long = 0L
-    val metaData: mutable.Map[String, (Long, Int)] = mutable.Map[String, (Long, Int)]()
-    node._2.toList.foreach(prop => {
-      prop._2.zipWithIndex.foreach(item => {
-        val blob = item._1
-        metaData.put(s"${prop._1}-${item._2}", (offset, blob.length.toInt))
-        offset = offset + blob.length
-        _bytebuf.writeBytes(blob.toBytes())
-      })
-    })
-    val serializer = SBlobMetaDataSerializer
-    val metadataBytes = serializer.encodeSBLOBMetaData(metaData.toMap)
-    val contentBytes = serializer.releaseBuf(_bytebuf)
-    new ByteArrayInputStream(metadataBytes ++ contentBytes)
-  }
 }

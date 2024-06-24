@@ -1,4 +1,4 @@
-accn灬id:ID灬fasta_desc灬fasta_seq:BioSequence灬:LABEL
-NZ_AAKL01000018.1灬15466757灬NZ_AAKL01000018.1 Ralstonia solanacearum UW551 Cont0556, whole genome shotgun sequence灬${TestUtils.getModuleRootPath}/src/test/main/resources/testData/sequence.fasta灬Nucleotide
-NZ_AAKL01000108.1灬198149628灬NZ_AAKL01000108.1 Ralstonia solanacearum UW551 Cont0471, whole genome shotgun sequence灬${TestUtils.getModuleRootPath}/src/test/main/resources/testData/sequence1.fasta灬Nucleotide
+accn灬id:ID灬fasta_desc灬fasta_seq:Blob灬:LABEL
+NZ_AAKL01000018.1灬15466757灬NZ_AAKL01000018.1 Ralstonia solanacearum UW551 Cont0556, whole genome shotgun sequence灬http://123.57.70.17/wp-content/uploads/2023/03/cropped-logo.jpg灬Nucleotide
+NZ_AAKL01000108.1灬198149628灬NZ_AAKL01000108.1 Ralstonia solanacearum UW551 Cont0471, whole genome shotgun sequence灬http://123.57.70.17/wp-content/uploads/2023/03/cropped-logo.jpg灬Nucleotide
 NZ_ABKZ01000087.1灬341097782灬NZ_ABKZ01000087.1 Pseudomonas aeruginosa PAb1 Contig1.86, whole genome shotgun sequence灬灬Nucleotide
