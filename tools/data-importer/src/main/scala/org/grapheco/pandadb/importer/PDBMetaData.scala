@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, KeyConverter}
-import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
 
 import java.util.concurrent.atomic.{AtomicInteger, AtomicLong}

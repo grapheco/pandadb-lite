@@ -5,7 +5,6 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
 import org.grapheco.pandadb.facade.Direction.Direction
 import org.grapheco.pandadb.graph.{GraphModelImpl, LazyPandaRelationship, PandaNode}
-import org.grapheco.pandadb.store.blob.BlobStoreTransactionAPI
 import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node.NodeStoreTransactionAPI
@@ -20,12 +19,12 @@ import org.opencypher.v9_0.expressions.SemanticDirection
  * @Modified By:
  */
 class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
-                           , blobStore: BlobStoreTransactionAPI, indexTX: IndexTransaction
+                           , indexTX: IndexTransaction
                            , staticsStore: StatisticsStoreAPI) extends PandaTransaction {
 
   private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
-  private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, blobStore, pandaDBIndexManager, staticsStore, ()=>{})
-  private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, blobStore, indexTX, staticsStore.newTransaction())
+  private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{})
+  private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore.newTransaction())
 
   override def commit(): Unit = transactions.foreach(_.commit())
 

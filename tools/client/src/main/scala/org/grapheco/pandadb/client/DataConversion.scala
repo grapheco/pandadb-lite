@@ -1,11 +1,11 @@
 package org.grapheco.pandadb.client
 
-import org.grapheco.lynx.cypherplus.LynxBlob
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.property.{LynxBoolean, LynxFloat, LynxInteger, LynxString}
 import org.grapheco.lynx.types.structural.{LynxElement, LynxNode, LynxPath, LynxRelationship}
 import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
+import org.grapheco.pandadb.plugin.typesystem.AnyType
 
 /**
  * @Author renhao
@@ -49,7 +49,7 @@ object DataConversion {
       case r: LynxMap => r.v.map(x => (x._1, deLynxValue(x._2)))
       case r: LynxNode => mapNode(r.value)
       case r: LynxRelationship => mapRelation(r.value)
-      case r: LynxBlob => r.toString
+      case r: AnyType => r.lynxType.toString
       case r: LynxDate => r.value
       case r: LynxDateTime => r.value
       case _ => new Exception(s"Unexpected type of ${lynxValue}")

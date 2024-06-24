@@ -5,3 +5,4 @@
 target/
 testoutput/
 *.plantuml
+*.DS_Store

@@ -19,7 +19,17 @@
     <dependencies>
         <dependency>
             <groupId>org.grapheco</groupId>
-            <artifactId>lynx-cypherplus</artifactId>
+            <artifactId>lynx</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.grapheco</groupId>
+            <artifactId>pandadb-plugin</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.grapheco</groupId>
+            <artifactId>blob</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.grapheco</groupId>
@@ -52,10 +62,6 @@
             <groupId>org.elasticsearch.client</groupId>
             <artifactId>elasticsearch-rest-high-level-client</artifactId>
             <version>7.2.0</version>
-        </dependency>
-        <dependency>
-            <groupId>io.minio</groupId>
-            <artifactId>minio</artifactId>
         </dependency>
     </dependencies>
 

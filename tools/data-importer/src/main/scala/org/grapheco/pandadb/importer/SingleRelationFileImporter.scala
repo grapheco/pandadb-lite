@@ -1,12 +1,9 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.lynx.cypherplus.Blob
-import org.grapheco.pandadb.blob.{BlobIdGenerator, BlobWithId, SBlobPointer, Sblob}
 import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
 
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -94,7 +91,6 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
 
   val innerFileRelCountByType: ConcurrentHashMap[Int, Long] = new ConcurrentHashMap[Int, Long]()
   val estEdgeCount: Long = estLineCount
-  lazy private val blobStore = new BlobStoreAPI(globalArgs.unstructuredDB, globalArgs.arrayBlobDB)
 
   override protected def _importTask(taskId: Int): Boolean = {
     val innerTaskRelCountByType: mutable.HashMap[Int, Long] = new mutable.HashMap[Int, Long]()
@@ -106,47 +102,17 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
     val labelBatch = new WriteBatch()
 
     while (importerFileReader.notFinished) {
-      val blobStoreTX = blobStore.beginTransaction()
       val batchData = importerFileReader.getLines
       if (batchData.nonEmpty) {
         batchData.foreach(line => try{
           val lineArr = line.getAsArray
           val relation = _wrapEdge(lineArr)
-          val sblobs = new mutable.HashMap[Int, Array[Blob]]()
-          val blobs = new mutable.HashMap[PropertyId, Array[BlobWithId]]()
-          val propsWithBlobId: Map[Int, Any]  = relation._5.map {
-            case (propId, propValue) =>
-              propValue match {
-                case blobImpl: Blob => {
-                  val blobId = BlobIdGenerator.generateBlobId(blobImpl)
-                  val blobWithId: BlobWithId = BlobWithId(blobId, blobImpl)
-                  blobs.put(propId, Array(blobWithId))
-                  (propId, blobWithId)
-                }
-                case blobImplArr: Array[Blob] => {
-                  val blobWithIds: Array[BlobWithId] = blobImplArr.map(item => BlobWithId(BlobIdGenerator.generateBlobId(item), item))
-                  blobs.put(propId, blobWithIds)
-                  (propId, blobWithIds)
-                }
-                case sblob: Sblob => {
-                  sblobs.put(propId, sblob.blobs)
-                  (propId, SBlobPointer)
-                }
-                case _ =>(propId, propValue)
-              }
-          }
-          if (blobs.nonEmpty) {
-            blobStoreTX.putBlobs(relation._1, blobs.flatMap(_._2))
-          }
-          if (sblobs.nonEmpty) {
-            blobStoreTX.putSblobs(relation._1, generateSBlobStream((relation._1, sblobs.toMap)))
-          }
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
 
           val cfHandler_stored = relationDB.getCFHandler(NodeSerializer.encodeShardKey(relation._4)).asInstanceOf[ColumnFamilyHandle]
           val relationKeyValue = RelationshipSerializer.encodeDirectedRelationshipKey(relation._2, relation._4, relation._3)
           storeBatch.put(cfHandler_stored,RelationshipSerializer.encodeRelationshipPropKey(relation._1, REL_LABEL_ID), relationKeyValue)
-          propsWithBlobId.foreach(kv=> {
+          relation._5.foreach(kv=> {
             storeBatch.put(cfHandler_stored, RelationshipSerializer.encodeRelationshipPropKey(relation._1, kv._1), BaseSerializer.encodeAny(kv._2))
           })
           val cfHandler_in = inRelationDB.getCFHandler(NodeSerializer.encodeShardKey(relation._4)).asInstanceOf[ColumnFamilyHandle]
@@ -177,9 +143,6 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
         Await.result(f2, Duration.Inf)
         Await.result(f3, Duration.Inf)
         Await.result(f4, Duration.Inf)
-
-        blobStoreTX.commit()
-        blobStoreTX.close()
 
         storeBatch.clear()
         inBatch.clear()

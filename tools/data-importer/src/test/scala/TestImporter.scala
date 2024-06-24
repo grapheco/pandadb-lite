@@ -1,6 +1,5 @@
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.importer.PandaImporter
-import org.grapheco.pandadb.store.blob.BlobStoreAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI

@@ -9,6 +9,7 @@ import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.facade.GraphDatabaseService
+import org.grapheco.pandadb.serializer.SerializerExtendedDataType
 
 /**
  * @Author: RenHao
@@ -43,7 +44,7 @@ class AddPropertyTest {
   def getNewPropertyData(): Unit ={
     db.executeQuery[Unit](
       """
-        |match (n) return n limit 10
+        |match (n) return n.fasta_seq.informatio limit 10
         |""".stripMargin, (l: LynxResult)=>{
         l.show()
         Assert.assertTrue(l.records().length==3)
@@ -65,11 +66,11 @@ class AddPropertyTest {
   def createNode(): Unit ={
     db.executeQuery(
       s"""
-        |create (n:BioSample{accn:BioSequence.fromFile('${TestUtils.getModuleRootPath}/src/test/main/resources/testData/sequence.fasta')}) return n
+        |create (n:BioSample{accn:Blob.fromFile('${TestUtils.getModuleRootPath}/src/test/main/resources/testData/sequence.fasta')}) return n
         |""".stripMargin)
     db.executeQuery(
       """
-        |match (n) return n limit 10
+        |match (n) return n.accn.information limit 10
         |""".stripMargin, (l: LynxResult)=>{
         l.show()
       })

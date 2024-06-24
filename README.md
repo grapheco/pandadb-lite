@@ -23,13 +23,13 @@ mvn clean install test
 ### build server-side distribution zip package
 ```bash
 cd packaging
-mvn clean package -Pserver-unix-dist 
+mvn clean package -P server-unix-dist 
 ```
 this command will create `pandadb-server-<version>.tar.gz` in `target` directory.
 ### build server-side all-in-one jar package
 ```bash
 cd packaging
-mvn clean package -Pserver-jar
+mvn clean package -P server-jar
 ```
 this command will create `pandadb-server-all-in-one-<version>.jar` in `target` directory.
 

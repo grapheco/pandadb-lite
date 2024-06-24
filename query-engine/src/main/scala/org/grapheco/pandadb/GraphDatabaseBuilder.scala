@@ -1,7 +1,6 @@
 package org.grapheco.pandadb
 
 import org.grapheco.pandadb.facade.{GraphDatabaseService, GraphFacade}
-import org.grapheco.pandadb.store.blob.{BlobStoreAPI}
 import org.grapheco.pandadb.store.index.IndexAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
@@ -32,9 +31,6 @@ object GraphDataBaseBuilder extends Logging {
       }
     }
 
-    val blobStoreDB = RocksDBStorage.getTXDB(s"${dataPath}/${DBNameMap.unstructuredDB}")
-    val blobStore = new BlobStoreAPI(blobStoreDB)
-
     val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
 
     val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",
@@ -51,7 +47,7 @@ object GraphDataBaseBuilder extends Logging {
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     statisticsStrore.init()
-    val embeddedDB = new GraphFacade(nodeStore, relationStore, blobStoreAPI = blobStore, indexAPI, statisticsStoreAPI = statisticsStrore)
+    val embeddedDB = new GraphFacade(nodeStore, relationStore, indexAPI, statisticsStoreAPI = statisticsStrore)
     PandaInstanceContext.setObject("embeddedDB", embeddedDB)
     embeddedDB
   }

@@ -60,7 +60,7 @@ object IndexEncoder {
   }
 
   def typeCode(data: Array[Byte]): Byte = {
-    val typeFlag = BaseSerializer.decodeAnyType(data)
+    val typeFlag = BaseSerializer.decodeType(data)
     typeFlag match {
       case SerializerDataType.STRING => STRING_CODE
       case SerializerDataType.INT => INTEGER_CODE

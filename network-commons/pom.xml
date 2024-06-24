@@ -41,8 +41,8 @@
             <artifactId>lynx-rpcplus</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.grapheco</groupId>
-            <artifactId>lynx-cypherplus</artifactId>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
         </dependency>
         <dependency>
             <groupId>com.github.yitter</groupId>

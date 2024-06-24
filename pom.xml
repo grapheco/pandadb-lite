@@ -15,6 +15,8 @@
         <module>storage</module>
         <module>tools</module>
         <module>packaging</module>
+        <module>plugin</module>
+        <module>blob</module>
     </modules>
 
     <properties>
@@ -29,7 +31,7 @@
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>9.2.1</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
-        <cypherplus.version>0.1-SNAPSHOT-20240110</cypherplus.version>
+        <lynx.version>0.6.6</lynx.version>
         <minio.version>8.4.3</minio.version>
         <yitter-idgenerator.version>1.0.6</yitter-idgenerator.version>
     </properties>
@@ -134,8 +136,8 @@
             </dependency>
             <dependency>
                 <groupId>org.grapheco</groupId>
-                <artifactId>lynx-cypherplus</artifactId>
-                <version>${cypherplus.version}</version>
+                <artifactId>lynx</artifactId>
+                <version>${lynx.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.grapheco</groupId>
