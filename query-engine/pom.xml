@@ -21,16 +21,6 @@
 
     <dependencies>
         <dependency>
-            <groupId>org.tensorflow</groupId>
-            <artifactId>tensorflow-core-platform</artifactId>
-            <version>0.5.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.tensorflow</groupId>
-            <artifactId>tensorflow-core-api</artifactId>
-            <version>0.5.0</version>
-        </dependency>
-        <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>network-commons</artifactId>
             <version>${project.version}</version>
@@ -83,24 +73,6 @@
         <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>aipm-network</artifactId>
-        </dependency>
-<!--        storage-->
-        <dependency>
-            <groupId>io.netty</groupId>
-            <artifactId>netty-buffer</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.rocksdb</groupId>
-            <artifactId>rocksdbjni</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.grapheco</groupId>
-            <artifactId>lynx</artifactId>
-        </dependency>
-<!--        network-commons-->
-        <dependency>
-            <groupId>com.github.yitter</groupId>
-            <artifactId>yitter-idgenerator</artifactId>
         </dependency>
     </dependencies>
 
@@ -228,29 +200,6 @@
                         <goals>
                             <goal>jar-no-fork</goal>
                         </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            <!-- Shade plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.2.4</version>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
-                        <configuration>
-                            <artifactSet>
-                                <includes>
-                                    <include>org.grapheco:network-commons</include>
-                                    <include>org.grapheco:storage</include>
-                                    <include>org.grapheco:data-importer</include>
-                                </includes>
-                            </artifactSet>
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>

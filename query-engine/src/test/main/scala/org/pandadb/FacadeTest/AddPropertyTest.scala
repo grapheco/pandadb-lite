@@ -9,8 +9,6 @@ import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.facade.GraphDatabaseService
-import org.grapheco.pandadb.serializer.SerializerExtendedDataType
-
 /**
  * @Author: RenHao
  * @Description:

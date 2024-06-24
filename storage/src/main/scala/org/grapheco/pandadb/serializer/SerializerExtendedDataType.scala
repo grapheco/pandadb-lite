@@ -5,6 +5,7 @@ import org.grapheco.pandadb.blob.BlobPlugin
 import org.grapheco.pandadb.plugin.PluginManager
 import org.grapheco.pandadb.plugin.typesystem.{AnyType, TypeFactory, TypeFunctions}
 
+import java.io.File
 import scala.collection.JavaConverters.{asScalaBufferConverter, asScalaSetConverter}
 import scala.collection.mutable
 
@@ -16,7 +17,10 @@ import scala.collection.mutable
  */
 object SerializerExtendedDataType {
 
-  private val pluginManager = new PluginManager(System.getProperty("user.dir") + "/plugins")
+  private val pluginPath = System.getProperty("user.dir") + "/plugins"
+  val file = new File(pluginPath)
+  if(!file.exists()) file.mkdirs()
+  private val pluginManager = new PluginManager(pluginPath)
   pluginManager.loadPlugin(new BlobPlugin)
   private val allTypes = pluginManager.typeManager.allTypes().asScala
 
