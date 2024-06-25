@@ -1,14 +1,14 @@
 package org.pandadb.FacadeTest
 
-import org.grapheco.pandadb.importer.PandaImporter
-import org.grapheco.pandadb.test.TestUtils
-import org.junit.{After, Assert, Before, BeforeClass, Test}
-
-import java.io.File
 import org.apache.commons.io.FileUtils
-import org.grapheco.lynx.{LynxRecord, LynxResult}
+import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.facade.GraphDatabaseService
+import org.grapheco.pandadb.importer.PandaImporter
+import org.grapheco.pandadb.test.TestUtils
+import org.junit.{After, Assert, Before, Test}
+
+import java.io.File
 /**
  * @Author: RenHao
  * @Description:
@@ -42,7 +42,7 @@ class AddPropertyTest {
   def getNewPropertyData(): Unit ={
     db.executeQuery[Unit](
       """
-        |match (n) return n.fasta_seq.informatio limit 10
+        |match (n) return n.fasta_seq limit 10
         |""".stripMargin, (l: LynxResult)=>{
         l.show()
         Assert.assertTrue(l.records().length==3)
@@ -54,7 +54,7 @@ class AddPropertyTest {
   def querySubProperty(): Unit ={
     db.executeQuery(
       """
-        |match (n:Nucleotide) return n.fasta_seq->information limit 10
+        |match (n:Nucleotide) return n.fasta_seq.information limit 10
         |""".stripMargin, (l: LynxResult)=>{
         l.show()
       })
@@ -64,11 +64,11 @@ class AddPropertyTest {
   def createNode(): Unit ={
     db.executeQuery(
       s"""
-        |create (n:BioSample{accn:Blob.fromFile('${TestUtils.getModuleRootPath}/src/test/main/resources/testData/sequence.fasta')}) return n
+        |create (n:BioSample{fasta_seq:Blob.fromURL('http://123.57.70.17/wp-content/uploads/2024/06/火箭_rocket-e1719139261401.png')}) return n
         |""".stripMargin)
     db.executeQuery(
       """
-        |match (n) return n.accn.information limit 10
+        |match (n) return n limit 10
         |""".stripMargin, (l: LynxResult)=>{
         l.show()
       })

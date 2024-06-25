@@ -28,11 +28,6 @@
         </dependency>
         <dependency>
             <groupId>org.grapheco</groupId>
-            <artifactId>blob</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.grapheco</groupId>
             <artifactId>network-commons</artifactId>
             <version>${project.version}</version>
         </dependency>

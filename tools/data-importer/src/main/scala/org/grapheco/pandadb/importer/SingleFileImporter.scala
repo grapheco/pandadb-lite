@@ -1,9 +1,9 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.pandadb.serializer.{SBlobMetaDataSerializer, SerializerExtendedDataType}
-import org.grapheco.pandadb.util.{Logging, PluginUtil}
+import org.grapheco.pandadb.serializer.SerializerExtendedDataType
+import org.grapheco.pandadb.util.Logging
 
-import java.io.{ByteArrayInputStream, File, InputStream}
+import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import java.time.format.DateTimeFormatter
@@ -35,8 +35,6 @@ trait SingleFileImporter extends Logging{
 
   protected def _getPropMap(lineArr: Array[String], propHeadMap: Map[Int, (Int, String)]): Map[Int, Any] = {
     var propMap: Map[Int, Any] = Map[Int, Any]()
-    val classNames: Seq[String] = PluginUtil.getClassNamesByInterface("org.grapheco.lynx.cypherplus.BlobExpand")
-    val p = "(?i)(http|https|file|ftp|ftps):\\/\\/[\\w\\-_]+(\\.[\\w\\-_]+)+([\\w\\-\\.,@?^=%&:/~\\+#]*[\\w\\-\\@?^=%&/~\\+#])?".r
     propHeadMap.foreach(kv => {
       val index = kv._1
       val propId = kv._2._1

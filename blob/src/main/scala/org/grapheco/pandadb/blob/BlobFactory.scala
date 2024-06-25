@@ -25,7 +25,7 @@ object BlobFactory extends TypeFactory[Blob]{
   private def fromHttpURL(httpUrl: String): Blob = {
     val head = new HttpHead(httpUrl)
     val resp = httpClient.execute(head)
-    val (len, mime) = resp.getFirstHeader("Content-Length").getValue.toInt -> resp.getFirstHeader("Content-Type").getValue
+    val mime = resp.getFirstHeader("Content-Type").getValue
     resp.close()
     val entity = new HttpGet(httpUrl)
     val respEntity = httpClient.execute(entity)

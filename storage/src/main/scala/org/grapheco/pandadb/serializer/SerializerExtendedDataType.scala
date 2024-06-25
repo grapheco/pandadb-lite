@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.serializer
 
 import org.grapheco.lynx.types.LynxType
-import org.grapheco.pandadb.blob.BlobPlugin
 import org.grapheco.pandadb.plugin.PluginManager
 import org.grapheco.pandadb.plugin.typesystem.{AnyType, TypeFactory, TypeFunctions}
 
@@ -21,14 +20,14 @@ object SerializerExtendedDataType {
   val file = new File(pluginPath)
   if(!file.exists()) file.mkdirs()
   private val pluginManager = new PluginManager(pluginPath)
-  pluginManager.loadPlugin(new BlobPlugin)
   private val allTypes = pluginManager.typeManager.allTypes().asScala
 
+  //TODO dataTypeID Limit of int size 128
   private var dataTypeID = 23
   private val intToLynxType = mutable.Map[Int, LynxType]()
   private val lynxTypeToInt = mutable.Map[LynxType, Int]()
 
-  allTypes.map(lynxType=> {
+  allTypes.foreach(lynxType=> {
     intToLynxType.put(dataTypeID, lynxType)
     lynxTypeToInt.put(lynxType, dataTypeID)
     dataTypeID += 1
