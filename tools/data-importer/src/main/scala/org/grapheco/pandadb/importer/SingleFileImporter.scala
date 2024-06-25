@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.pandadb.serializer.{SBlobMetaDataSerializer, SerializerExtendedDataType}
+import org.grapheco.pandadb.serializer.SerializerExtendedDataType
 import org.grapheco.pandadb.util.{Logging, PluginUtil}
 
 import java.io.{ByteArrayInputStream, File, InputStream}

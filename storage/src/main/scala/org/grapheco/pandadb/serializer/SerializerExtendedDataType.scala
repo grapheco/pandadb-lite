@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.serializer
 
 import org.grapheco.lynx.types.LynxType
-import org.grapheco.pandadb.blob.BlobPlugin
 import org.grapheco.pandadb.plugin.PluginManager
 import org.grapheco.pandadb.plugin.typesystem.{AnyType, TypeFactory, TypeFunctions}
 
@@ -17,7 +16,6 @@ import scala.collection.mutable
 object SerializerExtendedDataType {
 
   private val pluginManager = new PluginManager(System.getProperty("user.dir") + "/plugins")
-  pluginManager.loadPlugin(new BlobPlugin)
   private val allTypes = pluginManager.typeManager.allTypes().asScala
 
   private var dataTypeID = 23
