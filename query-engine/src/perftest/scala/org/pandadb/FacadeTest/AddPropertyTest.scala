@@ -5,6 +5,7 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.importer.PandaImporter
+import org.grapheco.pandadb.serializer.SerializerExtendedDataType
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, Before, Test}
 
@@ -72,6 +73,19 @@ class AddPropertyTest {
         |""".stripMargin, (l: LynxResult)=>{
         l.show()
       })
+  }
+
+  @Test
+  def meTest(): Unit = {
+    db.executeQuery("return Chem.newMolecule('HH')", l=>l.show())
+    db.executeQuery("return Chem.newMolecule('OO')", l=>l.show())
+    db.executeQuery(
+      """
+        |WITH Chem.newMolecule('HH') + Chem.newMolecule('OO') as water
+        |      RETURN water, water.atoms
+        |""".stripMargin, l=>l.show())
+    db.executeQuery("create (n:Che{w:Chem.newMolecule('HH') + Chem.newMolecule('OO')})")
+    db.executeQuery("match (n) return n",l=>l.show())
   }
 
   @After
