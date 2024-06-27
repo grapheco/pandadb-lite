@@ -532,7 +532,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
     }
 
-    override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
+    override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(LynxPropertyKey, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
       nodeIds.map {
         id =>
           val node = nodeStore.getNodeById(id.value.asInstanceOf[Long])
@@ -545,12 +545,12 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
                 val propertyId = indexHandler.getPropId
                 data.foreach(kv => {
                   if(nodePropNameToId(kv._1.value).get==propertyId){
-                    indexHandler.updateIndex(node.get.props.get(propertyId).get, id.value.asInstanceOf[Long], BaseSerializer.encodeAny(kv._2))
+                    indexHandler.updateIndex(node.get.props.get(propertyId).get, id.value.asInstanceOf[Long], BaseSerializer.encodeAny(kv._2.value))
                   }
                 })
               })
             data.foreach { case (key, value) =>
-              nodeStore.nodeSetProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get, value)
+              nodeStore.nodeSetProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get, value.value)
             }
           }
           nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode) //TODO remove redundant ops.
@@ -581,12 +581,12 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       ).toIterator
     }
 
-    override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxRelationship]] = relationshipIds.map {
+    override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxRelationship]] = relationshipIds.map {
       id =>
         val lid = id.toLynxInteger.value
         if (cleanExistProperties) relationStore.relationRemoveAllProperties(lid)
         data.foreach { case (key, value) =>
-          relationStore.relationSetProperty(lid, relPropNameToId(key.value).get, value) //TODO share relationLabelStore.getTypeId(relationId)
+          relationStore.relationSetProperty(lid, relPropNameToId(key.value).get, value.value) //TODO share relationLabelStore.getTypeId(relationId)
         }
         relationStore.getRelationById(lid).map(mapRelation)
     }

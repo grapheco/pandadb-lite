@@ -74,13 +74,13 @@ class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX
 
   override def deleteRelations(ids: Iterator[LynxId]): Unit = graphModel.deleteRelations(ids)
 
-  override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
+  override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
     graphModel.setNodesProperties(nodeIds, data, cleanExistProperties)
 
   override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]] = graphModel.setNodesLabels(nodeIds, labels)
 
-  override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(String, Any)]): Iterator[Option[LynxRelationship]] =
-    graphModel.setRelationshipsProperties(relationshipIds, data)
+  override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(String, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxRelationship]] =
+    graphModel.setRelationshipsProperties(relationshipIds, data, cleanExistProperties)
 
   override def setRelationshipsType(relationshipIds: Iterator[LynxId], typeName: String): Iterator[Option[LynxRelationship]] =
     graphModel.setRelationshipsType(relationshipIds, typeName)
