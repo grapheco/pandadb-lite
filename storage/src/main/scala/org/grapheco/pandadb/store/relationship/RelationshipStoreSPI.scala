@@ -48,6 +48,8 @@ trait RelationStoreSPI {
 
   def relationRemoveProperty(relationId: Long, propertyKeyId: Int): Any;
 
+  def relationRemoveAllProperties(relationId: Long): Any;
+
   def deleteRelation(relationId: Long): Unit;
 
   def findToNodeIds(fromNodeId: Long): Iterator[Long];

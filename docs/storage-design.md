@@ -1,0 +1,2 @@
+## Node Encoding
+For a specific Node, its kv range in a NodeStore starts from offset 0 which stores the metadata (labels etc.) of the node, and followed by entries with offsets [1, ...) to encode the node properties one by one. Refer to org.grapheco.pandadb.store.node.NodeStore.{delete, deleteProperties} 

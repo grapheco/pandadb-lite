@@ -61,11 +61,18 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
   def delete(relationshipId: RelationshipId, propertyId: PropertyId, typeId: TypeId): Unit =
     db.delete(RelationshipSerializer.encodeRelationshipPropKey(relationshipId,propertyId),NodeSerializer.encodeShardKey(typeId))
 
-  def delete(relationshipId: RelationshipId, typeId: TypeId): Unit = {
+  def delete(relationshipId: RelationshipId, typeId: TypeId): Unit = {//TODO update StatisticsStoreAPI._relPropCountById ...
     val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 0)
     val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, Int.MaxValue)
     db.deleteRange(startId, endId, NodeSerializer.encodeShardKey(typeId))
   }
+
+  def deleteProperties(relationshipId: RelationshipId, typeId: TypeId): Unit = {
+    val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 1)
+    val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, Int.MaxValue)
+    db.deleteRange(startId, endId, NodeSerializer.encodeShardKey(typeId))
+  }
+
 
   def get(relationshipId: RelationshipId): Option[StoredRelationship] = {
     rocksDB.getShards()

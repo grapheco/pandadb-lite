@@ -183,6 +183,10 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
     nodeStore.deleteByPropertyId(nodeId, labels, propertyKeyId)
   }
 
+  override def nodeRemoveAllProperties(nodeId: NodeId, labelIds: Option[Array[LabelId]]): Unit = {
+    labelIds.getOrElse(nodeLabelStore.getAll(nodeId)).foreach(l => nodeStore.deleteProperties(nodeId, l))
+  }
+
   override def addNode(node: StoredNodeWithProperty): Unit = {
     if (node.labelIds != null && node.labelIds.length > 0) {
       nodeStore.set(node)

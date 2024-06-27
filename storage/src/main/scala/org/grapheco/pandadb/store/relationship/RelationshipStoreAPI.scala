@@ -148,6 +148,11 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
     relationStore.delete(relationId, propertyKeyId, typeId.get)
   }
 
+  override def relationRemoveAllProperties(relationId: Long): Unit = {//
+    val typeId = relationLabelStore.getTypeId(relationId)
+    relationStore.deleteProperties(relationId, typeId.get)
+  }
+
   override def findToNodeIds(fromNodeId: Long): Iterator[Long] = outRelationStore.getNodeIds(fromNodeId)
 
   override def findToNodeIds(fromNodeId: Long, relationType: Int): Iterator[Long] =

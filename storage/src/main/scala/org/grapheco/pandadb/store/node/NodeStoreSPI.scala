@@ -31,6 +31,8 @@ trait NodeStoreSPI {
 
   def nodeRemoveProperty(nodeId: Long, propertyKeyId: Int): Any;
 
+  def nodeRemoveAllProperties(nodeId: Long, labelIds: Option[Array[Int]]): Any;
+
   def deleteNode(nodeId: Long): Unit;
 
   def deleteNodes(nodeIDs: Iterator[Long]): Int;

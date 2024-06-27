@@ -178,15 +178,18 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
     }.filter(_!= -1L)
   }
 
-  def deleteByPropertyId(nodeId: NodeId, labelIds: Seq[LabelId],propertyId: PropertyId): Unit ={
+  def deleteByPropertyId(nodeId: NodeId, labelIds: Seq[LabelId],propertyId: PropertyId): Unit ={//TODO update StatisticsStoreAPI._nodePropCountById
     val key = NodeSerializer.encodeNodeKey(nodeId, propertyId)
     labelIds.foreach(labelId => db.delete(key, NodeSerializer.encodeShardKey(labelId)))
   }
 
   def deleteByLabel(labelId: LabelId): Unit = db.deleteByShard(NodeSerializer.encodeShardKey(labelId))
 
-  def delete(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,0)
+  def delete(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,0) //TODO update StatisticsStoreAPI._nodePropCountById
   ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKey(labelId))
+
+  def deleteProperties(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,1) //TODO update StatisticsStoreAPI._nodePropCountById
+    ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKey(labelId))
 
   def updateLabels(nodeId: NodeId, labelIds: Array[LabelId]): Unit ={
     labelIds.foreach(labelId => db.put(NodeSerializer.encodeNodeKey(nodeId,PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds)

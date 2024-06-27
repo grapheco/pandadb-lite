@@ -537,7 +537,9 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
         id =>
           val node = nodeStore.getNodeById(id.value.asInstanceOf[Long])
           if(node.nonEmpty){
-            val labels = node.get.labelIds.map(nodeStore.getLabelName(_).get)
+            val labelIds = node.get.labelIds
+            if (cleanExistProperties) nodeStore.nodeRemoveAllProperties(node.get.id, Some(labelIds))
+            val labels = labelIds.map(nodeStore.getLabelName(_).get)
             indexManager.getIndexHandlerOfLabels(labels)
               .foreach(indexHandler=>{
                 val propertyId = indexHandler.getPropId
@@ -551,7 +553,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
               nodeStore.nodeSetProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get, value)
             }
           }
-          nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
+          nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode) //TODO remove redundant ops.
       }
 
     override def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[LynxNodeLabel]): Iterator[Option[LynxNode]] = {
@@ -579,12 +581,14 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       ).toIterator
     }
 
-    override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)]): Iterator[Option[LynxRelationship]] = relationshipIds.map {
+    override def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(LynxPropertyKey, Any)], cleanExistProperties: Boolean): Iterator[Option[LynxRelationship]] = relationshipIds.map {
       id =>
+        val lid = id.toLynxInteger.value
+        if (cleanExistProperties) relationStore.relationRemoveAllProperties(lid)
         data.foreach { case (key, value) =>
-          relationStore.relationSetProperty(id.toLynxInteger.value, relPropNameToId(key.value).get, value)
+          relationStore.relationSetProperty(lid, relPropNameToId(key.value).get, value) //TODO share relationLabelStore.getTypeId(relationId)
         }
-        relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
+        relationStore.getRelationById(lid).map(mapRelation)
     }
 
 
