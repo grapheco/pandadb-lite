@@ -85,7 +85,7 @@
                 <exclude>**/.keep</exclude>
             </excludes>
             <includes>
-                <include>pandadb-dist-0.5.0-alpha.jar</include>
+                <include>pandadb-dist-0.5.0-beta.jar</include>
             </includes>
         </fileSet>
         <fileSet>

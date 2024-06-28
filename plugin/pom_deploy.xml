@@ -6,7 +6,7 @@
 
     <groupId>org.grapheco</groupId>
     <artifactId>pandadb-plugin</artifactId>
-    <version>0.5.0-alpha</version>
+    <version>0.5.0-beta</version>
     <packaging>jar</packaging>
 
     <build>

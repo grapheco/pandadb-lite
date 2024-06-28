@@ -6,7 +6,7 @@
 
     <groupId>org.grapheco</groupId>
     <artifactId>pandadb</artifactId>
-    <version>0.5.0-alpha</version>
+    <version>0.5.0-beta</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -97,7 +97,7 @@
         <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>lynx</artifactId>
-            <version>0.6.6</version>
+            <version>0.6.7</version>
         </dependency>
         <!--        network-commons-->
         <dependency>
