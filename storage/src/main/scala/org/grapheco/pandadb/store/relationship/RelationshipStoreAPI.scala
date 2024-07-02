@@ -2,7 +2,7 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.store.meta.{DBNameMap, PropertyNameStore, RelationMetaStore, RelationMetaStoreTransaction, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 
 import scala.collection.mutable
 
@@ -16,7 +16,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
                            inRelationDBPath: String, inRelationConfigPath: String,
                            outRelationDBPath: String, outRelationConfigPath: String,
                            relationLabelDBPath: String, relationLabelConfigPath: String,
-                           metaDB: KeyValueDB) extends InternalTransactionStore{
+                           metaDB: KeyValueDB) extends InternalTransactionalStore{
 
   def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
     this(s"${dbPath}/${DBNameMap.relationDB}", rocksdbCfgPath,

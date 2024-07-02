@@ -3,12 +3,12 @@ package org.grapheco.pandadb.store.index
 import org.grapheco.pandadb.serializer.MetaDataSerializer
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.meta.IdGenerator
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.grapheco.pandadb.util.Logging
 
 import scala.collection.mutable
 
-class IndexMetaStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore {
+class IndexMetaStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
 
   override def beginTransaction(): IndexMetaStoreTransaction = {
     val indexMetaTX = rocksDB.beginTransaction()

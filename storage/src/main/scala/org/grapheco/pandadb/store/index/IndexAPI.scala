@@ -3,9 +3,9 @@ package org.grapheco.pandadb.store.index
 import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils, KeyConverter}
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.storage.RocksDBStorage
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 
-class IndexAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) extends InternalTransactionStore {
+class IndexAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) extends InternalTransactionalStore {
   def this(dbPath: String, rocksdbCfgPath: String = "default") {
     this(s"${dbPath}/${DBNameMap.indexMetaDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.indexDB}", rocksdbCfgPath)
   }

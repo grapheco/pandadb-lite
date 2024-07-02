@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, Relation
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.relationship.RelationDirection.{Direction, IN}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX, KeyValueDBTransaction}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 
 import scala.collection.parallel._
 
@@ -20,7 +20,7 @@ object RelationDirection extends Enumeration {
   val OUT = Value (1)
 }
 
-class RelationshipDirectionStore(rocksDB: RocksDBStorageTX, DIRECTION: Direction) extends InternalTransactionStore {
+class RelationshipDirectionStore(rocksDB: RocksDBStorageTX, DIRECTION: Direction) extends InternalTransactionalStore {
   def beginTransaction(): RelationshipDirectionTX = {
     new RelationshipDirectionTX(rocksDB, rocksDB.beginTransaction(), DIRECTION)
   }
