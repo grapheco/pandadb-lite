@@ -5,6 +5,7 @@ import org.grapheco.lynx.physical._
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural._
+import org.grapheco.pandadb.exception.UnsupportedSyntaxException
 import org.grapheco.pandadb.functions.{FullTextIndexFunctions, PandadbStatics}
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.SerializerExtendedDataType.getFunctionsClass
@@ -656,7 +657,6 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     }
 
     override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
-
       labels.foreach(lynxNodeLabel => {
         val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
         statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
@@ -683,7 +683,13 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
   runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
   runner.registerAnnotatedClass(classOf[PandadbStatics])
 
-  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
+  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = {
+    try {
+      runner.run(query, param)
+    } catch {
+      case e: SyntaxErrorException => throw new UnsupportedSyntaxException(e.msg)
+    }
+  }
 
   //  TODO
   def schemaStatics(): Map[String, Map[String, Long]] = {
@@ -702,17 +708,17 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     }
 
     override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
-      statisticsStore.getNodeLabelCountByName(labelName.value).get
+      statisticsStore.getNodeLabelCountByName(labelName.value).getOrElse(0)
     }
 
-    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
+    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = 0 //TODO impl!!
 
     override def numRelationship: Long = {
       statisticsStore.relationCount
     }
 
     override def numRelationshipByType(typeName: LynxRelationshipType): Long = {
-      statisticsStore.getRelationTypeCountByName(typeName.value).get
+      statisticsStore.getRelationTypeCountByName(typeName.value).getOrElse(0)
     }
   }
 
