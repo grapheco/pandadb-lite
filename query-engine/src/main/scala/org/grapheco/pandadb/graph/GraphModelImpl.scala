@@ -5,6 +5,7 @@ import org.grapheco.lynx.physical._
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural._
+import org.grapheco.pandadb.exception.UnsupportedSyntaxException
 import org.grapheco.pandadb.functions.{FullTextIndexFunctions, PandadbStatics}
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.SerializerExtendedDataType.getFunctionsClass
@@ -683,7 +684,13 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
   runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
   runner.registerAnnotatedClass(classOf[PandadbStatics])
 
-  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = runner.run(query, param)
+  def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = {
+    try {
+      runner.run(query, param)
+    } catch {
+      case e: SyntaxErrorException => throw new UnsupportedSyntaxException(e.msg)
+    }
+  }
 
   //  TODO
   def schemaStatics(): Map[String, Map[String, Long]] = {
