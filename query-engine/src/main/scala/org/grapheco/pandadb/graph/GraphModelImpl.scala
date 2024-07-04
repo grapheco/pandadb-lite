@@ -5,7 +5,7 @@ import org.grapheco.lynx.physical._
 import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural._
-import org.grapheco.pandadb.exception.UnsupportedSyntaxException
+import org.grapheco.pandadb.exception.{RelationshipNotFoundException, UnsupportedSyntaxException}
 import org.grapheco.pandadb.functions.{FullTextIndexFunctions, PandadbStatics}
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.SerializerExtendedDataType.getFunctionsClass
@@ -510,24 +510,33 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
 
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
       ids.foreach { id =>
-        statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
-        relationStore.deleteRelation(id.value.asInstanceOf[Long])
+        try {
+          statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
+          relationStore.deleteRelation(id.value.asInstanceOf[Long])
+        } catch {
+          case e: NoSuchElementException => throw new RelationshipNotFoundException(e.getMessage)
+        }
       }
       statisticsStore.decreaseRelations(ids.size)
     }
 
     //TODO PDBMetaData information update
     override def deleteNodes(ids: Seq[LynxId]): Unit = {
+      var labelIds: Array[Int] = null
       ids.foreach { id =>
-        val node = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get
-        val labelIds = node.labelIds
-        indexManager.getIndexHandlerOfLabels(labelIds.map(nodeStore.getLabelName(_).get))
-          .foreach(indexHandler=>{
-            val propertyId = indexHandler.getPropId
-            if(node.props.keys.toSeq.contains(propertyId))
-              indexHandler.deleteIndex(node.props.get(propertyId).get, id.value.asInstanceOf[Long])
-          })
+        try{
+          val node = nodeStore.getNodeById(id.value.asInstanceOf[Long]).get
+          labelIds = node.labelIds
+          indexManager.getIndexHandlerOfLabels(labelIds.map(nodeStore.getLabelName(_).get))
+            .foreach(indexHandler=>{
+              val propertyId = indexHandler.getPropId
+              if(node.props.keys.toSeq.contains(propertyId))
+                indexHandler.deleteIndex(node.props.get(propertyId).get, id.value.asInstanceOf[Long])
+            })
 
+        } catch {
+          case e: NoSuchElementException => throw new org.grapheco.pandadb.exception.NodeNotFoundException(e.getMessage)
+        }
         labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
       }
       nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
