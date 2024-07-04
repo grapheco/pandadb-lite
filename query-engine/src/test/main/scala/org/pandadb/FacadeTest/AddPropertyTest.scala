@@ -5,7 +5,6 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.GraphDataBaseBuilder
 import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.importer.PandaImporter
-import org.grapheco.pandadb.serializer.SerializerExtendedDataType
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, Before, Test}
 
@@ -65,7 +64,7 @@ class AddPropertyTest {
   def createNode(): Unit ={
     db.executeQuery(
       s"""
-        |create (n:BioSample{fasta_seq:Blob.fromURL('http://123.57.70.17/wp-content/uploads/2024/06/火箭_rocket-e1719139261401.png')}) return n
+        |create (n:BioSample{fasta_seq:Blob.fromURL('http://pandadb.cn/wp-content/uploads/2024/06/火箭_rocket-e1719139261401.png')}) return n
         |""".stripMargin)
     db.executeQuery(
       """
