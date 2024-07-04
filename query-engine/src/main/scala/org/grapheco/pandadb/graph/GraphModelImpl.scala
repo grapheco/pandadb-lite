@@ -657,7 +657,6 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     }
 
     override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
-
       labels.foreach(lynxNodeLabel => {
         val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
         statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
@@ -709,17 +708,17 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     }
 
     override def numNodeByLabel(labelName: LynxNodeLabel): Long = {
-      statisticsStore.getNodeLabelCountByName(labelName.value).get
+      statisticsStore.getNodeLabelCountByName(labelName.value).getOrElse(0)
     }
 
-    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = ???
+    override def numNodeByProperty(labelName: LynxNodeLabel, propertyName: LynxPropertyKey, value: LynxValue): Long = 0 //TODO impl!!
 
     override def numRelationship: Long = {
       statisticsStore.relationCount
     }
 
     override def numRelationshipByType(typeName: LynxRelationshipType): Long = {
-      statisticsStore.getRelationTypeCountByName(typeName.value).get
+      statisticsStore.getRelationTypeCountByName(typeName.value).getOrElse(0)
     }
   }
 

@@ -192,7 +192,7 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
 
   def decreaseRelations(count: Long): Unit = _allRelationCountLocal.get().addAndGet(-count)
 
-  def getNodeLabelCountByName(labelName: String): Option[Long] = _nodeCountByLabelLocal.get().get(nodeStore.getLabelId(labelName).get).map(_.get())
+  def getNodeLabelCountByName(labelName: String): Option[Long] = nodeStore.getLabelId(labelName).flatMap(_nodeCountByLabelLocal.get().get(_).map(_.get()))
 
   def getNodeLabelCount(labelId: Int): Option[Long] = _nodeCountByLabelLocal.get().get(labelId).map(_.get())
 
@@ -209,7 +209,7 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
   }
 
   def getRelationTypeCountByName(typeName: String): Option[Long] = {
-    _relationCountByTypeLocal.get().get(relationshipStore.getRelationTypeId(typeName).get).map(_.get())
+    relationshipStore.getRelationTypeId(typeName).flatMap(_relationCountByTypeLocal.get().get(_).map(_.get()))
   }
 
   def getRelationTypeCount(typeId: Int): Option[Long] = _relationCountByTypeLocal.get().get(typeId).map(_.get())
@@ -233,7 +233,8 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
 
   def getNodePropCountByPropId(propertyId: Int): Option[Long] = _nodePropCountByIdLocal.get().get(propertyId).map(_.get())
 
-  def getNodePropCountByPropName(propName: String): Option[Long] = _nodePropCountByIdLocal.get().get(nodeStore.getPropertyKeyId(propName).get).map(_.get())
+  def getNodePropCountByPropName(propName: String): Option[Long] =
+    nodeStore.getPropertyKeyId(propName).flatMap(_nodePropCountByIdLocal.get().get(_).map(_.get()))
 
   def setNodePropCountById(propertyId: Int, count: Long): Unit ={
     _nodePropCountByIdLocal.get() += propertyId -> new AtomicLong(count)
@@ -250,7 +251,8 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
 
   def getRelPropCountByPropId(propertyId: Int): Option[Long] = _relPropCountByIdLocal.get().get(propertyId).map(_.get())
 
-  def getRelPropCountByPropName(propName: String): Option[Long] = _relPropCountByIdLocal.get().get(relationshipStore.getPropertyKeyId(propName).get).map(_.get())
+  def getRelPropCountByPropName(propName: String): Option[Long] =
+    relationshipStore.getPropertyKeyId(propName).flatMap(_relPropCountByIdLocal.get().get(_).map(_.get()))
 
   def setRelPropCountById(propertyId: Int, count: Long): Unit = {
     _relPropCountByIdLocal.get() += propertyId -> new AtomicLong(count)
