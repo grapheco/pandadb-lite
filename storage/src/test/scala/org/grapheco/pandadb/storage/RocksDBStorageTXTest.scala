@@ -35,6 +35,7 @@ class RocksDBStorageTXTest {
     tx1.commit()
     tx1.close()
     db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
   @Test
@@ -54,6 +55,7 @@ class RocksDBStorageTXTest {
     tx1.commit()
     tx1.close()
     db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
   @Test
@@ -89,6 +91,8 @@ class RocksDBStorageTXTest {
     Await.result(f1, Duration.Inf)
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
+    db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
   @Test
@@ -109,7 +113,8 @@ class RocksDBStorageTXTest {
     }
     tx.commit()
     tx.close()
-
+    db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
   @Test
@@ -148,7 +153,7 @@ class RocksDBStorageTXTest {
 
     val f5 = Future{
       val tx = db.beginTransaction()
-      Thread.sleep(200)
+      Thread.sleep(500)
       val value = tx.get(BaseSerializer.encodeLong(1L))
       println(BaseSerializer.decodeAny(value))
       tx.commit()
@@ -160,7 +165,8 @@ class RocksDBStorageTXTest {
     Await.result(f3, Duration.Inf)
     Await.result(f4, Duration.Inf)
     Await.result(f5, Duration.Inf)
-
+    db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
   @Test
@@ -203,6 +209,8 @@ class RocksDBStorageTXTest {
     Await.result(f1, Duration.Inf)
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
+    db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
   @Test
@@ -234,7 +242,7 @@ class RocksDBStorageTXTest {
       val value = tx2.get(BaseSerializer.encodeLong(1L))
       Assert.assertTrue(value == null)
       println("Read value is null, no dirty read occurred："+value)
-      Thread.sleep(600)
+      Thread.sleep(800)
       val value1 = tx2.get(BaseSerializer.encodeLong(1L))
       Assert.assertTrue(BaseSerializer.decodeAny(value1)=="a")
       println("The data has been committed：" + BaseSerializer.decodeAny(value1))
@@ -249,6 +257,8 @@ class RocksDBStorageTXTest {
     Await.result(f1, Duration.Inf)
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
+    db.close()
+    TestUtils.checkAndDeleteFolder(dbPath)
   }
 
 }

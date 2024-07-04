@@ -19,7 +19,7 @@ trait KeyValueDB {
   def close():Unit
 }
 
-abstract class KeyValueDBTransaction extends KeyValueDB {
+trait KeyValueDBTransaction extends KeyValueDB {
   private var state: TransactionState = STARTED
 
   def getState: TransactionState = state

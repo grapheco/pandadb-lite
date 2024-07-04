@@ -241,6 +241,9 @@
                         <goals>
                             <goal>jar-no-fork</goal>
                         </goals>
+                        <configuration>
+                            <skipSource>true</skipSource>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -265,6 +268,26 @@
                                     <include>org.grapheco:blob</include>
                                 </includes>
                             </artifactSet>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>create-empty-sources-jar</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>sources</classifier>
+                            <includes>
+                                <include>src/main/java</include>
+                            </includes>
                         </configuration>
                     </execution>
                 </executions>

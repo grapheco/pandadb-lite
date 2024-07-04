@@ -131,12 +131,12 @@ class PandaTransactionImplTest {
       val id: Long= tx.addNode(None, Seq("Person"), Map("name"->"Tom"))
       val n1 = tx.nodeAt(id).get
       Assert.assertTrue(n1.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]=="Tom")
-//      val n2 = tx.updateNode(LynxNodeId(id), Seq.empty, Map(LynxPropertyKey("name") -> LynxValue("Jack"))).get
-//      println(n2)
-//      Assert.assertTrue(n2.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]=="Jack")
-//      val n3 = tx.updateNode(LynxNodeId(id), Seq.empty, Map(LynxPropertyKey("age")->LynxValue(18))).get
-//      println(n3)
-//      Assert.assertTrue(n3.property(LynxPropertyKey("age")).get.value.asInstanceOf[Long]==18)
+      val n2 = tx.updateNode(LynxNodeId(id), Seq.empty, Map(LynxPropertyKey("name") -> LynxValue("Jack"))).get
+      println(n2)
+      Assert.assertTrue(n2.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]=="Jack")
+      val n3 = tx.updateNode(LynxNodeId(id), Seq.empty, Map(LynxPropertyKey("age")->LynxValue(18))).get
+      println(n3)
+      Assert.assertTrue(n3.property(LynxPropertyKey("age")).get.value.asInstanceOf[Long]==18)
       tx.commit()
     }catch {
       case e:Exception => tx.rollback()

@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
 class IdGenerator(val db: KeyValueDB, val sequenceSize: Int) {
 
   //  val keyBytes: Array[Byte]
-  private val id: AtomicLong = {
+  lazy private val id: AtomicLong = {
     val iter = db.newIterator()
     iter.seekToLast()
     val value: Array[Byte] = iter.key()
