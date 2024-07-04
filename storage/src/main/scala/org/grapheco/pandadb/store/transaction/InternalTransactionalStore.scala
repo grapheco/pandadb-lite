@@ -7,7 +7,7 @@ package org.grapheco.pandadb.store.transaction
  * @Modified By:
  */
 
-trait InternalTransactionStore {
+trait InternalTransactionalStore {
 
   def beginTransaction(): InternalTransaction
 

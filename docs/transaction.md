@@ -1,0 +1,1 @@
+The isolation level of PandaDB is read-committed, which is same to [the default isolation level of Neo4j](https://neo4j.com/docs/operations-manual/current/database-internals/concurrent-data-access/#_isolation_levels).

@@ -5,7 +5,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import scala.collection.mutable
@@ -19,7 +19,7 @@ import scala.collection.mutable
 
 class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
                    nodeLabelDBPath: String, nodeLabelConfigPath: String,
-                   nodeMetaDB: KeyValueDB) extends InternalTransactionStore {
+                   nodeMetaDB: KeyValueDB) extends InternalTransactionalStore {
   def this(dbPath: String, rocksdbCfgPath: String = "default", metaDB: KeyValueDB) {
     this(s"${dbPath}/${DBNameMap.nodeDB}", rocksdbCfgPath
       , s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath

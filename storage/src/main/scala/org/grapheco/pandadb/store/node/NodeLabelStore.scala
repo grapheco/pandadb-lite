@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId}
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.rocksdb.WriteBatch
 
 /**
@@ -21,7 +21,7 @@ extends InternalTransaction{
   override def close(): Unit = nodeLabelDB.close()
 }
 
-class NodeLabelStore(rocksDB: RocksDBStorageTX) extends InternalTransactionStore{
+class NodeLabelStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore{
   def beginTransaction(): NodeLabelTX  = {
     val nodeLabelDBTX = rocksDB.beginTransaction()
     NodeLabelTX(nodeLabelDBTX, new IdGenerator(nodeLabelDBTX, 200), new NodeLabelStoreTransaction(nodeLabelDBTX))
