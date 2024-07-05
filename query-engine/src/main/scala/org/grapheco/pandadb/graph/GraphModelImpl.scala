@@ -177,6 +177,8 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     * Returns: An iterator of filtered nodes.
     * */
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = {
+    val nodeId: Option[Long] = nodeFilter.properties.get(getIdPropKey).map(_.value.asInstanceOf[Long])
+    if( nodeId.nonEmpty ) return nodeAt(NodeId(nodeId.get)).iterator.filter(nodeFilter.matches(_, getIdPropKey))
     val labels = nodeFilter.labels
     val properties = nodeFilter.properties.keys.toSet
     val indexHandlerOption = indexManager.findIndexHandler(labels, properties, true)
@@ -190,15 +192,15 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
         nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value
       }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
-      else iter.filter(newNodeFilter.matches)
+      else iter.filter(newNodeFilter.matches(_))
     }
     else if(labels.length>0){
       labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get))
         .iterator.flatten.map(n=>mapNode(n))
-        .filter(nodeFilter.matches)
+        .filter(nodeFilter.matches(_))
     }
     else{
-      nodes().filter(nodeFilter.matches)
+      nodes().filter(nodeFilter.matches(_))
     }
   }
 
@@ -406,7 +408,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     }else{
       expand(nodeId: LynxId, relationshipFilter: RelationshipFilter, direction: SemanticDirection)
         .filter(p=>{
-          nodeAt(p.endNode.id.value.asInstanceOf[Long]).forall(endNodeFilter.matches)
+          nodeAt(p.endNode.id.value.asInstanceOf[Long]).forall(endNodeFilter.matches(_))
         })
         .map(rel=>PathTriple(nodeAt(rel.startNode.id.value.asInstanceOf[Long]).get, rel.storedRelation, nodeAt(rel.endNode.id.value.asInstanceOf[Long]).get))
     }
