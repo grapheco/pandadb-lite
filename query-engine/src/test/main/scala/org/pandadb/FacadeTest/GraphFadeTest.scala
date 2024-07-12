@@ -27,17 +27,29 @@ object GraphFadeTest{
 class GraphFadeTest extends Logging{
 
   @Test
-  def matchTest(): Unit ={
-    val graphService = GraphFadeTest.db
-    val tx = graphService.beginTransaction()
+  def matchTest(): Unit = execute("match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10")
+
+  @Test
+  def indexTest(): Unit ={
+    execute("create (n: Person{name: 'test'})")
+    execute("create index on:Person(name)")// TODO support execute("CREATE INDEX FOR (n:Person) ON (n.name)")
+    List.range(0, 100).foreach(print(_))
+    execute("drop index on:Person(name)")
+  }
+
+  @After
+  def onStop(): Unit = {
+    GraphFadeTest.db.close()
+  }
+
+  private def execute(cypher: String): LynxResult= {
+    val tx = GraphFadeTest.db.beginTransaction()
     var result: LynxResult = null
     try{
-      result = tx.executeQuery(
-        """
-          |match t = (p:person{id: '219791209300010'})-[r]-(n) return t limit 10
-          |""".stripMargin)
+      result = tx.executeQuery(cypher)
       result.show()
       tx.commit()
+      result
     }catch {
       case e:Exception =>
         tx.rollback()
@@ -45,9 +57,5 @@ class GraphFadeTest extends Logging{
     }finally {
       tx.close()
     }
-  }
-  @After
-  def onStop(): Unit = {
-    GraphFadeTest.db.close()
   }
 }
