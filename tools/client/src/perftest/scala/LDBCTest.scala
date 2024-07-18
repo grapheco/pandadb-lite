@@ -51,7 +51,7 @@ class TestClient extends Logging{
     //    iter.foreach(x=>println(s"messageId->${x.get("messageId")},messageContent->${x.get("messageContent")}," +
     //      s"messageCreationDate->${x.get("messageCreationDate")},postId->${x.get("postId")}," +
     //      s"personId->${x.get("personId")},personFirstName->${x.get("personFirstName")},personLastName->${x.get("personLastName")}"))
-    iter.foreach(println)
+    logger.info(iter.asString())
     //    while (iter.hasNext) {
     //      val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
     //      println(map.toList.mkString("|"))
@@ -334,10 +334,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(relations(0), Map("personId" -> param))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
 
@@ -347,10 +344,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(relations(1), Map("personId" -> param))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
 
@@ -361,10 +355,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(relations(2), Map("personId" -> param._1, "firstName" -> param._2))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
 
@@ -377,10 +368,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(relations(3), Map("personId" -> param._1, "firstName" -> param._2))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -437,10 +425,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client = new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(ldbcComplexes(2), Map("personId" -> param._1, "startDate" -> param._2))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -598,10 +583,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("",{
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(0), Map("personId" -> personId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -612,10 +594,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(1), Map("personId" -> personId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -626,10 +605,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(2), Map("personId" -> personId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -640,10 +616,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(3), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -654,10 +627,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(4), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -668,10 +638,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(5), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -682,10 +649,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(6), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })
@@ -695,10 +659,7 @@ class TestClient extends Logging{
       TimeUtil.timingT("", {
         val client =  new PandaDBDriver(TestClient.testConnectionHost, TestClient.testConnectionPort)
         val iter = client.query(queryArray(7), Map("messageId" -> messageId))
-        while (iter.hasNext) {
-          val map = iter.next().map(kv => (kv._1, DataConversion.deLynxValue(kv._2)))
-          logger.info(map.toList.mkString("|"))
-        }
+        logger.info(iter.asString())
         client.shutdown()
       })
     })

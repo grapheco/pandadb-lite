@@ -9,7 +9,7 @@ import org.grapheco.pandadb.store.transaction.TransactionState.{COMMITTED, PREPA
  */
 
 trait InternalTransaction{
-  private var state: TransactionState = STARTED
+  private var state: TransactionState = PREPARED
 
   def getState: TransactionState = state
   def setState(newState: TransactionState): Unit = state=newState

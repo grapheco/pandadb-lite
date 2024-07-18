@@ -2,14 +2,16 @@ package org.grapheco.pandadb.facade
 import org.grapheco.lynx.{LynxResult, runner}
 import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, LynxRelationshipType, PathTriple}
+import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, PathTriple}
 import org.grapheco.pandadb.facade.Direction.Direction
 import org.grapheco.pandadb.graph.{GraphModelImpl, LazyPandaRelationship, PandaNode}
 import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node.NodeStoreTransactionAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreTX
-import org.grapheco.pandadb.store.transaction.InternalTransaction
+import org.grapheco.pandadb.store.transaction.TransactionState.{AWAITING_PREPARE, PREPARED, TransactionState}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, TransactionState}
+import org.grapheco.pandadb.util.Logging
 import org.opencypher.v9_0.expressions.SemanticDirection
 
 /**
@@ -20,19 +22,47 @@ import org.opencypher.v9_0.expressions.SemanticDirection
  */
 class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
                            , indexTX: IndexTransaction
-                           , staticsStore: StatisticsStoreAPI) extends PandaTransaction {
+                           , staticsStore: StatisticsStoreAPI) extends PandaTransaction with Logging {
 
   private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
   private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{})
   private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore.newTransaction())
 
-  override def commit(): Unit = transactions.foreach(_.commit())
+  override def getState: TransactionState = {
+    transactions.foreach(tx=>{
+      if(tx.getState==AWAITING_PREPARE) {
+        setState(TransactionState.AWAITING_COMMIT)
+        return AWAITING_PREPARE
+      }
+    })
+    PREPARED
+  }
 
-  override def rollback(): Unit = transactions.foreach(_.rollback())
+  override def commit(): Unit = {
+    if(getState==AWAITING_PREPARE){
+      logger.debug("A transaction is running and not ready to commit. If you want to force a commit, please execute setState (TransactionState. WAITING_CMMIT)")
+    }else{
+      transactions.foreach(_.commit())
+    }
+  }
+
+  override def rollback(): Unit = {
+    if(getState==AWAITING_PREPARE){
+      logger.debug("A transaction is running and not ready to rollback.")
+    }else{
+      transactions.foreach(_.rollback())
+    }
+  }
 
   override def terminate(): Unit = transactions.foreach(_.close())
 
-  override def close(): Unit = transactions.foreach(_.close())
+  override def close(): Unit = {
+    if(getState==AWAITING_PREPARE){
+      logger.debug("A transaction is running and not ready to close.")
+    }else{
+      transactions.foreach(_.close())
+    }
+  }
 
   override def executeQuery(cypher: String, param: Map[String, Any]): LynxResult = graphModel.cypher(cypher, param)
 

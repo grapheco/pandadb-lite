@@ -143,12 +143,6 @@
                 <groupId>org.grapheco</groupId>
                 <artifactId>lynx-rpcplus</artifactId>
                 <version>0.1.0-SNAPSHOT-20240110</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.grapheco</groupId>
-                        <artifactId>lynx-cypherplus</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>io.minio</groupId>

@@ -31,14 +31,10 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
     new KeyValueDBTransaction {
       //TODO check TransactionState before commit or rollback Otherwise
       override def commit(): Unit = {
-        setState(TransactionState.PREPARED)
-        if(getState==PREPARED) {
-          if(lazyTransaction.isInitialized){
+        if(lazyTransaction.isInitialized){
             tx.commit()
-          }
           setState(TransactionState.COMMITTED)
         }
-        else throw new PandaIllegalStateException("Transaction is not in prepared state.")
       }
 
       override def rollback(): Unit = {
@@ -51,8 +47,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
       override def close(): Unit = if(lazyTransaction.isInitialized) tx.close()
 
       override def get(key: Array[Byte], shardKey: Array[Byte]): Array[Byte] = {
-        tx.get(getCFHandler(shardKey), readOptions, key)
-        //        tx.getForUpdate(readOptions,getCFHandler(shardKey),key,false)
+        tx.get(readOptions, getCFHandler(shardKey), key)
       }
 
       override def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]): Unit = {
@@ -174,13 +169,17 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
     rocksDB.close()
   }
 }
-class LazyTransaction(val rocksDB: TransactionDB){
+class LazyTransaction(rocksDB: TransactionDB){
   private var _initialized = false
-  private lazy val _value = {
-    _initialized = true
-    val writeOptions: WriteOptions = new WriteOptions()
-    rocksDB.beginTransaction(writeOptions)
+  var tx: Transaction = _
+  def initialized: Transaction = synchronized {
+    if(_initialized == true) tx
+    else{
+      _initialized = true
+      val writeOptions: WriteOptions = new WriteOptions()
+      tx = rocksDB.beginTransaction(writeOptions)
+      tx
+    }
   }
-  def initialized: Transaction = _value
   def isInitialized: Boolean = _initialized
 }

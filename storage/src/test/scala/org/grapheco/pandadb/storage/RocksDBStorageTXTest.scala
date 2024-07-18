@@ -2,9 +2,11 @@ package org.grapheco.pandadb.storage
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.transaction
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.Assert
 import org.junit.jupiter.api.Test
+import org.rocksdb.WriteBatch
 
 import scala.concurrent._
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -182,6 +184,7 @@ class RocksDBStorageTXTest {
       Assert.assertTrue(BaseSerializer.decodeAny(value)=="a")
       println("Data written but not committed："+BaseSerializer.decodeAny(value))
       Thread.sleep(500)
+      tx.setState(transaction.TransactionState.PREPARED)
       tx.commit()
       tx.close()
     }
@@ -215,7 +218,7 @@ class RocksDBStorageTXTest {
 
   @Test
   def dirtyRead(): Unit = {
-    val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
+    val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx1.db"
     TestUtils.checkAndDeleteFolder(dbPath)
     val db = RocksDBStorage.getTXDB(dbPath)
 
@@ -259,6 +262,31 @@ class RocksDBStorageTXTest {
     Await.result(f3, Duration.Inf)
     db.close()
     TestUtils.checkAndDeleteFolder(dbPath)
+  }
+
+  @Test
+  def writeBatchTest(): Unit = {
+    import scala.concurrent.ExecutionContext.Implicits.global
+    var indexingQueue = Future(0)
+    val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
+    TestUtils.checkAndDeleteFolder(dbPath)
+    val db = RocksDBStorage.getTXDB(dbPath)
+    val batch = new WriteBatch()
+    val tx1 = db.beginTransaction()
+    indexingQueue = indexingQueue andThen {
+      case _ =>
+        try {
+          batch.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
+          tx1.write(batch)
+          batch.clear()
+          batch.close()
+        } catch {
+          case e: Exception =>
+            throw e
+        }
+    }
+    tx1.commit()
+    tx1.close()
   }
 
 }

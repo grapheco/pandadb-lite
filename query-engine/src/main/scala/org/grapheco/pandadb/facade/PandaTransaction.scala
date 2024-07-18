@@ -6,7 +6,7 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, PathTriple}
 import org.grapheco.pandadb.facade.Direction.Direction
 import org.grapheco.pandadb.graph.{LazyPandaRelationship, PandaNode}
-import org.grapheco.pandadb.store.transaction.TransactionState.{STARTED, TransactionState}
+import org.grapheco.pandadb.store.transaction.TransactionState.{PREPARED, STARTED, TransactionState}
 
 import javax.management.relation.RelationType
 
@@ -18,7 +18,7 @@ import javax.management.relation.RelationType
  */
 abstract class PandaTransaction {
 
-  private var state: TransactionState = STARTED
+  private var state: TransactionState = PREPARED
 
   def getState: TransactionState = state
   def setState(newState: TransactionState): Unit = state=newState

@@ -10,13 +10,13 @@ import org.rocksdb.{WriteBatch, WriteOptions}
 class IndexStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
 
   override def beginTransaction(): IndexStoreTransaction = {
-    new IndexStoreTransaction(rocksDB = rocksDB, db = rocksDB.beginTransaction())
+    new IndexStoreTransaction(db = rocksDB.beginTransaction())
   }
 
   override def close(): Unit = rocksDB.close()
 }
 
-class IndexStoreTransaction (rocksDB: RocksDBStorageTX, db: KeyValueDBTransaction) extends InternalTransaction with Logging {
+class IndexStoreTransaction (db: KeyValueDBTransaction) extends InternalTransaction with Logging {
 
   /**
    * Single Column Index:
@@ -39,23 +39,21 @@ class IndexStoreTransaction (rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
 
   def set(indexId: IndexId, data: Iterator[(Array[Byte], Long)]): Unit = {
     val batch = new WriteBatch()
-    val writeOptions: WriteOptions = new WriteOptions()
-    writeOptions.setDisableWAL(true)
-    writeOptions.setSync(false)
-    var i = 0
+    var i = 1
     while (data.hasNext) {
       val d = data.next()
       batch.put(
         KeyConverter.toIndexKey(indexId, IndexEncoder.typeCode(d._1), d._1, d._2),
         Array.emptyByteArray)
       if (i % 100000 == 0) {
-        rocksDB.write(writeOptions, batch)
+        db.write(batch)
         batch.clear()
       }
       i += 1
     }
-    rocksDB.write(writeOptions, batch)
+    db.write(batch)
     batch.clear()
+    batch.close()
   }
 
   def delete(indexId: IndexId, typeCode: Byte, value: Array[Byte], nodeId: NodeId): Unit =

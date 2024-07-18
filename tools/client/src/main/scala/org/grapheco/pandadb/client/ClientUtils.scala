@@ -1,0 +1,52 @@
+package org.grapheco.pandadb.client
+
+import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
+import org.grapheco.lynx.{LynxRecord, LynxResult}
+import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer}
+import org.grapheco.lynx.types.{DefaultTypeSystem, LynxValue}
+import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
+import org.grapheco.lynx.util.FormatUtils
+import org.grapheco.pandadb.network.Query
+
+
+/**
+ * @Author renhao
+ * @Description:
+ * @Data 2024/7/9 10:53
+ * @Modified By:
+ */
+object ClientUtils {
+
+  def deQueryResponse(response: Iterator[Query.QueryResponse]): LynxResult = {
+    val types = new DefaultTypeSystem
+    val lynxValueDeserializer: LynxValueDeserializer = new LynxValueDeserializer
+    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
+    var columnMap = Map.empty[String, Int]
+    if (response.hasNext) {
+      val resp = response.next()
+      columnMap = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray))
+        .asInstanceOf[LynxMap].value
+        .map(kv => (kv._1, kv._2.value.asInstanceOf[Long].toInt))
+    }
+    val recordSeq: Iterator[Seq[LynxValue]] = response.map(resp =>
+      lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray)).asInstanceOf[LynxList].value)
+    val recordsIter = recordSeq.map(list => {
+      LynxRecord(columnMap, list)
+    })
+    new LynxResult {
+      override def show(limit: Int): Unit =
+        FormatUtils.printTable(columnMap.keys.toSeq, recordsIter.take(limit).map(_.values).toSeq.map(_.map(types.format(_))))
+
+      override def cache(): LynxResult = this
+
+      override def columns(): Seq[String] = columnMap.keys.toSeq
+
+      override def records(): Iterator[LynxRecord] = recordsIter
+
+      override def asString(): String =
+        FormatUtils.resultAsString(columnMap.keys.toSeq, recordsIter.map(_.values).toSeq.map(_.map(types.format(_))))
+
+    }
+  }
+
+}

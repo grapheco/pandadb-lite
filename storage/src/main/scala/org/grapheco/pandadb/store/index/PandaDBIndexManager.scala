@@ -5,6 +5,9 @@ import org.grapheco.lynx.runner.{Index, IndexManager}
 import org.grapheco.pandadb.store.node.NodeStoreSPI
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.structural.{LynxNodeLabel, LynxPropertyKey}
+import org.grapheco.pandadb.store.transaction.TransactionState
+
+import scala.util.{Failure, Success}
 
 class PandaDBIndexManager(indexStoreAPI: IndexTransaction, _nodeStore: NodeStoreSPI) extends IndexManager with IndexHandlerCache{
 
@@ -26,6 +29,7 @@ class PandaDBIndexManager(indexStoreAPI: IndexTransaction, _nodeStore: NodeStore
   def createIndex(pandaIndex: PandadbIndex, indexName:String, handler: IndexHandler): Unit = this.synchronized {
 
     indexMetaStore.add(pandaIndex)
+    indexStoreAPI.setState(TransactionState.AWAITING_PREPARE)
     indexingQueue = indexingQueue andThen {
       case _ => try {
         handler.indexBatch(nodeStore.getPropsByLabel(pandaIndex.labelId, pandaIndex.propertyIds.head))
@@ -42,6 +46,10 @@ class PandaDBIndexManager(indexStoreAPI: IndexTransaction, _nodeStore: NodeStore
           throw IndexFailedException(e.getMessage)
         }
       }
+    }
+    indexingQueue.onComplete{
+      case Success(_) => indexStoreAPI.setState(TransactionState.PREPARED)
+      case Failure(e) => logger.info(s"Indexing failed with exception: $e")
     }
   }
 

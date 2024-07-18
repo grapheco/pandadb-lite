@@ -11,9 +11,10 @@ import org.junit.{After, BeforeClass, Test}
 object GraphFadeTest{
   var db: GraphDatabaseService = _
   var dbPath = TestUtils.getModuleRootPath+"/src/main/resources/testData/test.db"
-  TestUtils.checkAndDeleteFolder(dbPath)
+
   @BeforeClass
   def onStart(): Unit = {
+    TestUtils.checkAndDeleteFolder(dbPath)
     var script = Array(s"--db-path=${dbPath}", s"--delimeter=|", s"--array-delimeter=;")
     val commentDataPath = "--nodes=" + s"${TestUtils.getModuleRootPath}/src/main/resources/testData/comment.csv"
     val personDataPath = "--nodes=" + s"${TestUtils.getModuleRootPath}/src/main/resources/testData/person.csv"
@@ -46,6 +47,45 @@ class GraphFadeTest extends Logging{
       tx.close()
     }
   }
+  @Test
+  def createTest(): Unit = {
+    val graphService = GraphFadeTest.db
+    graphService.executeQuery("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
+    graphService.executeQuery("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
+    graphService.executeQuery("Match(n2) Return n2.id, n2.name;", l=> l.show())
+  }
+  @Test
+  def indexTest(): Unit ={
+    for(i <- 0 to 50){
+      execute("create (n: Person{name: 'test'})")
+    }
+    val db = GraphFadeTest.db
+    val tx = db.beginTransaction()
+    tx.executeQuery("create index on:Person(name)")
+    Thread.sleep(2000)
+    tx.commit()
+    tx.close()
+    // TODO support execute("CREATE INDEX FOR (n:Person) ON (n.name)")
+    execute("drop index on:Person(name)")
+  }
+
+  private def execute(cypher: String): LynxResult= {
+    val tx = GraphFadeTest.db.beginTransaction()
+    var result: LynxResult = null
+    try{
+      result = tx.executeQuery(cypher)
+      result.show()
+      tx.commit()
+      result
+    }catch {
+      case e:Exception =>
+        tx.rollback()
+        throw e
+    }finally {
+      tx.close()
+    }
+  }
+
   @After
   def onStop(): Unit = {
     GraphFadeTest.db.close()
