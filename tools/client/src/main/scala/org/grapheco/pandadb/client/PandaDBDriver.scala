@@ -1,10 +1,7 @@
 package org.grapheco.pandadb.client
 
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
-import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
-import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
-import org.grapheco.lynx.types.LynxValue
-import org.grapheco.lynx.types.composite.LynxMap
+import org.grapheco.lynx.lynxrpc.LynxValueSerializer
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import com.google.protobuf.ByteString
 import org.grapheco.lynx.LynxResult
@@ -42,7 +39,6 @@ class PandaDBDriver(host: String, port: Int) extends Logging{
   }
 
   def queryJson(stat: String, params: Map[String, Any] = Map.empty[String, Any]): Iterator[String] = {
-    val lynxSerializer: LynxValueSerializer = new LynxValueSerializer
     val requestBuiler = Query.JSQueryRequest.newBuilder()
     requestBuiler.setStatement(stat)
     params.foreach(param=> requestBuiler.putParameters(param._1, param._2.asInstanceOf[com.google.protobuf.Any]))

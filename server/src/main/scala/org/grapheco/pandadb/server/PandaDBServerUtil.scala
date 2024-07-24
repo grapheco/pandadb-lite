@@ -2,6 +2,7 @@ package org.grapheco.pandadb.server
 
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.types.LynxValue
+import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.structural.{LynxNode, LynxPath, LynxRelationship}
 import org.json.JSONObject
 
@@ -50,6 +51,15 @@ object PandaDBServerUtil {
           case _ => null
         }
       }).asJava
+
+      case e: LynxMap => {
+        val hashMap = new util.HashMap[String, Object]()
+        e.value.foreach(kv=>hashMap.put(kv._1, lynxValueTOJsonObject(kv._2).asInstanceOf[Object]))
+        hashMap
+      }
+      case e: LynxList => {
+        e.value.map(lynxValueTOJsonObject(_)).asJava
+      }
 
       case _ => lynxValue.value
     }

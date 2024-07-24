@@ -15,10 +15,10 @@ import java.util.Properties
  */
 case class ImportCmd(args: Array[String]) extends Logging{
   val funcName: String = args(0)
-  val initConfig: Unit = {
-    val confPath = _getArgByName("conf")
-    if(!confPath.isEmpty)_initContext(new File(confPath))
-  }
+//  val initConfig: Unit = {
+//    val confPath = _getArgByName("conf")
+//    if(!confPath.isEmpty)_initContext(new File(confPath))
+//  }
   val database: File = {
     val path = _getArgByName("db-path")
     new File(path)
@@ -125,11 +125,11 @@ case class ImportCmd(args: Array[String]) extends Logging{
     else srcDelimeter
   }
 
-  private def _initContext(configFile: File) = {
-    val props: Properties = new Properties()
-    props.load(new FileReader(configFile))
-    PandaInstanceContext.setDataPath(props.getProperty("datapath"))
-    PandaInstanceContext.setPort(props.getProperty("port").toInt)
-  }
+//  private def _initContext(configFile: File) = {
+//    val props: Properties = new Properties()
+//    props.load(new FileReader(configFile))
+//    PandaInstanceContext.setDataPath(props.getProperty("datapath"))
+//    PandaInstanceContext.setPort(props.getProperty("port").toInt)
+//  }
 
 }

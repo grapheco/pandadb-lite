@@ -397,7 +397,7 @@ setup_java_opts() {
 
 assemble_command_line() {
   retval=("${JAVA_CMD}" "-cp" "${CLASSPATH}" "${JAVA_OPTS[@]}" "-Dfile.encoding=UTF-8" "${MAIN_CLASS}" \
-          "$NEO4J_CONF/pandadb.conf")
+          "$NEO4J_CONF/pandadb.conf" "$NEO4J_HOME")
 }
 
 do_console() {

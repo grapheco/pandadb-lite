@@ -1,8 +1,10 @@
 package org.grapheco.pandadb.serializer
 
 import org.grapheco.lynx.types.LynxType
+import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.plugin.PluginManager
 import org.grapheco.pandadb.plugin.typesystem.{AnyType, TypeFactory, TypeFunctions}
+import org.grapheco.pandadb.util.Logging
 
 import java.io.File
 import scala.collection.JavaConverters.{asScalaBufferConverter, asScalaSetConverter}
@@ -14,9 +16,14 @@ import scala.collection.mutable
  * @Data 2024/6/20 19:09
  * @Modified By:
  */
-object SerializerExtendedDataType {
+object SerializerExtendedDataType extends Logging{
 
-  private val pluginPath = System.getProperty("user.dir") + "/plugins"
+  private var pluginPath = System.getProperty("user.dir") + "/plugins"
+  if(PandaInstanceContext.getPandaHome!=null){
+    pluginPath = PandaInstanceContext.getPandaHome + "/plugins"
+    logger.info(s"set the plugin path $pluginPath")
+  }
+  logger.info(s"set the plugin path $pluginPath")
   val file = new File(pluginPath)
   if(!file.exists()) file.mkdirs()
   private val pluginManager = new PluginManager(pluginPath)

@@ -22,23 +22,52 @@ object PandaInstanceContext extends ContextMap {
 
   def getAIPMClientIP[String]: String = super.get[String]("aipmIP")
 
-  def setDataPath(path: String): Unit = {
+  def setDataPath(path: Option[String]): Unit = {
     //todo: check whether the path is illegal.
     // for a new instance, the path should be empty
     // for an old instance, the path should include a description file.
-    super.put("dataPath", path)
+    if(path.isEmpty){
+      super.put("dataPath", getPandaHome+"/data/graph.db")
+    }else{
+      super.put("dataPath", path.get)
+    }
   }
 
   def getDataPath: String = {
     super.get[String]("dataPath")
   }
 
-  def setPort(port: Int): Unit = {
-    super.put("bindPort", port)
+  def setPandaHome(path: String): Unit = {
+    super.put("dataPath", path)
+  }
+
+  def getPandaHome: String = {
+    super.get[String]("dataPath")
+  }
+
+  def setPort(port: Option[Int]): Unit = {
+    if(port.isEmpty){
+      super.put("bindPort", 7600)
+    }else{
+      super.put("bindPort", port.get)
+    }
+
   }
 
   def getPort: Int = {
     super.get[Int]("bindPort")
+  }
+
+  def setWebPort(port: Option[Int]): Unit = {
+    if(port.isEmpty){
+      super.put("webPort", 7601)
+    }else{
+      super.put("webPort", port.get)
+    }
+  }
+
+  def getWebPort: Int = {
+    super.get[Int]("webPort")
   }
 
   def getObject(objectName: String): Object = {

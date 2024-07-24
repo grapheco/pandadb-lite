@@ -26,10 +26,10 @@ import scala.collection.concurrent.TrieMap
  * @Date: Created at 15:35 2022/4/1
  * @Modified By:
  */
-class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
+class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
 
   private val _port: Int = bindPort
-  private val _queryServer = new QueryServiceImpl(dbPath)
+  private val _queryServer = new QueryServiceImpl(db)
   private val _rpcServer: Server = NettyServerBuilder.forPort(_port)
     .maxInboundMessageSize(1024*1024*1024)
     .addService(_queryServer).build()
@@ -41,7 +41,7 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
     Runtime.getRuntime.addShutdownHook(new Thread() {
       override def run(): Unit = {
         logger.info("stopping")
-        _queryServer.db.close()
+        db.close()
         _rpcServer.shutdown()
         logger.info("PandaDB server is stopped")
       }
@@ -52,7 +52,7 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
   def shutdown: Boolean = {
     // ToDo: Ensure the server is shutdown properly.
     logger.info("stopping")
-    _queryServer.db.close()
+    db.close()
     _rpcServer.shutdown()
     logger.info("PandaDB server is stopped")
     true
@@ -60,8 +60,7 @@ class PandaDBServer(bindPort: Int, dbPath: String) extends Logging{
 
 }
 
-class QueryServiceImpl(dbPath: String) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
-  val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
+class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
   private val txMap = new TrieMap[String, PandaTransaction]()
   private val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
   private val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf

@@ -27,7 +27,7 @@
         <scala.version>2.12.8</scala.version>
         <scala.binary.version>2.12</scala.binary.version>
         <scala.compat.version>2.12</scala.compat.version>
-        <netty.version>4.1.17.Final</netty.version>
+        <netty.version>4.1.48.Final</netty.version>
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>9.2.1</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
@@ -127,7 +127,7 @@
             <dependency>
                 <groupId>io.grpc</groupId>
                 <artifactId>grpc-all</artifactId>
-                <version>1.33.0</version>
+                <version>1.29.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.tomcat</groupId>
@@ -158,6 +158,11 @@
                 <groupId>org.grapheco</groupId>
                 <artifactId>aipm-network</artifactId>
                 <version>0.1-SNAPSHOT</version>
+            </dependency>
+            <dependency>
+                <groupId>org.json</groupId>
+                <artifactId>json</artifactId>
+                <version>20190722</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
