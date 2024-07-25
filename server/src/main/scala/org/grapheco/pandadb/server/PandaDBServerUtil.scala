@@ -4,7 +4,7 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.structural.{LynxNode, LynxPath, LynxRelationship}
-import org.json.JSONObject
+import org.json.{JSONArray, JSONObject}
 
 import java.util
 import scala.collection.JavaConverters.asJavaIterableConverter
@@ -38,19 +38,40 @@ object PandaDBServerUtil {
     new JSONObject(hashMap)
   }
 
+  def lynxPathToJsonObject(lynxPath: LynxPath): JSONArray = {
+    val elements = lynxPath.elements
+    var index = 0
+    val jaResult = new JSONArray()
+    while (index < elements.length){
+      index += 2
+      if(index < elements.length){
+        val node1 = elements(index-2).asInstanceOf[LynxNode]
+        val relationship = elements(index-1).asInstanceOf[LynxRelationship]
+        val node2 = elements(index).asInstanceOf[LynxNode]
+        val ja = new JSONObject()
+        val startId = relationship.startNodeId
+        if(node1.id == startId){
+          ja.put("start",lynxNodeToJson(node1))
+          ja.put("relation",lynxRelationshipToJson(relationship))
+          ja.put("end", lynxNodeToJson(node2))
+        }else{
+          ja.put("start",lynxNodeToJson(node2))
+          ja.put("relation", lynxRelationshipToJson(relationship))
+          ja.put("end",lynxNodeToJson(node1))
+        }
+        jaResult.put(ja)
+      }
+    }
+    jaResult
+  }
+
   def lynxValueTOJsonObject(lynxValue: LynxValue): Any = {
     lynxValue match {
       case e: LynxNode =>lynxNodeToJson(e)
 
       case e: LynxRelationship => lynxRelationshipToJson(e)
 
-      case e: LynxPath => e.elements.map(element=>{
-        element match {
-          case n: LynxNode => lynxNodeToJson(n)
-          case n: LynxRelationship => lynxRelationshipToJson(n)
-          case _ => null
-        }
-      }).asJava
+      case e: LynxPath => lynxPathToJsonObject(e)
 
       case e: LynxMap => {
         val hashMap = new util.HashMap[String, Object]()

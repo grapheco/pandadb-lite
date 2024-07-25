@@ -68,7 +68,7 @@ class HttpServerHandler(db: GraphDatabaseService) extends SimpleChannelInboundHa
       db.executeQuery(cypher, lynxResult=>{
         val jsonIter: Iterator[JSONObject] = PandaDBServerUtil.lynxResultToJson(lynxResult)
         val jsonArray = new JSONArray()
-        jsonIter.take(500).foreach(jsonArray.put(_))
+        jsonIter.take(1000).foreach(jsonArray.put(_))
         val resultJson = new JSONObject()
         resultJson.put("query",cypher)
         resultJson.put("response", jsonArray)
@@ -78,12 +78,10 @@ class HttpServerHandler(db: GraphDatabaseService) extends SimpleChannelInboundHa
       case e: Exception => {
         val resultJson = new JSONObject()
         resultJson.put("query",cypher)
-        resultJson.put("response", e.getMessage)
+        resultJson.put("error", e.getMessage)
         responseContent = resultJson.toString
       }
     }
-
-
 
     val response: FullHttpResponse = new DefaultFullHttpResponse(
       HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
