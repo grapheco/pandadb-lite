@@ -19,11 +19,12 @@ import scala.collection.mutable
 object SerializerExtendedDataType extends Logging{
 
   private var pluginPath = System.getProperty("user.dir") + "/plugins"
-  if(PandaInstanceContext.getPandaHome!=null){
+  try{
     pluginPath = PandaInstanceContext.getPandaHome + "/plugins"
     logger.info(s"set the plugin path $pluginPath")
+  }catch {
+    case e: Exception=>logger.info(s"set the plugin path $pluginPath")
   }
-  logger.info(s"set the plugin path $pluginPath")
   val file = new File(pluginPath)
   if(!file.exists()) file.mkdirs()
   private val pluginManager = new PluginManager(pluginPath)

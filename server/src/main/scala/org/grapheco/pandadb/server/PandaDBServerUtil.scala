@@ -17,7 +17,7 @@ import scala.collection.JavaConverters.asJavaIterableConverter
  */
 object PandaDBServerUtil {
 
-  private def lynxNodeToJson(e: LynxNode): JSONObject = {
+  def lynxNodeToJson(e: LynxNode): JSONObject = {
     val hashMap = new util.HashMap[String, Object]()
     hashMap.put("elementId", e.id.toLynxInteger.value.asInstanceOf[java.lang.Long])
     hashMap.put("labels", e.labels.map(_.value).asJava)
@@ -38,9 +38,10 @@ object PandaDBServerUtil {
     new JSONObject(hashMap)
   }
 
-  def lynxPathToJsonObject(lynxPath: LynxPath): JSONArray = {
+  def lynxPathToJsonObject(lynxPath: LynxPath): JSONObject = {
     val elements = lynxPath.elements
     var index = 0
+    val jo = new JSONObject()
     val jaResult = new JSONArray()
     while (index < elements.length){
       index += 2
@@ -55,17 +56,21 @@ object PandaDBServerUtil {
           ja.put("relation",lynxRelationshipToJson(relationship))
           ja.put("end", lynxNodeToJson(node2))
         }else{
+          ja.put("end",lynxNodeToJson(node1))
           ja.put("start",lynxNodeToJson(node2))
           ja.put("relation", lynxRelationshipToJson(relationship))
-          ja.put("end",lynxNodeToJson(node1))
         }
         jaResult.put(ja)
       }
     }
-    jaResult
+    jo.put("segments", jaResult)
+    jo.put("start", lynxNodeToJson(lynxPath.startNode.get))
+    jo.put("end", lynxNodeToJson(lynxPath.endNode.get))
+    jo.put("length", jaResult.length())
+    jo
   }
 
-  def lynxValueTOJsonObject(lynxValue: LynxValue): Any = {
+  def lynxValueToJsonObject(lynxValue: LynxValue): Any = {
     lynxValue match {
       case e: LynxNode =>lynxNodeToJson(e)
 
@@ -75,11 +80,11 @@ object PandaDBServerUtil {
 
       case e: LynxMap => {
         val hashMap = new util.HashMap[String, Object]()
-        e.value.foreach(kv=>hashMap.put(kv._1, lynxValueTOJsonObject(kv._2).asInstanceOf[Object]))
+        e.value.foreach(kv=>hashMap.put(kv._1, lynxValueToJsonObject(kv._2).asInstanceOf[Object]))
         hashMap
       }
       case e: LynxList => {
-        e.value.map(lynxValueTOJsonObject(_)).asJava
+        e.value.map(lynxValueToJsonObject(_)).asJava
       }
 
       case _ => lynxValue.value
@@ -92,7 +97,7 @@ object PandaDBServerUtil {
       val values: Seq[LynxValue] = record.values
       val hashMap = new util.HashMap[String,Object]()
       cols.map(kv => (kv._1, (values(kv._2))))
-        .map(kv=> hashMap.put(kv._1, lynxValueTOJsonObject(kv._2).asInstanceOf[Object]))
+        .map(kv=> hashMap.put(kv._1, lynxValueToJsonObject(kv._2).asInstanceOf[Object]))
       new JSONObject(hashMap)
     })
   }

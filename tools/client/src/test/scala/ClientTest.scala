@@ -1,7 +1,9 @@
 import ClientTest.testConnectionPort
 import org.apache.commons.io.FileUtils
 import org.grapheco.lynx.LynxResult
+import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.client.PandaDBDriver
+import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
@@ -20,7 +22,8 @@ import scala.concurrent.Future
 object ClientTest {
   val testConnectionPort = 7600
   val dbPath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
-  val server: PandaDBServer = new PandaDBServer(testConnectionPort, dbPath)
+  val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
+  val server: PandaDBServer = new PandaDBServer(testConnectionPort, db)
   @BeforeClass
   def init(): Unit = {
     //start the server
