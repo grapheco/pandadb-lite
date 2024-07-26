@@ -1,15 +1,14 @@
-import org.grapheco.pandadb.client.{DataConversion, PandaDBDriver}
+import TestClient.driver
+import org.neo4j.driver.{Driver, GraphDatabase, AuthTokens}
+import org.grapheco.pandadb.client.PandaDBDriver
+import org.grapheco.pandadb.test.TestUtils
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 import org.junit.{AfterClass, BeforeClass, Test}
-import org.neo4j.driver.{AuthTokens, Driver, GraphDatabase}
 
-import scala.util.Sorting
-import scala.collection.JavaConverters._
 import scala.collection.mutable.ArrayBuffer
 import scala.io.Source
-import TestClient.driver
-import org.grapheco.pandadb.test.TestUtils
-
+import scala.util.Sorting
+import scala.collection.JavaConverters._
 object TestClient {
   val testConnectionPort = 7600
   val testConnectionHost = "10.0.82.143"
