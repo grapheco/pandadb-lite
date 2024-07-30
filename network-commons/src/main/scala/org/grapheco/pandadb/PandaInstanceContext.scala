@@ -38,16 +38,16 @@ object PandaInstanceContext extends ContextMap {
   }
 
   def setPandaHome(path: String): Unit = {
-    super.put("dataPath", path)
+    super.put("pandaHome", path)
   }
 
   def getPandaHome: String = {
-    super.get[String]("dataPath")
+    super.get[String]("pandaHome")
   }
 
   def setPort(port: Option[Int]): Unit = {
     if(port.isEmpty){
-      super.put("bindPort", 7600)
+      super.put("bindPort", 7680)
     }else{
       super.put("bindPort", port.get)
     }
@@ -60,7 +60,7 @@ object PandaInstanceContext extends ContextMap {
 
   def setWebPort(port: Option[Int]): Unit = {
     if(port.isEmpty){
-      super.put("webPort", 7601)
+      super.put("webPort", 7600)
     }else{
       super.put("webPort", port.get)
     }

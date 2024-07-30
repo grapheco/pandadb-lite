@@ -9,7 +9,6 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
-import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.network.Query.{QueryResponse, TransactionId}
@@ -84,7 +83,8 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     if(!queryResultIter.hasNext) {
       // Have to mkString here, or the query would not be executed.
       queryResultIter.mkString
-      val bytes: Array[Byte] = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(Map("" -> LynxString("")))))
+      val bytes: Array[Byte] =
+        LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxList(List.empty)))
       val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(bytes)).build()
       responseObserver.onNext(resp)
     }

@@ -1,12 +1,13 @@
 package org.grapheco.pandadb.blob
 
 import org.apache.commons.io.IOUtils
+import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.types.structural.LynxPropertyKey
 import org.grapheco.lynx.types.{LynxType, LynxValue}
 import org.grapheco.lynx.types.traits.{HasProperty, LynxComputable}
 import org.grapheco.pandadb.plugin.typesystem.AnyType
 
-import java.io.InputStream
+import java.io.{BufferedReader, ByteArrayInputStream, InputStream, InputStreamReader}
 
 class BytesBlob(val bytes: Array[Byte], val _mimeType: Option[String] = None) extends Blob {
 
@@ -26,7 +27,7 @@ class StreamBlob(val streamSource: InputStream,
 
   private def offerStream[T](consume: InputStream => T): T = {
     val t = consume(streamSource)
-    streamSource.close()
+//    streamSource.close()
     t
   }
 
@@ -67,7 +68,26 @@ abstract class Blob extends AnyType with HasProperty {
 
   override def keys: Seq[LynxPropertyKey] = BlobOpts.allPropertyNames.map(LynxPropertyKey)
 
-  override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = BlobOpts.extractProperty(propertyKey.value)
+  override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = {
+    propertyKey.value match {
+      case "information" => Option(LynxString(getFistLine()))
+      case _ => Option(LynxString("valueOf"+propertyKey.value))
+    }
+  }
+
+  private def getFistLine(): String ={
+    val fis = new ByteArrayInputStream(toBytes)
+    val reader = new BufferedReader(new InputStreamReader(fis))
+    var firstLine = ""
+    try {
+      firstLine = reader.readLine()
+    } catch {
+      case e: Exception => println("Error reading the file: " + e.getMessage)
+    } finally {
+      reader.close()
+    }
+    firstLine
+  }
 
 }
 

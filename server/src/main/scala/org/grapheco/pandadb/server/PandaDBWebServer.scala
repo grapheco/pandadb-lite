@@ -1,96 +1,154 @@
 package org.grapheco.pandadb.server
 
 import io.netty.bootstrap.ServerBootstrap
-import io.netty.channel._
+import io.netty.buffer.Unpooled
+import io.netty.channel.{ChannelFuture, ChannelFutureListener, ChannelInitializer, ChannelOption, EventLoopGroup, SimpleChannelInboundHandler}
 import io.netty.channel.nio.NioEventLoopGroup
 import io.netty.channel.socket.SocketChannel
 import io.netty.channel.socket.nio.NioServerSocketChannel
 import io.netty.handler.codec.http._
-import io.netty.buffer.Unpooled
-import io.netty.handler.codec.http.cors.CorsConfig
-import io.netty.handler.codec.http.cors.CorsConfigBuilder
-import io.netty.handler.codec.http.cors.CorsHandler
+import io.netty.handler.logging.{LogLevel, LoggingHandler}
+import io.netty.handler.stream.{ChunkedFile, ChunkedWriteHandler}
 import io.netty.util.CharsetUtil
+import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.util.Logging
 import org.json.{JSONArray, JSONObject}
 
-import java.util.concurrent.atomic.AtomicReference
+import java.io.File
+import java.nio.charset.StandardCharsets
 
 /**
  * @Author renhao
  * @Description:
- * @Data 2024/7/23 15:11
+ * @Data 2024/7/29 16:33
  * @Modified By:
  */
+class PandaDBWebServer(db: GraphDatabaseService, port: Int, path: String) extends Logging{
 
-class PandaDBWebServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
-  private val _port: Int = bindPort
-  private val bossGroup = new NioEventLoopGroup()
-  private val workerGroup = new NioEventLoopGroup()
-  private val serverChannelFuture = new AtomicReference[ChannelFuture]()
+  private var bossGroup: EventLoopGroup = _
+  private var workerGroup: EventLoopGroup = _
 
   def start(): Unit = {
-    val corsConfig: CorsConfig = CorsConfigBuilder.forAnyOrigin().build()
-    val bootstrap = new ServerBootstrap()
-    bootstrap.group(bossGroup, workerGroup)
-      .channel(classOf[NioServerSocketChannel])
-      .childHandler(new ChannelInitializer[SocketChannel](){
-        override def initChannel(ch: SocketChannel): Unit = {
-          val pipeline: ChannelPipeline = ch.pipeline()
-          pipeline.addLast(new HttpServerCodec())
-          pipeline.addLast(new HttpObjectAggregator(1048576))
-          pipeline.addLast(new CorsHandler(corsConfig))
-          pipeline.addLast(new HttpServerHandler(db))
-        }
-      })
+    bossGroup = new NioEventLoopGroup(1)
+    workerGroup = new NioEventLoopGroup()
 
-    val future = bootstrap.bind(_port).sync()
-    serverChannelFuture.set(future)
-    logger.info(s"PandaDB Web Server started and listening on port ${_port}")
-  }
+    try {
+      val b = new ServerBootstrap()
+      b.group(bossGroup, workerGroup)
+        .channel(classOf[NioServerSocketChannel])
+        .handler(new LoggingHandler(LogLevel.INFO))
+        .childHandler(new ChannelInitializer[SocketChannel] {
+          override def initChannel(ch: SocketChannel): Unit = {
+            ch.pipeline().addLast(new HttpServerCodec())
+            ch.pipeline().addLast(new HttpObjectAggregator(65536))
+            ch.pipeline().addLast(new ChunkedWriteHandler())
+            ch.pipeline().addLast(new SimpleChannelInboundHandler[FullHttpRequest] {
+              override def channelRead0(ctx: io.netty.channel.ChannelHandlerContext, req: FullHttpRequest): Unit = {
+                val uri = req.uri()
+                if(uri=="/query"){
+                  val cypher: String = req.content().toString(CharsetUtil.UTF_8)
+                  var responseContent: String = "Processed: " + cypher
+                  try{
+                    db.executeQuery(cypher, lynxResult=>{
+                      val jsonIter: Iterator[JSONObject] = PandaDBServerUtil.lynxResultToJson(lynxResult)
+                      val jsonArray = new JSONArray()
+                      jsonIter.take(1000).foreach(jsonArray.put(_))
+                      val resultJson = new JSONObject()
+                      resultJson.put("query",cypher)
+                      resultJson.put("response", jsonArray)
+                      responseContent = resultJson.toString
+                    })
+                  }catch {
+                    case e: Exception => {
+                      val resultJson = new JSONObject()
+                      resultJson.put("query",cypher)
+                      resultJson.put("error", e.getMessage)
+                      responseContent = resultJson.toString
+                    }
+                  }
 
-  def shutdown(): Unit = {
-    if (serverChannelFuture.get() != null) {
-      serverChannelFuture.get().channel().close().sync()
-      bossGroup.shutdownGracefully()
-      workerGroup.shutdownGracefully()
-      logger.info("PandaDB Web Server shutdown")
+                  val response: FullHttpResponse = new DefaultFullHttpResponse(
+                    HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
+                    Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
+                  )
+                  response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                  response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+                  response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+                  response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+
+                  ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+                }
+                if (HttpUtil.is100ContinueExpected(req)) {
+                  ctx.write(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.CONTINUE))
+                }
+                val file = new File(path, if (uri == "/") "index.html" else uri)
+                if (file.exists() && !file.isDirectory) {
+                  val contentType = getContentType(file.getName)
+                  val response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK)
+                  response.headers().set(HttpHeaderNames.CONTENT_TYPE, contentType)
+                  response.headers().set(HttpHeaderNames.CONTENT_LENGTH, file.length())
+
+                  ctx.write(response)
+                  ctx.write(new ChunkedFile(file))
+                  ctx.writeAndFlush(LastHttpContent.EMPTY_LAST_CONTENT).addListener(io.netty.channel.ChannelFutureListener.CLOSE)
+                } else {
+                  val response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.NOT_FOUND)
+                  response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                  val content = "404 Not Found"
+                  response.content().writeBytes(content.getBytes(StandardCharsets.UTF_8))
+                  response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+
+                  ctx.writeAndFlush(response).addListener(io.netty.channel.ChannelFutureListener.CLOSE)
+                }
+              }
+            })
+          }
+        })
+        .option(ChannelOption.SO_BACKLOG, Integer.valueOf(128))
+        .childOption(ChannelOption.SO_KEEPALIVE, java.lang.Boolean.TRUE)
+      val ch = b.bind(port).sync().channel()
+      logger.info(s"Open your web browser and navigate to http://0.0.0.0:$port/")
+      ch.closeFuture().sync()
+    } finally {
+      stop()
     }
   }
+
+  def stop(): Unit = {
+    if (bossGroup != null) {
+      bossGroup.shutdownGracefully()
+    }
+    if (workerGroup != null) {
+      workerGroup.shutdownGracefully()
+    }
+  }
+
+  private def getContentType(fileName: String): String = {
+    val extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase
+    extension match {
+      case "html" | "htm" => "text/html; charset=UTF-8"
+      case "css" => "text/css; charset=UTF-8"
+      case "js" => "application/javascript; charset=UTF-8"
+      case "png" => "image/png"
+      case "jpg" | "jpeg" => "image/jpeg"
+      case "gif" => "image/gif"
+      case "ico" => "image/x-icon"
+      case _ => "application/octet-stream"
+    }
+  }
+
 }
 
-class HttpServerHandler(db: GraphDatabaseService) extends SimpleChannelInboundHandler[FullHttpRequest] {
-  override def channelRead0(ctx: ChannelHandlerContext, req: FullHttpRequest): Unit = {
-    val cypher: String = req.content().toString(CharsetUtil.UTF_8)
-    var responseContent: String = "Processed: " + cypher
-    try{
-      db.executeQuery(cypher, lynxResult=>{
-        val jsonIter: Iterator[JSONObject] = PandaDBServerUtil.lynxResultToJson(lynxResult)
-        val jsonArray = new JSONArray()
-        jsonIter.take(1000).foreach(jsonArray.put(_))
-        val resultJson = new JSONObject()
-        resultJson.put("query",cypher)
-        resultJson.put("response", jsonArray)
-        responseContent = resultJson.toString
-      })
-    }catch {
-      case e: Exception => {
-        val resultJson = new JSONObject()
-        resultJson.put("query",cypher)
-        resultJson.put("error", e.getMessage)
-        responseContent = resultJson.toString
-      }
+object HttpServer {
+  def main(args: Array[String]): Unit = {
+    val port = 8080
+    val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase("/Users/renhao/Downloads/graph.db")
+    val server = new PandaDBWebServer(db, port, "/Users/renhao/IdeaProjects/pandadb-lite/server/src/main/resources/dist")
+    sys.addShutdownHook {
+      db.close()
+      server.stop()
     }
-
-    val response: FullHttpResponse = new DefaultFullHttpResponse(
-      HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
-      Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
-    )
-    response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
-    response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
-    response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
-
-    ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+    server.start()
   }
 }

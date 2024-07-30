@@ -4,6 +4,7 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.structural.{LynxNode, LynxPath, LynxRelationship}
+import org.grapheco.pandadb.plugin.typesystem.AnyType
 import org.json.{JSONArray, JSONObject}
 
 import java.util
@@ -22,7 +23,7 @@ object PandaDBServerUtil {
     hashMap.put("elementId", e.id.toLynxInteger.value.asInstanceOf[java.lang.Long])
     hashMap.put("labels", e.labels.map(_.value).asJava)
     val propMap = new util.HashMap[String, Object]()
-    e.keys.map(key=>propMap.put(key.value, e.property(key).get.value.asInstanceOf[Object]))
+    e.keys.map(key=>propMap.put(key.value, lynxValueToJsonObject(e.property(key).get).asInstanceOf[Object]))
     hashMap.put("properties", propMap)
     new JSONObject(hashMap)
   }
@@ -33,7 +34,7 @@ object PandaDBServerUtil {
     hashMap.put("startId", e.startNodeId.toLynxInteger.value.asInstanceOf[java.lang.Long])
     hashMap.put("endId", e.endNodeId.toLynxInteger.value.asInstanceOf[java.lang.Long])
     val propMap = new util.HashMap[String, Object]()
-    e.keys.map(key=>propMap.put(key.value, e.property(key).get.value.asInstanceOf[Object]))
+    e.keys.map(key=>propMap.put(key.value, lynxValueToJsonObject(e.property(key).get).asInstanceOf[Object]))
     hashMap.put("properties", propMap)
     new JSONObject(hashMap)
   }
@@ -86,7 +87,7 @@ object PandaDBServerUtil {
       case e: LynxList => {
         e.value.map(lynxValueToJsonObject(_)).asJava
       }
-
+      case e: AnyType => e.toString
       case _ => lynxValue.value
     }
   }

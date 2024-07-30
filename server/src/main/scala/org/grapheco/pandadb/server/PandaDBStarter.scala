@@ -6,6 +6,9 @@ import org.grapheco.pandadb.util.Logging
 
 import java.io.{File, FileReader}
 import java.util.Properties
+import scala.concurrent.{Await, Future}
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.duration.Duration
 
 /**
  * @Author: Airzihao
@@ -28,9 +31,33 @@ object PandaDBStarter extends Logging {
     logger.info("starting...")
     val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(PandaInstanceContext.getDataPath)
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort, db)
-    val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, db)
-    webServer.start()
-    server.start()
+    val webServer: PandaDBWebServer = new PandaDBWebServer(db, PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
+    val serverFuture = Future {
+      try {
+        server.start()
+      } catch {
+        case e: Exception =>
+          logger.error("Failed to start PandaDBServer", e)
+          sys.exit(1)
+      }
+    }
+    val webServerFuture = Future {
+      try {
+        webServer.start()
+      } catch {
+        case e: Exception =>
+          logger.error("Failed to start PandaDBWebServer", e)
+          sys.exit(1)
+      }
+    }
+    try {
+      Await.result(serverFuture, Duration.Inf)
+      Await.result(webServerFuture, Duration.Inf)
+    } catch {
+      case e: Exception =>
+        logger.error("An exception occurred during the startup process", e)
+        sys.exit(1)
+    }
   }
 
   // Caution: Init all the config item in this function.
