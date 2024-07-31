@@ -81,9 +81,6 @@
             <outputDirectory>web</outputDirectory>
             <directoryMode>0755</directoryMode>
             <fileMode>0755</fileMode>
-            <excludes>
-                <exclude>**/.keep</exclude>
-            </excludes>
         </fileSet>
         <fileSet>
             <directory>${project.build.directory}/unix/lib</directory>

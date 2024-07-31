@@ -272,6 +272,7 @@
                     </execution>
                 </executions>
             </plugin>
+            <!--empty source jar-->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
