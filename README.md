@@ -55,4 +55,5 @@ this command will create `pandadb-server-all-in-one-<version>.jar` in `target` d
 ## Configuration
 Modify the configuration file
 1. set datapath to `dataPath` (use absolute path.)
-2. set HTTP Connector Port to `port`
+2. set HTTP connector port to `port` (default is 7680)
+3. set server port (default is 7600)
