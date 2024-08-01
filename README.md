@@ -1,4 +1,4 @@
-# PandaDB-0.4
+# PandaDB-0.5
 
 ## What is PandaDB?
 PandaDB is a cloud native graph database. PandaDB aims to provide the graph data management.

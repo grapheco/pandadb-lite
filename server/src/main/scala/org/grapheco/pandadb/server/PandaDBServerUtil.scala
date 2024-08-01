@@ -30,7 +30,7 @@ object PandaDBServerUtil {
   def lynxRelationshipToJson(e: LynxRelationship): JSONObject = {
     val hashMap = new util.HashMap[String, Object]()
     hashMap.put("elementId", e.id.toLynxInteger.value.asInstanceOf[java.lang.Long])
-    hashMap.put("types", e.lynxType.toString)
+    hashMap.put("types", e.relationType.get.toString)
     hashMap.put("startId", e.startNodeId.toLynxInteger.value.asInstanceOf[java.lang.Long])
     hashMap.put("endId", e.endNodeId.toLynxInteger.value.asInstanceOf[java.lang.Long])
     val propMap = new util.HashMap[String, Object]()
