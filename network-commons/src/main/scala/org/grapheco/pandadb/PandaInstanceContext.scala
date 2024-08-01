@@ -47,7 +47,7 @@ object PandaInstanceContext extends ContextMap {
 
   def setPort(port: Option[Int]): Unit = {
     if(port.isEmpty){
-      super.put("bindPort", 7680)
+      super.put("bindPort", 7600)
     }else{
       super.put("bindPort", port.get)
     }
@@ -60,7 +60,7 @@ object PandaInstanceContext extends ContextMap {
 
   def setWebPort(port: Option[Int]): Unit = {
     if(port.isEmpty){
-      super.put("webPort", 7600)
+      super.put("webPort", 7680)
     }else{
       super.put("webPort", port.get)
     }

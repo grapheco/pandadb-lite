@@ -24,7 +24,7 @@ class Transaction (txId: String, blockingStub: PandaQueryServiceGrpc.PandaQueryS
 
   def close(): Unit = blockingStub.close(request)
 
-  def executeQuery(query: String, params: Map[String, Any]): LynxResult = {
+  def executeQuery(query: String, params: Map[String, Any] = Map.empty): LynxResult = {
     val queryRequestBuilder = Query.QueryRequestWithId.newBuilder()
     queryRequestBuilder.setStatement(query)
     queryRequestBuilder.setTxId(txId)
