@@ -34,7 +34,7 @@ object ClientTest {
   def after(): Unit = {
     server.shutdown
     val dbFile: File = new File(dbPath)
-    if(dbFile.exists()) FileUtils.deleteDirectory(new File(dbPath))
+    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
   }
 }
 class ClientTest {

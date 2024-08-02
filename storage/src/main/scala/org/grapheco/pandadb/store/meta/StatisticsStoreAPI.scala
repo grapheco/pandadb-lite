@@ -338,7 +338,7 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
   }
 
   def newTransaction(): StatisticsTransaction = {
-    logger.info(s"StatisticsTransaction ${Thread.currentThread().getId}")
+    logger.debug(s"StatisticsTransaction ${Thread.currentThread().getId}")
     new StatisticsTransaction()
   }
 

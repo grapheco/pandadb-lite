@@ -37,7 +37,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, path: String) extend
       val b = new ServerBootstrap()
       b.group(bossGroup, workerGroup)
         .channel(classOf[NioServerSocketChannel])
-        .handler(new LoggingHandler(LogLevel.INFO))
+        .handler(new LoggingHandler(LogLevel.DEBUG))
         .childHandler(new ChannelInitializer[SocketChannel] {
           override def initChannel(ch: SocketChannel): Unit = {
             ch.pipeline().addLast(new HttpServerCodec())

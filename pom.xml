@@ -155,11 +155,6 @@
                 <version>${yitter-idgenerator.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.grapheco</groupId>
-                <artifactId>aipm-network</artifactId>
-                <version>0.1-SNAPSHOT</version>
-            </dependency>
-            <dependency>
                 <groupId>org.json</groupId>
                 <artifactId>json</artifactId>
                 <version>20190722</version>
