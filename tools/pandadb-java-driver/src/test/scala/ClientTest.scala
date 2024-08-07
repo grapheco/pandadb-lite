@@ -43,13 +43,15 @@ class ClientTest {
 
   @Test
   def test(): Unit = {
-    client.query("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
-    client.query("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
-    val tx = client.beginTransaction()
+    val session = client.session()
+    session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
+    session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
+    val tx = session.beginTransaction()
     val result: LynxResult = tx.executeQuery("Match c = (n)-[r]-(p) Return n.id, n.name, n, r, c")
     result.show()
     tx.commit()
     tx.close()
+    session.close()
   }
 
 

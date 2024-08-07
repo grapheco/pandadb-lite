@@ -74,6 +74,15 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     responseObserver.onCompleted()
   }
 
+  private def buildErrorQueryResponseObserver(e:Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf,LynxMap(Map.empty[String,LynxValue])))
+    val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
+    responseObserver.onNext(resp)
+    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(e.getMessage)))
+    responseObserver.onNext(QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(errorBytes)).build())
+    responseObserver.onCompleted()
+  }
+
   private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val columns = lynxResult.columns().zipWithIndex.toMap
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv=>(kv._1,LynxValue(kv._2))))))
@@ -127,14 +136,18 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
   }
 
   override def queryWithTransactionId(request: Query.QueryRequestWithId, responseObserver: StreamObserver[QueryResponse]): Unit = {
-    val txId = request.getTxId
-    val queryStat = request.getStatement
-    val paramsMap = request.getParametersMap
-    val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
-    val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
-    logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    val queryResult = pandaTransaction.executeQuery(queryStat, params)
-    buildQueryResponseObserver(queryResult, responseObserver)
+    try{
+      val txId = request.getTxId
+      val queryStat = request.getStatement
+      val paramsMap = request.getParametersMap
+      val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
+      val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
+      logger.debug(s"Execute Cypher $queryStat, input parameters $params")
+      val queryResult = pandaTransaction.executeQuery(queryStat, params)
+      buildQueryResponseObserver(queryResult, responseObserver)
+    }catch {
+      case e: Exception => buildErrorQueryResponseObserver(e, responseObserver)
+    }
   }
 
   override def commit(request: TransactionId, responseObserver: StreamObserver[Query.Empty]): Unit = {

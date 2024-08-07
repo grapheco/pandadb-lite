@@ -130,6 +130,10 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
         write(batch)
         rocksDB.compactRange(handle)
       }
+
+      override def isOpen: Boolean = {
+        tx.isOwningHandle
+      }
     }
   }
 

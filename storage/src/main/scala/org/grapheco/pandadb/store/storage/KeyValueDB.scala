@@ -22,6 +22,7 @@ trait KeyValueDB {
 trait KeyValueDBTransaction extends KeyValueDB {
   private var state: TransactionState = STARTED
 
+  def isOpen: Boolean
   def getState: TransactionState = state
   def setState(newState: TransactionState): Unit = state=newState
   def commit(): Unit

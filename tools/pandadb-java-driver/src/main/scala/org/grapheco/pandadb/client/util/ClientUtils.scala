@@ -5,6 +5,7 @@ import org.grapheco.lynx.{LynxRecord, LynxResult}
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer}
 import org.grapheco.lynx.types.{DefaultTypeSystem, LynxValue}
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
+import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.util.FormatUtils
 import org.grapheco.pandadb.network.Query
 
@@ -28,6 +29,11 @@ object ClientUtils {
         .asInstanceOf[LynxMap].value
         .map(kv => (kv._1, kv._2.value.asInstanceOf[Long].toInt))
     }
+    if(columnMap.isEmpty){
+      val exceptionMessage = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(response.next().getResultInBytes.toByteArray))
+        .asInstanceOf[LynxString].value
+      throw new ServerException(exceptionMessage)
+    }
     val recordSeq: Iterator[Seq[LynxValue]] = response.map(resp =>
       lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray)).asInstanceOf[LynxList].value)
     val recordsIter = recordSeq.map(list => {
@@ -50,3 +56,5 @@ object ClientUtils {
   }
 
 }
+
+class ServerException(message:String) extends Exception(message: String)

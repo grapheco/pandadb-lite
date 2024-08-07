@@ -3,6 +3,7 @@ package org.grapheco.pandadb.client
 import com.google.protobuf.ByteString
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.lynxrpc.LynxValueSerializer
+import org.grapheco.pandadb.client.TransactionState.{PREPARED, STARTED, TransactionState}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 
 import scala.collection.JavaConverters.asScalaIteratorConverter
@@ -15,16 +16,35 @@ import scala.collection.JavaConverters.asScalaIteratorConverter
  */
 class Transaction (txId: String, blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub){
 
+  private var state: TransactionState = STARTED
+  private var isOwningHandle: Boolean = true
+
+  def getState: TransactionState = state
+  def setState(newState: TransactionState): Unit = state=newState
+
   private val requestBuilder = Query.TransactionId.newBuilder()
   requestBuilder.setTxId(txId)
   private val request:Query.TransactionId = requestBuilder.build()
-  def commit(): Unit = blockingStub.commit(request)
+  def commit(): Unit = {
+    setState(TransactionState.AWAITING_COMMIT)
+    blockingStub.commit(request)
+    setState(TransactionState.COMMITTED)
+  }
+  def rollback(): Unit = {
+    setState(TransactionState.AWAITING_ROLLBACK)
+    blockingStub.rollback(request)
+    setState(TransactionState.ROLLEDBACK)
+  }
 
-  def rollback(): Unit = blockingStub.rollback(request)
+  def isOpen = isOwningHandle
 
-  def close(): Unit = blockingStub.close(request)
+  def close(): Unit = {
+    blockingStub.close(request)
+    isOwningHandle = false
+  }
 
   def executeQuery(query: String, params: Map[String, Any] = Map.empty): LynxResult = {
+    setState(TransactionState.AWAITING_PREPARE)
     val queryRequestBuilder = Query.QueryRequestWithId.newBuilder()
     queryRequestBuilder.setStatement(query)
     queryRequestBuilder.setTxId(txId)
@@ -32,7 +52,14 @@ class Transaction (txId: String, blockingStub: PandaQueryServiceGrpc.PandaQueryS
     params.foreach(param => queryRequestBuilder.putParameters(param._1, ByteString.copyFrom(lynxSerializer.encodeAny(param._2))))
     val request: Query.QueryRequestWithId = queryRequestBuilder.build()
     val response: Iterator[Query.QueryResponse] = blockingStub.queryWithTransactionId(request).asScala
-    ClientUtils.deQueryResponse(response)
+    val result = ClientUtils.deQueryResponse(response)
+    setState(TransactionState.PREPARED)
+    result
   }
+}
+
+object TransactionState extends Enumeration {
+  type TransactionState = Value
+  val STARTED,AWAITING_PREPARE,PREPARED,AWAITING_COMMIT,COMMITTED,AWAITING_ROLLBACK,ROLLEDBACK,LOCKS_STOLEN = Value
 }
 
