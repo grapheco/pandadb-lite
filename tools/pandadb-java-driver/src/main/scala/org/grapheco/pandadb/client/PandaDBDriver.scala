@@ -1,9 +1,12 @@
 package org.grapheco.pandadb.client
 
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
-import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
+import org.grapheco.pandadb.network.Query.HeartbeatRequest
+import org.grapheco.pandadb.network.PandaQueryServiceGrpc
 import org.grapheco.pandadb.util.Logging
 
+import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
@@ -17,9 +20,30 @@ class PandaDBDriver(host: String, port: Int) extends Logging{
   private val channel = NettyChannelBuilder.forAddress(host, port).usePlaintext().build();
   private val blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
 
-  def session(): Session = new InternalSession(new NetworkSession(blockingStub))
+  private val channelId = UUID.randomUUID().toString
+  // Send heartbeat signal every 3 seconds
+  private val sendInterval = 3
 
+  def session(): Session = new InternalSession(new NetworkSession(blockingStub, channelId))
+  private val executor = Executors.newSingleThreadScheduledExecutor()
+  executor.scheduleAtFixedRate(new Runnable {
+    override def run(): Unit = {
+      try{
+        val request = HeartbeatRequest.newBuilder().setChannelId(channelId).build()
+        val response = blockingStub.sendHeartbeat(request)
+        logger.trace(s"Heartbeat response: ${response.getMessage}")
+      }catch {
+        case e: Exception => logger.error("Lost contact with Pandadb Server")
+      }
+
+    }
+  }, 0, sendInterval, TimeUnit.SECONDS)
+
+  sys.addShutdownHook {
+    shutdown()
+  }
   def shutdown(): Unit = {
+    executor.shutdown()
     channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
   }
 

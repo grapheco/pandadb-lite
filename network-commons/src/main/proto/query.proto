@@ -8,11 +8,19 @@ import "google/protobuf/any.proto";
 service PandaQueryService {
   rpc Query (QueryRequest) returns (stream QueryResponse) {}
   rpc QueryWithJson(JSQueryRequest) returns (stream QueryJsonResponse) {}
-  rpc beginTransaction(Empty) returns(TransactionId){}
+  rpc beginTransaction(HeartbeatRequest) returns(TransactionId){}
   rpc QueryWithTransactionId(QueryRequestWithId) returns(stream QueryResponse){}
   rpc commit(TransactionId) returns(Empty){}
   rpc rollback(TransactionId) returns(Empty){}
-  rpc close(TransactionId) returns(Empty){}
+  rpc close(TransactionCloseRequest) returns(Empty){}
+  rpc SendHeartbeat(HeartbeatRequest) returns(HeartbeatResponse){}
+}
+
+message HeartbeatRequest{
+  string channelId = 1;
+}
+message HeartbeatResponse {
+  int32 message = 1;
 }
 
 message QueryRequest {
@@ -37,6 +45,11 @@ message Empty{}
 
 message TransactionId{
   string txId = 1;
+}
+
+message TransactionCloseRequest{
+  string txId = 1;
+  string channelId = 2;
 }
 
 message QueryRequestWithId {

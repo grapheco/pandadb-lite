@@ -24,7 +24,7 @@ import java.nio.charset.StandardCharsets
  * @Data 2024/7/29 16:33
  * @Modified By:
  */
-class PandaDBWebServer(db: GraphDatabaseService, port: Int, path: String) extends Logging{
+class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) extends Logging{
 
   private var bossGroup: EventLoopGroup = _
   private var workerGroup: EventLoopGroup = _
@@ -82,7 +82,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, path: String) extend
                 if (HttpUtil.is100ContinueExpected(req)) {
                   ctx.write(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.CONTINUE))
                 }
-                val file = new File(path, if (uri == "/") "index.html" else uri)
+                val file = new File(webPath, if (uri == "/") "index.html" else uri)
                 if (file.exists() && !file.isDirectory) {
                   val contentType = getContentType(file.getName)
                   val response = new DefaultHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK)

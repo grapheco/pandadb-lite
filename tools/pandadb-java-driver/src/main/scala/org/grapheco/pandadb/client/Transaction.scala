@@ -14,7 +14,7 @@ import scala.collection.JavaConverters.asScalaIteratorConverter
  * @Data 2024/7/8 16:36
  * @Modified By:
  */
-class Transaction (txId: String, blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub){
+class Transaction (txId: String, channelId: String,blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub){
 
   private var state: TransactionState = STARTED
   private var isOwningHandle: Boolean = true
@@ -25,6 +25,10 @@ class Transaction (txId: String, blockingStub: PandaQueryServiceGrpc.PandaQueryS
   private val requestBuilder = Query.TransactionId.newBuilder()
   requestBuilder.setTxId(txId)
   private val request:Query.TransactionId = requestBuilder.build()
+  private val closeRequestBuilser = Query.TransactionCloseRequest.newBuilder()
+  closeRequestBuilser.setTxId(txId)
+  closeRequestBuilser.setChannelId(channelId)
+  private val closeRequest = closeRequestBuilser.build()
   def commit(): Unit = {
     setState(TransactionState.AWAITING_COMMIT)
     blockingStub.commit(request)
@@ -39,7 +43,7 @@ class Transaction (txId: String, blockingStub: PandaQueryServiceGrpc.PandaQueryS
   def isOpen = isOwningHandle
 
   def close(): Unit = {
-    blockingStub.close(request)
+    blockingStub.close(closeRequest)
     isOwningHandle = false
   }
 

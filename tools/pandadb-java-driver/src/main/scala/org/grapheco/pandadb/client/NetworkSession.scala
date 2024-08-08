@@ -14,7 +14,7 @@ import java.util.concurrent.{CompletionStage, ExecutionException}
  * @Data 2024/8/6 11:07
  * @Modified By:
  */
-class NetworkSession(blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub) extends Logging{
+class NetworkSession(blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub, channelId: String) extends Logging{
 
   private var transactionStage: CompletionStage[Transaction] = completedFuture(null)
 
@@ -84,10 +84,10 @@ class NetworkSession(blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlocki
   }
 
   private def beginTransaction(): Transaction = {
-    val request = Query.Empty.newBuilder().build()
+    val request = Query.HeartbeatRequest.newBuilder().setChannelId(channelId).build()
     val transactionId: Query.TransactionId = blockingStub.beginTransaction(request)
     val txId = transactionId.getTxId
-    new Transaction(txId, blockingStub)
+    new Transaction(txId, channelId, blockingStub)
   }
 
   private def ensureNoOpenTxBeforeRunningQuery(): CompletionStage[Void] = {

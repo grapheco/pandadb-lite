@@ -10,8 +10,8 @@ import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, Lyn
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
-import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
-import org.grapheco.pandadb.network.Query.{QueryResponse, TransactionId}
+import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.network.Query.{HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.server.PandaDBServerUtil.lynxResultToJson
 import org.grapheco.pandadb.util.Logging
@@ -19,6 +19,8 @@ import org.grapheco.pandadb.util.Logging
 import java.util.UUID
 import scala.collection.JavaConverters._
 import scala.collection.concurrent.TrieMap
+import java.util.concurrent._
+import scala.concurrent.duration._
 /**
  * @Author: Airzihao
  * @Description:
@@ -60,10 +62,15 @@ class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
 }
 
 class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
-  private val txMap = new TrieMap[String, PandaTransaction]()
+  private val txMap: TrieMap[String, PandaTransaction] = new TrieMap[String, PandaTransaction]()
   private val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
   private val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
   private val lynxValueDerializer: LynxValueDeserializer = new LynxValueDeserializer
+
+  private val activeClients = new ConcurrentHashMap[String, Long]()
+  private val clientTxMap = new TrieMap[String, TrieMap[String, PandaTransaction]]()
+  private val checkInterval = 5.seconds.toMillis
+  private val timeout = 10.seconds.toMillis
 
   private def buildQueryJsonResponse(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = {
     val jsonStr = lynxResultToJson(lynxResult).map(_.toString())
@@ -126,10 +133,36 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     db.executeQuery[Unit](queryStat,l=> buildQueryJsonResponse(l, responseObserver), paramMap.toMap)
   }
 
-  override def beginTransaction(request: Query.Empty, responseObserver: StreamObserver[Query.TransactionId]): Unit = {
+  private val scheduler = Executors.newScheduledThreadPool(1)
+  scheduler.scheduleAtFixedRate(new Runnable {
+    override def run(): Unit = {
+      val now = System.currentTimeMillis()
+      activeClients.forEach((channelId, lastActive) => {
+        if (now - lastActive > timeout) {
+          activeClients.remove(channelId)
+          clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction])
+            .foreach(kv=>kv._2.close())
+          clientTxMap.remove(channelId)
+          logger.debug(s"Client $channelId has been closed")
+        }
+      })
+    }
+  }, checkInterval, checkInterval, TimeUnit.MILLISECONDS)
+
+  override def sendHeartbeat(request: Query.HeartbeatRequest, responseObserver: StreamObserver[Query.HeartbeatResponse]): Unit = {
+    val channelId = request.getChannelId
+    activeClients.put(channelId, System.currentTimeMillis())
+    val response = HeartbeatResponse.newBuilder().setMessage(1).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def beginTransaction(request: Query.HeartbeatRequest, responseObserver: StreamObserver[Query.TransactionId]): Unit = {
+    val channelId = request.getChannelId
     val tx = db.beginTransaction()
     val uuid = UUID.randomUUID().toString
     txMap.put(uuid, tx)
+    clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction]).put(uuid, tx)
     val resp: TransactionId = TransactionId.newBuilder().setTxId(uuid).build()
     responseObserver.onNext(resp)
     responseObserver.onCompleted()
@@ -167,11 +200,13 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     responseObserver.onNext(resp)
     responseObserver.onCompleted()
   }
-  override def close(request: TransactionId, responseObserver: StreamObserver[Query.Empty]): Unit = {
+  override def close(request: Query.TransactionCloseRequest, responseObserver: StreamObserver[Query.Empty]): Unit = {
     val txId = request.getTxId
+    val channelId = request.getChannelId
     val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
     pandaTransaction.close()
     txMap.remove(txId)
+    clientTxMap.getOrElse(channelId, throw new Exception("the channel of this transaction has been closed")).remove(txId)
     val resp: Query.Empty = Query.Empty.newBuilder().build()
     responseObserver.onNext(resp)
     responseObserver.onCompleted()
