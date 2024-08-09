@@ -1,12 +1,11 @@
 package org.grapheco.pandadb.client
 
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.client.util.Futures.{rethrowAsyncException, safeRun}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
 
 import java.util.concurrent.CompletableFuture.completedFuture
-import java.util.concurrent.{CompletionStage, ExecutionException}
+import java.util.concurrent.CompletionStage
 
 /**
  * @Author renhao

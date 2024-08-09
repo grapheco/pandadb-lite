@@ -11,12 +11,13 @@ import io.netty.handler.logging.{LogLevel, LoggingHandler}
 import io.netty.handler.stream.{ChunkedFile, ChunkedWriteHandler}
 import io.netty.util.CharsetUtil
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
-import org.grapheco.pandadb.facade.GraphDatabaseService
+import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
 import org.grapheco.pandadb.util.Logging
 import org.json.{JSONArray, JSONObject}
 
 import java.io.File
 import java.nio.charset.StandardCharsets
+import scala.collection.concurrent.TrieMap
 
 /**
  * @Author renhao
@@ -28,6 +29,8 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
 
   private var bossGroup: EventLoopGroup = _
   private var workerGroup: EventLoopGroup = _
+  private val queryMap = new TrieMap[String,PandaTransaction]()
+  private val queryThread = new TrieMap[String, Thread]()
 
   def start(): Unit = {
     bossGroup = new NioEventLoopGroup(1)
@@ -37,7 +40,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
       val b = new ServerBootstrap()
       b.group(bossGroup, workerGroup)
         .channel(classOf[NioServerSocketChannel])
-        .handler(new LoggingHandler(LogLevel.DEBUG))
+        .handler(new LoggingHandler(LogLevel.TRACE))
         .childHandler(new ChannelInitializer[SocketChannel] {
           override def initChannel(ch: SocketChannel): Unit = {
             ch.pipeline().addLast(new HttpServerCodec())
@@ -47,10 +50,19 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
               override def channelRead0(ctx: io.netty.channel.ChannelHandlerContext, req: FullHttpRequest): Unit = {
                 val uri = req.uri()
                 if(uri=="/query"){
-                  val cypher: String = req.content().toString(CharsetUtil.UTF_8)
-                  var responseContent: String = "Processed: " + cypher
-                  try{
-                    db.executeQuery(cypher, lynxResult=>{
+                  val reqStr = req.content().toString(CharsetUtil.UTF_8)
+                  logger.debug("web query and queryId "+ reqStr)
+                  val jo = new JSONObject(reqStr)
+                  val cypher = jo.getString("query")
+                  val queryId = jo.getString("queryId")
+                  logger.debug("execute query "+cypher)
+                  logger.debug("open transaction" + queryId)
+                  var responseContent: String = "Processed: " + cypher + "closed"
+                  val tx = db.beginTransaction()
+                  queryMap.put(queryId, tx)
+                  val thread = new Thread(() =>{
+                    try{
+                      val lynxResult = tx.executeQuery(cypher)
                       val jsonIter: Iterator[JSONObject] = PandaDBServerUtil.lynxResultToJson(lynxResult)
                       val jsonArray = new JSONArray()
                       jsonIter.take(1000).foreach(jsonArray.put(_))
@@ -58,16 +70,22 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                       resultJson.put("query",cypher)
                       resultJson.put("response", jsonArray)
                       responseContent = resultJson.toString
-                    })
-                  }catch {
-                    case e: Exception => {
-                      val resultJson = new JSONObject()
-                      resultJson.put("query",cypher)
-                      resultJson.put("error", e.getMessage)
-                      responseContent = resultJson.toString
+                      tx.commit()
+                    }catch {
+                      case e: Exception => {
+                        val resultJson = new JSONObject()
+                        resultJson.put("query",cypher)
+                        resultJson.put("error", e.getMessage)
+                        responseContent = resultJson.toString
+                        tx.rollback()
+                      }
                     }
-                  }
-
+                  })
+                  thread.start()
+                  thread.join()
+                  tx.close()
+                  queryMap.remove(queryId)
+                  queryThread.remove(queryId)
                   val response: FullHttpResponse = new DefaultFullHttpResponse(
                     HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
                     Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
@@ -78,6 +96,21 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                   response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
 
                   ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+                }
+                if(uri=="/close"){
+                  val queryId = req.content().toString(CharsetUtil.UTF_8)
+                  logger.debug("close query ID " + queryId)
+                  queryThread.getOrElse(queryId, throw new Exception(s"The transaction ${queryId} has been closed"))
+                    .stop()
+                  val responseContent: String =  s"${queryId} has been closed"
+                  val response: FullHttpResponse = new DefaultFullHttpResponse(
+                    HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
+                    Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
+                  )
+                  response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                  response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+                  response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+                  response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
                 }
                 if (HttpUtil.is100ContinueExpected(req)) {
                   ctx.write(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.CONTINUE))
@@ -144,7 +177,7 @@ object HttpServer {
   def main(args: Array[String]): Unit = {
     val port = 8080
     val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase("/Users/renhao/Downloads/graph.db")
-    val server = new PandaDBWebServer(db, port, "/Users/renhao/IdeaProjects/pandadb-lite/server/src/main/resources/dist")
+    val server = new PandaDBWebServer(db, port, "/Users/renhao/IdeaProjects/pandadb-lite/server/src/main/resources/web")
     sys.addShutdownHook {
       db.close()
       server.stop()

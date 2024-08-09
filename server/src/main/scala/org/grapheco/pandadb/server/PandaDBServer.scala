@@ -69,6 +69,7 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
 
   private val activeClients = new ConcurrentHashMap[String, Long]()
   private val clientTxMap = new TrieMap[String, TrieMap[String, PandaTransaction]]()
+  private val txThread = new TrieMap[String, TrieMap[Long, Thread]]()
   private val checkInterval = 5.seconds.toMillis
   private val timeout = 10.seconds.toMillis
 
@@ -141,7 +142,11 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
         if (now - lastActive > timeout) {
           activeClients.remove(channelId)
           clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction])
-            .foreach(kv=>kv._2.close())
+            .foreach(kv=>{
+              txThread.getOrElse(kv._1, TrieMap.empty[Long,Thread]).foreach(t=>t._2.stop())
+              kv._2.rollback()
+              kv._2.close()
+            })
           clientTxMap.remove(channelId)
           logger.debug(s"Client $channelId has been closed")
         }
@@ -169,18 +174,25 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
   }
 
   override def queryWithTransactionId(request: Query.QueryRequestWithId, responseObserver: StreamObserver[QueryResponse]): Unit = {
-    try{
-      val txId = request.getTxId
-      val queryStat = request.getStatement
-      val paramsMap = request.getParametersMap
-      val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
-      val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
-      logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-      val queryResult = pandaTransaction.executeQuery(queryStat, params)
-      buildQueryResponseObserver(queryResult, responseObserver)
-    }catch {
-      case e: Exception => buildErrorQueryResponseObserver(e, responseObserver)
-    }
+    val txId = request.getTxId
+    val thread = new Thread(() =>{
+      try{
+        val queryStat = request.getStatement
+        val paramsMap = request.getParametersMap
+        val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
+        val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
+        logger.debug(s"Execute Cypher $queryStat, input parameters $params")
+        val queryResult = pandaTransaction.executeQuery(queryStat, params)
+        buildQueryResponseObserver(queryResult, responseObserver)
+      }catch {
+        case e: Exception => buildErrorQueryResponseObserver(e, responseObserver)
+      }
+    })
+    val threadId = thread.getId
+    txThread.getOrElseUpdate(txId, TrieMap.empty[Long,Thread]).put(threadId, thread)
+    thread.start()
+    thread.join()
+    txThread.get(txId).get.remove(threadId)
   }
 
   override def commit(request: TransactionId, responseObserver: StreamObserver[Query.Empty]): Unit = {
@@ -202,6 +214,7 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
   }
   override def close(request: Query.TransactionCloseRequest, responseObserver: StreamObserver[Query.Empty]): Unit = {
     val txId = request.getTxId
+    txThread.getOrElse(txId, TrieMap.empty[Long,Thread]).foreach(kv=>kv._2.interrupt())
     val channelId = request.getChannelId
     val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
     pandaTransaction.close()

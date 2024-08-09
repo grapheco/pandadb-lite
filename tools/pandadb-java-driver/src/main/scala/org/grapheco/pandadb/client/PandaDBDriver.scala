@@ -35,7 +35,6 @@ class PandaDBDriver(host: String, port: Int) extends Logging{
       }catch {
         case e: Exception => logger.error("Lost contact with Pandadb Server")
       }
-
     }
   }, 0, sendInterval, TimeUnit.SECONDS)
 

@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.transaction.{PandaIllegalStateException, TransactionState}
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
 import org.grapheco.pandadb.store.transaction.TransactionState.{COMMITTED, PREPARED, ROLLEDBACK}
-import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, FlushOptions, ReadOptions, Transaction, TransactionDB, WriteBatch, WriteOptions}
+import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
 
@@ -180,8 +180,10 @@ class LazyTransaction(rocksDB: TransactionDB){
     if(_initialized == true) tx
     else{
       _initialized = true
+      val txnOptions = new TransactionOptions()
+        .setExpiration(1000*60*60) //Default transaction timeout of one hour
       val writeOptions: WriteOptions = new WriteOptions()
-      tx = rocksDB.beginTransaction(writeOptions)
+      tx = rocksDB.beginTransaction(writeOptions, txnOptions)
       tx
     }
   }
