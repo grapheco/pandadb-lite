@@ -5,7 +5,7 @@
     <parent>
         <artifactId>PandaDB-Embedded</artifactId>
         <groupId>org.grapheco</groupId>
-        <version>0.5.0-rc</version>
+        <version>0.5.0-rc2</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -97,7 +97,7 @@
                 </dependency>
                 <dependency>
                     <groupId>org.grapheco</groupId>
-                    <artifactId>client</artifactId>
+                    <artifactId>pandadb-java-driver</artifactId>
                     <version>${project.parent.version}</version>
                 </dependency>
                 <dependency>
@@ -247,7 +247,7 @@
                 </dependency>
                 <dependency>
                     <groupId>org.grapheco</groupId>
-                    <artifactId>client</artifactId>
+                    <artifactId>pandadb-java-driver</artifactId>
                     <version>${project.parent.version}</version>
                 </dependency>
                 <dependency>
@@ -384,7 +384,7 @@
                 <!--                </dependency>-->
                 <dependency>
                     <groupId>org.grapheco</groupId>
-                    <artifactId>client</artifactId>
+                    <artifactId>pandadb-java-driver</artifactId>
                     <version>${project.parent.version}</version>
                 </dependency>
                 <dependency>

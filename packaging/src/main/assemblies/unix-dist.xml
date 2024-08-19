@@ -91,7 +91,7 @@
                 <exclude>**/.keep</exclude>
             </excludes>
             <includes>
-                <include>pandadb-dist-0.5.0-rc.jar</include>
+                <include>pandadb-dist-0.5.0-rc2.jar</include>
             </includes>
         </fileSet>
         <fileSet>
