@@ -68,6 +68,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                       jsonIter.take(1000).foreach(jsonArray.put(_))
                       val resultJson = new JSONObject()
                       resultJson.put("query",cypher)
+                      resultJson.put("queryId", queryId)
                       resultJson.put("response", jsonArray)
                       responseContent = resultJson.toString
                       tx.commit()
@@ -75,6 +76,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                       case e: Exception => {
                         val resultJson = new JSONObject()
                         resultJson.put("query",cypher)
+                        resultJson.put("queryId", queryId)
                         resultJson.put("error", e.getMessage)
                         responseContent = resultJson.toString
                         tx.rollback()

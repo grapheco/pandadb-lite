@@ -1,8 +1,9 @@
 package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.serializer.BaseSerializer
+import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager._
-import org.grapheco.pandadb.store.storage.{RocksDBStorageTX, KeyValueDBTransaction}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 
 /**
@@ -12,18 +13,24 @@ import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTran
  * @Modified By:
  */
 class RelationshipLabelIndex(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
-  def beginTransaction(): RelationshipLabelIndexTX = new RelationshipLabelIndexTX(rocksDB.beginTransaction())
+  def beginTransaction(): RelationshipLabelStoreTX = {
+    val relLabelDb = rocksDB.beginTransaction()
+    RelationshipLabelStoreTX(relLabelDb, new RelationshipLabelIndexTX(relLabelDb), new IdGenerator(relLabelDb, 200))
+  }
   def close(): Unit = rocksDB.close()
 }
 
-class RelationshipLabelIndexTX(db:KeyValueDBTransaction) extends InternalTransaction{
+case class  RelationshipLabelStoreTX(relLabelDb: KeyValueDBTransaction,relationshipLabelIndexTX:RelationshipLabelIndexTX
+                                     , relationIdGenerator: IdGenerator) extends InternalTransaction{
 
-  override def commit(): Unit = db.commit()
+  override def commit(): Unit = relLabelDb.commit()
 
-  override def rollback(): Unit = db.rollback()
+  override def rollback(): Unit = relLabelDb.rollback()
 
-  override def close(): Unit = db.close()
+  override def close(): Unit = relLabelDb.close()
+}
 
+class RelationshipLabelIndexTX(db:KeyValueDBTransaction){
   def set(labelId: TypeId, relId: RelationshipId): Unit = db.put(BaseSerializer.encodeLong(relId), BaseSerializer.encodeInt(labelId))
 
   def delete(relId: RelationshipId): Unit = db.delete(BaseSerializer.encodeLong(relId))

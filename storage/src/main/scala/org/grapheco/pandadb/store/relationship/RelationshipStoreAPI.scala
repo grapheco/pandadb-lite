@@ -57,7 +57,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     new RelationshipStoreTX(relationStore.beginTransaction()
       , inRelationStore = inRelationStore.beginTransaction()
       , outRelationStore = outRelationStore.beginTransaction()
-      , relationLabelStore = relationLabelStore.beginTransaction()
+      , relationLabelStoreTX = relationLabelStore.beginTransaction()
       , relationshipTypeNameStore, propertyNameStore)
   }
 
@@ -74,7 +74,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
 class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransaction
                           , inRelationStore: RelationshipDirectionTX
                          , outRelationStore: RelationshipDirectionTX
-                          , relationLabelStore: RelationshipLabelIndexTX
+                          , relationLabelStoreTX: RelationshipLabelStoreTX
                          , relationTypeNameStore: RelationshipTypeNameStore
                          , propertyName: PropertyNameStore)
   extends InternalTransaction with RelationStoreSPI {
@@ -83,24 +83,25 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
     relationStoreTransaction.commit()
     inRelationStore.commit()
     outRelationStore.commit()
-    relationLabelStore.commit()
+    relationLabelStoreTX.commit()
   }
 
   override def rollback(): Unit = {
     relationStoreTransaction.rollback()
     inRelationStore.rollback()
     outRelationStore.rollback()
-    relationLabelStore.rollback()
+    relationLabelStoreTX.rollback()
   }
 
   private val relationStore = relationStoreTransaction.relationshipPropertyTX
-  private val relationIdGenerator = relationStoreTransaction.relationIdGenerator
+  private val relationIdGenerator = relationLabelStoreTX.relationIdGenerator
+  private val relationLabelStore = relationLabelStoreTX.relationshipLabelIndexTX
 
   override def close(): Unit = {
     relationStoreTransaction.close()
     inRelationStore.close()
     outRelationStore.close()
-    relationLabelStore.close()
+    relationLabelStoreTX.close()
   }
 
   override def allRelationTypes(): Array[String] = relationTypeNameStore.mapString2Int.keys.toArray

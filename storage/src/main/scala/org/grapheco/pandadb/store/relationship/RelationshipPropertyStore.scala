@@ -18,14 +18,14 @@ class RelationshipPropertyStore(rocksDB: RocksDBStorageTX) extends InternalTrans
   override def beginTransaction(): RelationshipPropertyTransaction = {
     val db = rocksDB.beginTransaction()
     val relationshipPropertyTX: RelationshipPropertyTX = new RelationshipPropertyTX(rocksDB, db)
-    RelationshipPropertyTransaction(db, relationshipPropertyTX, new IdGenerator(db, 200))
+    RelationshipPropertyTransaction(db, relationshipPropertyTX)
   }
 
   override def close(): Unit = rocksDB.close()
 }
 
 case class RelationshipPropertyTransaction(db: KeyValueDBTransaction, relationshipPropertyTX:RelationshipPropertyTX
-                                           , relationIdGenerator: IdGenerator) extends  InternalTransaction {
+                                           ) extends  InternalTransaction {
 
   override def commit(): Unit = db.commit()
 

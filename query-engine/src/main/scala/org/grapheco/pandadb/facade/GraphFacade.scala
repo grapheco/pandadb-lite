@@ -112,7 +112,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
     val nodeStoreTX: NodeStoreTransactionAPI = nodeStoreAPI.beginTransaction()
     val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction()
     val indexTX: IndexTransaction = indexAPI.beginTransaction()
-    val staticsStore: StatisticsStoreAPI = statisticsStoreAPI
+    val staticsStore = statisticsStoreAPI.newTransaction()
     new PandaTransactionImpl(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
   }
 

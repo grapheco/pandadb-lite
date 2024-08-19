@@ -6,7 +6,7 @@ import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, Lynx
 import org.grapheco.pandadb.facade.Direction.Direction
 import org.grapheco.pandadb.graph.{GraphModelImpl, LazyPandaRelationship, PandaNode}
 import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
-import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
+import org.grapheco.pandadb.store.meta.StatisticsTransaction
 import org.grapheco.pandadb.store.node.NodeStoreTransactionAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreTX
 import org.grapheco.pandadb.store.transaction.TransactionState.{AWAITING_PREPARE, PREPARED, TransactionState}
@@ -22,11 +22,11 @@ import org.opencypher.v9_0.expressions.SemanticDirection
  */
 class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
                            , indexTX: IndexTransaction
-                           , staticsStore: StatisticsStoreAPI) extends PandaTransaction with Logging {
+                           , staticsStore: StatisticsTransaction) extends PandaTransaction with Logging {
 
   private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
   private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{})
-  private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore.newTransaction())
+  private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
 
   override def getState: TransactionState = {
     transactions.foreach(tx=>{

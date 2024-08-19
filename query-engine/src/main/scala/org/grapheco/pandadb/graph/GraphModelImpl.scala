@@ -10,7 +10,7 @@ import org.grapheco.pandadb.functions.{FullTextIndexFunctions, PandadbStatics}
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.SerializerExtendedDataType.getFunctionsClass
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
-import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
+import org.grapheco.pandadb.store.meta.StatisticsTransaction
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
@@ -29,10 +29,10 @@ import scala.concurrent.ExecutionContext
  * @Version 0.1
  */
 class GraphModelImpl(nodeStore: NodeStoreSPI,
-                  relationStore: RelationStoreSPI,
-                  pandaDBindexManager: PandaDBIndexManager,
-                  statisticsStore: StatisticsStoreAPI,
-                  onClose: => Unit
+                     relationStore: RelationStoreSPI,
+                     pandaDBindexManager: PandaDBIndexManager,
+                     statisticsStore: StatisticsTransaction,
+                     onClose: => Unit
                  ) extends Logging with GraphModel{
 
   override val indexManager = pandaDBindexManager
@@ -511,15 +511,15 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     }
 
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
-      ids.foreach { id =>
+      ids.toSeq.distinct.foreach { id =>
         try {
           statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
           relationStore.deleteRelation(id.value.asInstanceOf[Long])
+          statisticsStore.decreaseRelations(1)
         } catch {
           case e: NoSuchElementException => throw new RelationshipNotFoundException(e.getMessage)
         }
       }
-      statisticsStore.decreaseRelations(ids.size)
     }
 
     //TODO PDBMetaData information update
@@ -535,11 +535,11 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
               if(node.props.keys.toSeq.contains(propertyId))
                 indexHandler.deleteIndex(node.props.get(propertyId).get, id.value.asInstanceOf[Long])
             })
-
+          statisticsStore.decreaseNodes(1)
         } catch {
           case e: NoSuchElementException => throw new org.grapheco.pandadb.exception.NodeNotFoundException(e.getMessage)
         }
-        labelIds.foreach { id => statisticsStore.decreaseNodeLabelCount(id, 1) }
+        labelIds.foreach { labelId => statisticsStore.decreaseNodeLabelCount(labelId, 1) }
       }
       nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
     }

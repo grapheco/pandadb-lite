@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.importer
 
-import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
+import org.grapheco.pandadb.store.meta.{StatisticsStoreAPI, StatisticsTransaction}
 import org.grapheco.pandadb.store.node.NodeIdMapStore
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX}
 
@@ -20,7 +20,7 @@ case class GlobalArgs(coreNum: Int = Runtime.getRuntime().availableProcessors(),
                       estNodeCount: Long, estRelCount: Long,
                       nodeDB: RocksDBStorageTX, nodeLabelDB: RocksDBStorageTX,
                       relationDB: RocksDBStorageTX, inRelationDB: RocksDBStorageTX, outRelationDB: RocksDBStorageTX, relationTypeDB: RocksDBStorageTX
-                      , statistics: StatisticsStoreAPI)
+                      , statistics: StatisticsTransaction)
 
 case class ImporterStatics() {
   private val globalNodeCount: AtomicLong = new AtomicLong(0)

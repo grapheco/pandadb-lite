@@ -67,10 +67,8 @@ class TestImporter {
     statistics = new StatisticsStoreAPI(statisticsDB,nodeStore, relationshipStore)
     statistics.init()
     val tx = statistics.newTransaction()
-    Assert.assertEquals(860,statistics.nodeCount)
-    Assert.assertEquals(819,statistics.relationCount)
-    tx.commit()
-    tx.close()
+    Assert.assertEquals(860,tx.nodeCount)
+    Assert.assertEquals(819,tx.relationCount)
 
     // meta test
     val node = nodeTX.getNodeById(1L).get
@@ -84,7 +82,7 @@ class TestImporter {
     val propId5 = nodeStore.getPropertyKeyId("creationDate").get
     Assert.assertTrue(node.labelIds.sameElements(Array(labelId)))
     Assert.assertTrue(node.properties.keySet == Set(propId0, propId1, propId2, propId3, propId4, propId5))
-    Assert.assertEquals(statistics.getNodeLabelCount(labelId).get,nodeTX.getNodeIdsByLabel(labelId).size)
+    Assert.assertEquals(tx.getNodeLabelCount(labelId).get,nodeTX.getNodeIdsByLabel(labelId).size)
 
     val r1 = relTX.getRelationById(1L).get
     val rTypeId = relationshipStore.getRelationTypeId("hasCreator").get
@@ -97,8 +95,10 @@ class TestImporter {
     Assert.assertEquals(825L, r1.to)
     val nodeTo = nodeTX.getNodeById(825L).get
     Assert.assertEquals("200000000000016", nodeTo.properties.get(nodeStore.getPropertyKeyId("id").get).get)
-    Assert.assertEquals(statistics.getRelationTypeCount(rTypeId).get,relTX.getRelationIdsByRelationType(rTypeId).size)
+    Assert.assertEquals(tx.getRelationTypeCount(rTypeId).get,relTX.getRelationIdsByRelationType(rTypeId).size)
 
+    tx.commit()
+    tx.close()
     nodeTX.commit()
     nodeTX.close()
     relTX.commit()

@@ -10,7 +10,7 @@ import org.grapheco.pandadb.facade.GraphFacade
 class PandadbStatics {
 
   val embeddedDB = PandaInstanceContext.getObject("embeddedDB").asInstanceOf[GraphFacade]
-  val staticsStore = embeddedDB.statisticsStoreAPI
+  val staticsStore = embeddedDB.statisticsStoreAPI.newTransaction()
 
   @LynxProcedure(name = "db.index.schema.statics")
   def getSchemaStatics(): Map[String,Map[String,Long]] ={

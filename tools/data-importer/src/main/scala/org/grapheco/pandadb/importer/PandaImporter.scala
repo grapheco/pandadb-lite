@@ -87,7 +87,9 @@ object PandaImporter extends Logging {
     val relationTypeDB = relationStore.getDBs()("relationTypeDB")
 
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
-    val statistics: StatisticsStoreAPI = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
+    val statisticsStore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
+    val statistics = statisticsStore.newTransaction()
+
 
     val nodeIdMapStore = new NodeIdMapStore(s"${importCmd.database}/nodeIdMapDB/")
 
@@ -144,7 +146,6 @@ object PandaImporter extends Logging {
     val timeUsed: String = TimeUtil.millsSecond2Time(endTime - startTime)
 
     // Transfer the importerStatics into Statistics.
-    val statisticsTX = statistics.newTransaction()
     importerStatics.getNodePropCount.foreach(kv => statistics.setNodePropCountById(kv._1, kv._2))
     importerStatics.getRelPropCount.foreach(kv=> statistics.setRelPropCountById(kv._1, kv._2))
     importerStatics.getNodeCountByLabel.foreach(kv => statistics.setNodeLabelCount(kv._1, kv._2))
@@ -152,9 +153,10 @@ object PandaImporter extends Logging {
     statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()
     statistics.relationCount = importerStatics.getGlobalRelCount.get()
 //  Persistence of statistical information
-    statisticsTX.commit()
-    statistics.flush()
+    statistics.commit()
     statistics.close()
+    statisticsStore.flush()
+    statisticsStore.close()
 
     logger.info(s"${importerStatics.getGlobalNodeCount} nodes imported. $time")
     logger.info(s"${importerStatics.getGlobalNodePropCount} props of node imported. $time")

@@ -43,7 +43,7 @@ object ClientUtils {
     })
     new LynxResult {
       override def show(limit: Int): Unit =
-        FormatUtils.printTable(columnMap.keys.toSeq, recordsIter.take(limit).map(_.values).toSeq.map(_.map(types.format(_))))
+        FormatUtils.printTable(columnMap.toSeq.sortBy(_._2).map(_._1), recordsIter.take(limit).map(_.values).toSeq.map(_.map(types.format(_))))
 
       override def cache(): LynxResult = this
 
@@ -52,7 +52,7 @@ object ClientUtils {
       override def records(): Iterator[LynxRecord] = recordsIter
 
       override def asString(): String =
-        FormatUtils.resultAsString(columnMap.keys.toSeq, recordsIter.map(_.values).toSeq.map(_.map(types.format(_))))
+        FormatUtils.resultAsString(columnMap.toSeq.sortBy(_._2).map(_._1), recordsIter.map(_.values).toSeq.map(_.map(types.format(_))))
 
     }
   }
