@@ -51,12 +51,12 @@ abstract class Blob extends AnyType with HasProperty {
   override def toString = s"blob(length=${length},mime-type=${mimeType.text})"
 
   override def equals(obj: Any): Boolean = obj match {
-//    case blob: Blob => {
-//      length == blob.length &&
-//      mimeType.code == blob.mimeType.code &&
-//      mimeType.text == blob.mimeType.text &&
-//      this.toBytes().equals(blob.toBytes())
-//    }
+    case blob: Blob => {
+      length == blob.length &&
+      mimeType.code == blob.mimeType.code &&
+      mimeType.text == blob.mimeType.text &&
+      this.serialize().equals(blob.serialize())
+    }
     case _ => false
   }
 

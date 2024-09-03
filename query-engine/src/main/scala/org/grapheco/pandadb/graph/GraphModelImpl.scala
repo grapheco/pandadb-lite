@@ -280,11 +280,12 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     if(startNodeFilter.properties.isEmpty){
       if(relationshipFilter.types.isEmpty){
         relationStore.allRelations(true).map(s=> PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
-          .map(_.toLynxPath)
+          .map(_.toLynxPath).filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
       }else{
         relationStore.getRelationsByRelationType(relationStore.getRelationTypeId(relationshipFilter.types.head.value).get)
           .map(s => PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
           .map(_.toLynxPath)
+          .filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
       }
     }else{
       val originStations = nodes(startNodeFilter)

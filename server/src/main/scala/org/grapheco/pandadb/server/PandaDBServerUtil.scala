@@ -8,6 +8,7 @@ import org.grapheco.pandadb.plugin.typesystem.AnyType
 import org.json.{JSONArray, JSONObject}
 
 import java.util
+import java.util.Base64
 import scala.collection.JavaConverters.asJavaIterableConverter
 
 /**
@@ -87,7 +88,12 @@ object PandaDBServerUtil {
       case e: LynxList => {
         e.value.map(lynxValueToJsonObject(_)).asJava
       }
-      case e: AnyType => e.toString
+      case e: AnyType => {
+        val jo = new JSONObject()
+        jo.put("bytes", Base64.getEncoder.encodeToString(e.serialize()))
+        jo.put("info", e.toString)
+        jo
+      }
       case _ => lynxValue.value
     }
   }

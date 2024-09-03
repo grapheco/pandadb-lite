@@ -222,7 +222,7 @@ trait IndexHandlerCache extends Logging {
           throw new Exception("No matching index driver")
         }
         putCache(h, index)
-        logger.info(s"$index loaded!")
+        logger.debug(s"$index loaded!")
       } else {
         throw new Exception(s"unknown $index")
       }

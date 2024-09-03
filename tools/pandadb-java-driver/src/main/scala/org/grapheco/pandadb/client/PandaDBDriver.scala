@@ -17,7 +17,9 @@ import java.util.concurrent.TimeUnit
  */
 class PandaDBDriver(host: String, port: Int) extends Logging{
 
-  private val channel = NettyChannelBuilder.forAddress(host, port).usePlaintext().build();
+  private val channel = NettyChannelBuilder.forAddress(host, port)
+    .maxInboundMessageSize(1024*1024*1024)
+    .usePlaintext().build();
   private val blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
 
   private val channelId = UUID.randomUUID().toString

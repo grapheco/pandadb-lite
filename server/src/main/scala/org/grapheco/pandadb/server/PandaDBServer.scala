@@ -13,7 +13,6 @@ import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.network.Query.{HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
-import org.grapheco.pandadb.server.PandaDBServerUtil.lynxResultToJson
 import org.grapheco.pandadb.util.Logging
 
 import java.util.UUID
@@ -64,7 +63,6 @@ class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
 class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
   private val txMap: TrieMap[String, PandaTransaction] = new TrieMap[String, PandaTransaction]()
   private val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
-  private val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
   private val lynxValueDerializer: LynxValueDeserializer = new LynxValueDeserializer
 
   private val activeClients = new ConcurrentHashMap[String, Long]()
@@ -73,16 +71,8 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
   private val checkInterval = 5.seconds.toMillis
   private val timeout = 10.seconds.toMillis
 
-  private def buildQueryJsonResponse(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = {
-    val jsonStr = lynxResultToJson(lynxResult).map(_.toString())
-    jsonStr.foreach(str => {
-      val resp: Query.QueryJsonResponse = Query.QueryJsonResponse.newBuilder().setResultInJson(str).build()
-      responseObserver.onNext(resp)
-    })
-    responseObserver.onCompleted()
-  }
-
   private def buildErrorQueryResponseObserver(e:Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf,LynxMap(Map.empty[String,LynxValue])))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
@@ -93,18 +83,15 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
   }
 
   private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     val columns = lynxResult.columns().zipWithIndex.toMap
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv=>(kv._1,LynxValue(kv._2))))))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
     val queryResultIter = lynxResult.records()
-    if(!queryResultIter.hasNext) {
+    if(!queryResultIter.hasNext){
       // Have to mkString here, or the query would not be executed.
-      queryResultIter.mkString
-      val bytes: Array[Byte] =
-        LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxList(List.empty)))
-      val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(bytes)).build()
-      responseObserver.onNext(resp)
+      logger.debug(s"Query result data is empty ${queryResultIter.mkString}")
     }
     while (queryResultIter.hasNext) {
       //ToDo LynxRecord toMap() Confused key value correspondence
@@ -128,12 +115,7 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     db.executeQuery[Unit](queryStat, l=>buildQueryResponseObserver(l, responseObserver),params)
   }
 
-  override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = {
-    val queryStat: String = request.getStatement
-    val paramMap: scala.collection.mutable.Map[String, Any] = request.getParametersMap.asScala.map(kv=>(kv._1, kv._2.asInstanceOf[Any]))
-    logger.debug(s"Execute Cypher $queryStat, input parameters $paramMap")
-    db.executeQuery[Unit](queryStat,l=> buildQueryJsonResponse(l, responseObserver), paramMap.toMap)
-  }
+  override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
 
   private val scheduler = Executors.newScheduledThreadPool(1)
   scheduler.scheduleAtFixedRate(new Runnable {

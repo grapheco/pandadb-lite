@@ -7,9 +7,11 @@ import io.netty.channel.nio.NioEventLoopGroup
 import io.netty.channel.socket.SocketChannel
 import io.netty.channel.socket.nio.NioServerSocketChannel
 import io.netty.handler.codec.http._
+import io.netty.handler.codec.http.multipart.{Attribute, FileUpload, HttpPostMultipartRequestDecoder}
 import io.netty.handler.logging.{LogLevel, LoggingHandler}
 import io.netty.handler.stream.{ChunkedFile, ChunkedWriteHandler}
 import io.netty.util.CharsetUtil
+import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
 import org.grapheco.pandadb.util.Logging
@@ -44,7 +46,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
         .childHandler(new ChannelInitializer[SocketChannel] {
           override def initChannel(ch: SocketChannel): Unit = {
             ch.pipeline().addLast(new HttpServerCodec())
-            ch.pipeline().addLast(new HttpObjectAggregator(65536))
+            ch.pipeline().addLast(new HttpObjectAggregator(1048576000))
             ch.pipeline().addLast(new ChunkedWriteHandler())
             ch.pipeline().addLast(new SimpleChannelInboundHandler[FullHttpRequest] {
               override def channelRead0(ctx: io.netty.channel.ChannelHandlerContext, req: FullHttpRequest): Unit = {
@@ -62,7 +64,8 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                   queryMap.put(queryId, tx)
                   val thread = new Thread(() =>{
                     try{
-                      val lynxResult = tx.executeQuery(cypher)
+                      var lynxResult: LynxResult = null
+                      cypher.split(";").foreach(c => lynxResult = tx.executeQuery(c))
                       val jsonIter: Iterator[JSONObject] = PandaDBServerUtil.lynxResultToJson(lynxResult)
                       val jsonArray = new JSONArray()
                       jsonIter.take(1000).foreach(jsonArray.put(_))
@@ -80,6 +83,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                         resultJson.put("error", e.getMessage)
                         responseContent = resultJson.toString
                         tx.rollback()
+                        throw e
                       }
                     }
                   })
@@ -102,8 +106,8 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                 if(uri=="/close"){
                   val queryId = req.content().toString(CharsetUtil.UTF_8)
                   logger.debug("close query ID " + queryId)
-                  queryThread.getOrElse(queryId, throw new Exception(s"The transaction ${queryId} has been closed"))
-                    .stop()
+                  val th: Option[Thread] = queryThread.get(queryId)
+                  if(th.nonEmpty) th.get.stop() else logger.debug("query ID " + queryId + "Has been closed")
                   val responseContent: String =  s"${queryId} has been closed"
                   val response: FullHttpResponse = new DefaultFullHttpResponse(
                     HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
@@ -113,6 +117,97 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
                   response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
                   response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
                   response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                }
+                if(uri == "/file"){
+                  val contentType = req.headers().get(HttpHeaderNames.CONTENT_TYPE)
+
+                  // upload file
+                  if(contentType != null && contentType.startsWith("multipart/form-data")){
+                    val decoder = new HttpPostMultipartRequestDecoder(req)
+                    var uploadDir: Option[File] = None
+                    var fileUploads = List[FileUpload]()
+
+                    try{
+                      val data = decoder.getBodyHttpDatas
+                      data.forEach {
+                        case attr: Attribute =>
+                          if(attr.getName == "uploadDir"){
+                            val dirPath = attr.getValue
+                            uploadDir = Some(new File(s"${PandaInstanceContext.getPandaHome}/$dirPath"))
+                            if (!uploadDir.get.exists()) {
+                              uploadDir.get.mkdirs()
+                            }
+                          }
+                        case fileUpload: FileUpload =>
+                          fileUploads = fileUpload :: fileUploads
+                        case _ =>
+                      }
+                      fileUploads.foreach { fileUpload =>
+                        if(fileUpload.isCompleted){
+                          val file = new File(uploadDir.getOrElse(new File(PandaInstanceContext.getPandaHome)), fileUpload.getFilename)
+                          fileUpload.renameTo(file)
+                          val responseContent = s"File ${fileUpload.getFilename} uploaded successfully to ${file.getAbsolutePath}!"
+                          val response = new DefaultFullHttpResponse(
+                            HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
+                            Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
+                          )
+                          response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                          response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+                          response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+                          response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                          ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+                        }
+                      }
+                    } catch {
+                      case e: Exception =>
+                        val responseContent = s"Error during file upload: ${e.getMessage}"
+                        val response = new DefaultFullHttpResponse(
+                          HttpVersion.HTTP_1_1, HttpResponseStatus.INTERNAL_SERVER_ERROR,
+                          Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
+                        )
+                        response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                        response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+                        response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+                        response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                        ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+                    } finally {
+                      decoder.destroy()
+                    }
+                  }
+                  else if(contentType != null && contentType.equals("text/plain")){
+                    val folderName = req.content().toString(CharsetUtil.UTF_8)
+                    val directory = new File(s"${PandaInstanceContext.getPandaHome}/$folderName")
+
+                    val responseContent = if (!directory.exists() && directory.mkdirs()) {
+                      s"Folder '$folderName' created successfully!"
+                    } else if (directory.exists()) {
+                      s"Folder '$folderName' already exists."
+                    } else {
+                      s"Failed to create folder '$folderName'."
+                    }
+
+                    val response = new DefaultFullHttpResponse(
+                      HttpVersion.HTTP_1_1, HttpResponseStatus.OK,
+                      Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
+                    )
+                    response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                    response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+                    response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+                    response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                    ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+                  }
+                  else {
+                    val responseContent = "Unsupported content type!"
+                    val response = new DefaultFullHttpResponse(
+                      HttpVersion.HTTP_1_1, HttpResponseStatus.BAD_REQUEST,
+                      Unpooled.copiedBuffer(responseContent, CharsetUtil.UTF_8)
+                    )
+                    response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8")
+                    response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes())
+                    response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE)
+                    response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+                    ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE)
+                  }
                 }
                 if (HttpUtil.is100ContinueExpected(req)) {
                   ctx.write(new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.CONTINUE))

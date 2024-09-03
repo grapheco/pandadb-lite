@@ -28,16 +28,21 @@ object ClientUtils {
       columnMap = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray))
         .asInstanceOf[LynxMap].value
         .map(kv => (kv._1, kv._2.value.asInstanceOf[Long].toInt))
+      byteBuf.clear()
     }
     if(columnMap.isEmpty){
       val exceptionLynxMessage = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(response.next().getResultInBytes.toByteArray))
+      byteBuf.clear()
       exceptionLynxMessage match {
         case v: LynxString => throw new ServerException(v.value)
         case _ =>
       }
     }
-    val recordSeq: Iterator[Seq[LynxValue]] = response.map(resp =>
-      lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray)).asInstanceOf[LynxList].value)
+    val recordSeq: Iterator[Seq[LynxValue]] = response.map(resp =>{
+      val seqValues = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray)).asInstanceOf[LynxList].value
+      byteBuf.clear()
+      seqValues
+    })
     val recordsIter = recordSeq.map(list => {
       LynxRecord(columnMap, list)
     })
