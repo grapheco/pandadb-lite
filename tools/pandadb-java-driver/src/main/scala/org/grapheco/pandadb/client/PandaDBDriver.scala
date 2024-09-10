@@ -20,7 +20,8 @@ class PandaDBDriver(host: String, port: Int) extends Logging{
   private val channel = NettyChannelBuilder.forAddress(host, port)
     .maxInboundMessageSize(1024*1024*1024)
     .usePlaintext().build();
-  private val blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
+  private var blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
+  if (token != null) blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
 
   private val channelId = UUID.randomUUID().toString
   // Send heartbeat signal every 3 seconds
