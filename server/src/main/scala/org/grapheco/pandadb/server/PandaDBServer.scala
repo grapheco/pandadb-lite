@@ -10,8 +10,8 @@ import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, Lyn
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
-import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.network.Query.{HeartbeatResponse, QueryResponse, TransactionId}
+import org.grapheco.pandadb.{AuthConstants, PandaInstanceContext}
+import org.grapheco.pandadb.network.Query.{HeartbeatResponse, AuthResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
 
@@ -32,7 +32,8 @@ class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
   private val _queryServer = new QueryServiceImpl(db)
   private val _rpcServer: Server = NettyServerBuilder.forPort(_port)
     .maxInboundMessageSize(1024*1024*1024)
-    .addService(_queryServer).build()
+    .addService(_queryServer)
+    .intercept(new AuthorizationServerInterceptor()).build()  // add the JwtServerInterceptor
 
   def start(): Unit = {
     _rpcServer.start()
@@ -103,6 +104,16 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
       responseObserver.onNext(resp)
     }
     responseObserver.onCompleted()
+  }
+
+  override def auth(request: Query.AuthRequest, responseObserver: StreamObserver[Query.AuthResponse]): Unit = {
+    val name = request.getName()
+    logger.info(s"Auth request from $name")
+    val response = AuthResponse.newBuilder()
+      .setGreeting("OK")
+      .build();
+    responseObserver.onNext(response);
+    responseObserver.onCompleted();
   }
 
   override def query(request: Query.QueryRequest,

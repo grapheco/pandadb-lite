@@ -1,7 +1,7 @@
 import ClientTest.testConnectionPort
-import org.apache.commons.io.FileUtils
+import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
+import org.grapheco.pandadb.{AuthConstants, GraphDataBaseBuilder}
 import org.grapheco.pandadb.client.PandaDBDriver
 import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.server.PandaDBServer
@@ -39,10 +39,10 @@ object ClientTest {
 }
 class ClientTest {
 
-  val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort)
-
   @Test
   def test(): Unit = {
+    val jwtToken = Jwts.builder.setSubject("AuthClient").signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, jwtToken)
     val session = client.session()
     session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
     session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
@@ -52,11 +52,22 @@ class ClientTest {
     tx.commit()
     tx.close()
     session.close()
+    client.shutdown()
   }
 
-
-  @After
-  def shutdown():Unit = {
+  @Test
+  def testErrorToken(): Unit = {
+    val errorToken = "none"
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, errorToken)
+    val session = client.session()
+    session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
+    session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
+    val tx = session.beginTransaction()
+    val result: LynxResult = tx.executeQuery("Match c = (n)-[r]-(p) Return n.id, n.name, n, r, c")
+    result.show()
+    tx.commit()
+    tx.close()
+    session.close()
     client.shutdown()
   }
 

@@ -270,7 +270,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
 
 }
 
-object HttpServer {
+object HttpServer {//todo move to test
   def main(args: Array[String]): Unit = {
     val port = 8080
     val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase("/Users/renhao/Downloads/graph.db")

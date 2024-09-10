@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.client
 
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
-import org.grapheco.pandadb.network.Query.HeartbeatRequest
+import org.grapheco.pandadb.network.Query.{AuthRequest, HeartbeatRequest}
 import org.grapheco.pandadb.network.PandaQueryServiceGrpc
 import org.grapheco.pandadb.util.Logging
 
@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * @Date: Created at 11:17 2022/4/2
  * @Modified By:
  */
-class PandaDBDriver(host: String, port: Int) extends Logging{
+class PandaDBDriver(host: String, port: Int, token: String = null) extends Logging{
 
   private val channel = NettyChannelBuilder.forAddress(host, port)
     .maxInboundMessageSize(1024*1024*1024)
@@ -27,7 +27,12 @@ class PandaDBDriver(host: String, port: Int) extends Logging{
   // Send heartbeat signal every 3 seconds
   private val sendInterval = 3
 
-  def session(): Session = new InternalSession(new NetworkSession(blockingStub, channelId))
+  def session(): Session = {
+//    val request = AuthRequest.newBuilder().setName("Test User").build()
+//    val authResult = blockingStub.auth(request)
+//    logger.info(authResult.getGreeting)
+    new InternalSession(new NetworkSession(blockingStub, channelId))
+  }
   private val executor = Executors.newSingleThreadScheduledExecutor()
   executor.scheduleAtFixedRate(new Runnable {
     override def run(): Unit = {
