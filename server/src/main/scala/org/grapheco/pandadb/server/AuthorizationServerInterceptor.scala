@@ -1,4 +1,5 @@
 package org.grapheco.pandadb.server
+import io.grpc.Metadata.ASCII_STRING_MARSHALLER
 import io.grpc.{Context, Contexts, Metadata, ServerCall, ServerCallHandler, ServerInterceptor, Status}
 import io.jsonwebtoken.Jwts
 import org.grapheco.pandadb.AuthConstants

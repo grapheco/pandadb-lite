@@ -20,7 +20,7 @@ import scala.concurrent.Future
  */
 
 object ClientTest {
-  val testConnectionPort = 7700
+  val testConnectionPort = 7898
   val dbPath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
   val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   val server: PandaDBServer = new PandaDBServer(testConnectionPort, db)
