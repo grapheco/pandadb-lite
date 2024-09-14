@@ -1,9 +1,8 @@
 import ClientTest.testConnectionPort
 import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.{AuthConstants, GraphDataBaseBuilder}
+import org.grapheco.pandadb.{AuthConstants, PandaInstanceContext}
 import org.grapheco.pandadb.client.PandaDBDriver
-import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
@@ -22,8 +21,8 @@ import scala.concurrent.Future
 object ClientTest {
   val testConnectionPort = 7898
   val dbPath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
-  val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
-  val server: PandaDBServer = new PandaDBServer(testConnectionPort, db)
+  PandaInstanceContext.setDataPath(Option(dbPath))
+  val server: PandaDBServer = new PandaDBServer(testConnectionPort)
   @BeforeClass
   def init(): Unit = {
     //start the server

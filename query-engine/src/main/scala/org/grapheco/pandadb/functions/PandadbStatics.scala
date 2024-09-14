@@ -5,11 +5,11 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.facade.{GraphFacade, SystemFacade}
 
 class PandadbStatics {
 
-  val embeddedDB = PandaInstanceContext.getObject("embeddedDB").asInstanceOf[GraphFacade]
+  val embeddedDB = SystemFacade.getUserActiveDb(1).asInstanceOf[GraphFacade]//todo use current user
   val staticsStore = embeddedDB.statisticsStoreAPI.newTransaction()
 
   @LynxProcedure(name = "db.index.schema.statics")

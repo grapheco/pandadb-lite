@@ -28,7 +28,7 @@ import scala.concurrent.ExecutionContext
  * @Date 2022/3/24
  * @Version 0.1
  */
-class GraphModelImpl(nodeStore: NodeStoreSPI,
+class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
                      relationStore: RelationStoreSPI,
                      pandaDBindexManager: PandaDBIndexManager,
                      statisticsStore: StatisticsTransaction,
@@ -692,8 +692,10 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
   }
   private val runner: CypherRunner = new CypherRunner(this)
   getFunctionsClass.foreach(runner.registerAnnotatedClass(_))
-  runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
-  runner.registerAnnotatedClass(classOf[PandadbStatics])
+  if (! databaseName.eq("system")) {
+    runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
+    runner.registerAnnotatedClass(classOf[PandadbStatics])
+  }
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = {
     try {

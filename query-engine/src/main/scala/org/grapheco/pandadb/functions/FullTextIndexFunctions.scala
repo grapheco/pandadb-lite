@@ -5,7 +5,7 @@ import org.grapheco.lynx.types.composite.LynxList
 import org.grapheco.lynx.types.property.{LynxInteger, LynxString}
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.facade.GraphFacade
+import org.grapheco.pandadb.facade.{GraphFacade, SystemFacade}
 
 import scala.collection.mutable.ArrayBuffer
 
@@ -16,7 +16,7 @@ import scala.collection.mutable.ArrayBuffer
  * @Modified By:
  */
 class FullTextIndexFunctions {
-  val embeddedDB = PandaInstanceContext.getObject("embeddedDB").asInstanceOf[GraphFacade]
+  val embeddedDB = SystemFacade.getUserActiveDb(1).asInstanceOf[GraphFacade]//todo use current user
 
   val indexAPI = embeddedDB.indexAPI
   val nodeStore = embeddedDB.nodeStoreAPI

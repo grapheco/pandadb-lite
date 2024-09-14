@@ -19,7 +19,7 @@ import java.io.File
 
 object GraphDataBaseBuilder extends Logging {
 
-  def newEmbeddedDatabase(dataPath: String, rocksdbConfPath: String = "default"): GraphDatabaseService  = {
+  def newEmbeddedDatabase(dataPath: String, databaseName: String = "default",  rocksdbConfPath: String = "default"): GraphDatabaseService  = {
     val file = new File(dataPath)
     if (!file.exists()) {
       file.mkdirs()
@@ -47,8 +47,7 @@ object GraphDataBaseBuilder extends Logging {
     val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     statisticsStrore.init()
-    val embeddedDB = new GraphFacade(nodeStore, relationStore, indexAPI, statisticsStoreAPI = statisticsStrore)
-    PandaInstanceContext.setObject("embeddedDB", embeddedDB)
+    val embeddedDB = new GraphFacade(databaseName, nodeStore, relationStore, indexAPI, statisticsStoreAPI = statisticsStrore)
     embeddedDB
   }
 

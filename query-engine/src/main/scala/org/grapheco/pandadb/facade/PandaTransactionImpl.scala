@@ -20,12 +20,12 @@ import org.opencypher.v9_0.expressions.SemanticDirection
  * @Data 2024/5/30 14:21
  * @Modified By:
  */
-class PandaTransactionImpl(nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
+class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransactionAPI, relationStoreTX: RelationshipStoreTX
                            , indexTX: IndexTransaction
                            , staticsStore: StatisticsTransaction) extends PandaTransaction with Logging {
 
   private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
-  private val graphModel: GraphModelImpl = new GraphModelImpl(nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{})
+  private val graphModel: GraphModelImpl = new GraphModelImpl(databaseName, nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{})
   private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
 
   override def getState: TransactionState = {

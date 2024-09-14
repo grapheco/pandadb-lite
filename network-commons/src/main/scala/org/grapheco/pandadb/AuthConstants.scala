@@ -10,5 +10,5 @@ object AuthConstants {
   val BEARER_TYPE = "Bearer"
 
   val AUTHORIZATION_METADATA_KEY = Metadata.Key.of("Authorization", ASCII_STRING_MARSHALLER)
-  val CLIENT_ID_CONTEXT_KEY: Key[String] = Context.key("clientId")
+  val USER_ID_CONTEXT_KEY: Key[Int] = Context.key("userId")
 }

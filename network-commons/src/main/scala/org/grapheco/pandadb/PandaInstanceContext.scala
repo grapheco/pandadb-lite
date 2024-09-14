@@ -70,10 +70,10 @@ object PandaInstanceContext extends ContextMap {
     super.get[Int]("webPort")
   }
 
-  def getObject(objectName: String): Object = {
-    super.get[Object](objectName)
+  def getObject(dbNmae: String, objectName: String): Object = {
+    super.get[Object](s"$dbNmae/$objectName")
   }
-  def setObject(objectName: String, instance: Object): Unit ={
-    super.put[Object](objectName,instance)
+  def setObject(dbNmae: String, objectName: String, instance: Object): Unit ={
+    super.put[Object](s"$dbNmae/$objectName", instance)
   }
 }

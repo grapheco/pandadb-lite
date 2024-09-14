@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.server
 
 import com.google.protobuf.ByteString
-import io.grpc.Server
+import io.grpc.{Context, Server}
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
@@ -9,9 +9,9 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
-import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
+import org.grapheco.pandadb.facade.{PandaTransaction, SystemFacade}
 import org.grapheco.pandadb.{AuthConstants, PandaInstanceContext}
-import org.grapheco.pandadb.network.Query.{HeartbeatResponse, AuthResponse, QueryResponse, TransactionId}
+import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
 
@@ -26,23 +26,22 @@ import scala.concurrent.duration._
  * @Date: Created at 15:35 2022/4/1
  * @Modified By:
  */
-class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
+class PandaDBServer(bindPort: Int) extends Logging{
 
   private val _port: Int = bindPort
-  private val _queryServer = new QueryServiceImpl(db)
   private val _rpcServer: Server = NettyServerBuilder.forPort(_port)
     .maxInboundMessageSize(1024*1024*1024)
-    .addService(_queryServer)
+    .addService(QueryServiceImpl)
     .intercept(new AuthorizationServerInterceptor()).build()  // add the JwtServerInterceptor
 
   def start(): Unit = {
     _rpcServer.start()
-    logger.info(s"server enabled on 0.0.0.0:${PandaInstanceContext.getPort}")
+    logger.info(s"server enabled on 0.0.0.0:${_port}")
     logger.info("PandaDB server is started")
     Runtime.getRuntime.addShutdownHook(new Thread() {
       override def run(): Unit = {
         logger.info("stopping")
-        db.close()
+        SystemFacade.close()
         _rpcServer.shutdown()
         logger.info("PandaDB server is stopped")
       }
@@ -53,7 +52,7 @@ class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
   def shutdown: Boolean = {
     // ToDo: Ensure the server is shutdown properly.
     logger.info("stopping")
-    db.close()
+    SystemFacade.close()
     _rpcServer.shutdown()
     logger.info("PandaDB server is stopped")
     true
@@ -61,7 +60,8 @@ class PandaDBServer(bindPort: Int, db: GraphDatabaseService) extends Logging{
 
 }
 
-class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
+object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase with Logging {
+
   private val txMap: TrieMap[String, PandaTransaction] = new TrieMap[String, PandaTransaction]()
   private val lynxValueSerializer: LynxValueSerializer = new LynxValueSerializer
   private val lynxValueDerializer: LynxValueDeserializer = new LynxValueDeserializer
@@ -111,19 +111,18 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     logger.info(s"Auth request from $name")
     val response = AuthResponse.newBuilder()
       .setGreeting("OK")
-      .build();
+      .build()
     responseObserver.onNext(response);
     responseObserver.onCompleted();
   }
 
   override def query(request: Query.QueryRequest,
                      responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
-
     val queryStat: String = request.getStatement
     val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
     val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
     logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    db.executeQuery[Unit](queryStat, l=>buildQueryResponseObserver(l, responseObserver),params)
+    getUserDb.executeQuery[Unit](queryStat, l=>buildQueryResponseObserver(l, responseObserver),params)
   }
 
   override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
@@ -158,7 +157,7 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
 
   override def beginTransaction(request: Query.HeartbeatRequest, responseObserver: StreamObserver[Query.TransactionId]): Unit = {
     val channelId = request.getChannelId
-    val tx = db.beginTransaction()
+    val tx = getUserDb.beginTransaction()
     val uuid = UUID.randomUUID().toString
     txMap.put(uuid, tx)
     clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction]).put(uuid, tx)
@@ -217,5 +216,10 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     val resp: Query.Empty = Query.Empty.newBuilder().build()
     responseObserver.onNext(resp)
     responseObserver.onCompleted()
+  }
+  private def getUserDb = {
+    val userId = AuthConstants.USER_ID_CONTEXT_KEY.get()
+    logger.debug(s"user id：${userId}")
+    SystemFacade.getUserActiveDb(userId)
   }
 }

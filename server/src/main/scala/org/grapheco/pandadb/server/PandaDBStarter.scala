@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.server
 
-import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
-import org.grapheco.pandadb.facade.GraphDatabaseService
+import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.facade.SystemFacade
 import org.grapheco.pandadb.util.Logging
 
 import java.io.{File, FileReader}
@@ -29,8 +29,8 @@ object PandaDBStarter extends Logging {
     PandaInstanceContext.setPandaHome(args(1))
     _initContext(configFile)
     logger.info("starting...")
-    val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(PandaInstanceContext.getDataPath)
-    val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort, db)
+    val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
+    val db = SystemFacade.getUserActiveDb(1) // TODO remove
     val webServer: PandaDBWebServer = new PandaDBWebServer(db, PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
     val serverFuture = Future {
       try {
