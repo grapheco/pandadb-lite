@@ -1,16 +1,17 @@
 package org.grapheco.pandadb.server
 
 import com.google.protobuf.ByteString
-import io.grpc.{Context, Server}
+import io.grpc.Server
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
+import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.pandadb.facade.{PandaTransaction, SystemFacade}
-import org.grapheco.pandadb.{AuthConstants, PandaInstanceContext}
+import org.grapheco.pandadb.auth.AuthConstants
 import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
@@ -107,11 +108,15 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   }
 
   override def auth(request: Query.AuthRequest, responseObserver: StreamObserver[Query.AuthResponse]): Unit = {
-    val name = request.getName()
-    logger.info(s"Auth request from $name")
-    val response = AuthResponse.newBuilder()
-      .setGreeting("OK")
-      .build()
+    val name = request.getUserName
+    val password = request.getPassword
+    logger.info(s"Auth request for user $name")
+    val token: String =  if (SystemFacade.authenticateUser(name, password)) {
+      Jwts.builder.setSubject(name).signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
+    } else {
+      ""
+    }
+    val response = AuthResponse.newBuilder().setToken(token).build()
     responseObserver.onNext(response);
     responseObserver.onCompleted();
   }
@@ -218,8 +223,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     responseObserver.onCompleted()
   }
   private def getUserDb = {
-    val userId = AuthConstants.USER_ID_CONTEXT_KEY.get()
-    logger.debug(s"user id：${userId}")
-    SystemFacade.getUserActiveDb(userId)
+    val userName = AuthConstants.USER_NAME_CONTEXT_KEY.get()
+    SystemFacade.getUserActiveDb(userName)
   }
 }

@@ -30,7 +30,7 @@ object PandaDBStarter extends Logging {
     _initContext(configFile)
     logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
-    val db = SystemFacade.getUserActiveDb(1) // TODO remove
+    val db = SystemFacade.getUserActiveDb("panda") // TODO remove
     val webServer: PandaDBWebServer = new PandaDBWebServer(db, PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
     val serverFuture = Future {
       try {

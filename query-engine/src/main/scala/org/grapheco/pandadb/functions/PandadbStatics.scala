@@ -9,7 +9,7 @@ import org.grapheco.pandadb.facade.{GraphFacade, SystemFacade}
 
 class PandadbStatics {
 
-  val embeddedDB = SystemFacade.getUserActiveDb(1).asInstanceOf[GraphFacade]//todo use current user
+  val embeddedDB = SystemFacade.getUserActiveDb("panda").asInstanceOf[GraphFacade]//todo use current user
   val staticsStore = embeddedDB.statisticsStoreAPI.newTransaction()
 
   @LynxProcedure(name = "db.index.schema.statics")

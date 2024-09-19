@@ -15,14 +15,15 @@ import java.util.concurrent.TimeUnit
  * @Date: Created at 11:17 2022/4/2
  * @Modified By:
  */
-class PandaDBDriver(host: String, port: Int, token: String = null) extends Logging{
-
+class PandaDBDriver(host: String, port: Int, userName: String, password: String) extends Logging{
   private val channel = NettyChannelBuilder.forAddress(host, port)
     .maxInboundMessageSize(1024*1024*1024)
     .usePlaintext().build();
   private var blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
-  if (token != null) blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
-
+  private val token = blockingStub.auth(AuthRequest.newBuilder().setUserName(userName).setPassword(password).build()).getToken
+  if (token.isEmpty) throw new Exception("username or password wrong!")
+  blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
+  logger.info(token)
   private val channelId = UUID.randomUUID().toString
   // Send heartbeat signal every 3 seconds
   private val sendInterval = 3

@@ -1,8 +1,8 @@
 package org.grapheco.pandadb.client
 import io.grpc.{CallCredentials, Metadata}
+import org.grapheco.pandadb.auth.AuthConstants
 
 import java.util.concurrent.Executor
-import org.grapheco.pandadb.AuthConstants
 import io.grpc.Status
 
 class BearerToken(private val value: String)  extends CallCredentials {

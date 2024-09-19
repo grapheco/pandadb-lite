@@ -1,7 +1,8 @@
 import ClientTest.testConnectionPort
 import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.{AuthConstants, PandaInstanceContext}
+import org.grapheco.pandadb.PandaInstanceContext
+import org.grapheco.pandadb.auth.AuthConstants
 import org.grapheco.pandadb.client.PandaDBDriver
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
@@ -40,8 +41,7 @@ class ClientTest {
 
   @Test
   def test(): Unit = {
-    val jwtToken = Jwts.builder.setSubject("AuthClient").signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
-    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, jwtToken)
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     val session = client.session()
     session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
     session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
@@ -57,7 +57,7 @@ class ClientTest {
   @Test
   def testErrorToken(): Unit = {
     val errorToken = "none"
-    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, errorToken)
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "errorpwd")
     val session = client.session()
     session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
     session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")

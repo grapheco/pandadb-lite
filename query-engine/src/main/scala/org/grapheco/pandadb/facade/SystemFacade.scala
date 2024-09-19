@@ -1,24 +1,22 @@
 package org.grapheco.pandadb.facade
 
 import org.grapheco.lynx.types.structural.{LynxNode, LynxPropertyKey}
-import org.grapheco.pandadb.facade.SystemFacade.logger
+import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.util.Logging
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 
 import scala.collection.concurrent.TrieMap
 import collection.mutable.ListBuffer
 import java.io.{Closeable, File}
+import java.security.SecureRandom
+import org.apache.commons.codec.binary.Base64.encodeBase64String
 
-/**
- * @Author renhao
- * @Description:
- * @Data 2024/5/30 16:02
- * @Modified By:
- */
 object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   private val dbMap: TrieMap[String, GraphDatabaseService] = new TrieMap[String, GraphDatabaseService]()
-  private val userDbMap: TrieMap[Long, ListBuffer[String]] = new TrieMap[Long, ListBuffer[String]]() //todo keep the first db active
+  private val userDbMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]() //todo keep the first db active
+
+  private val messageDigest = java.security.MessageDigest.getInstance("MD5")
 
   private val dataPath = PandaInstanceContext.getDataPath
 
@@ -40,7 +38,9 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   private val sysDb: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system")
 
   if (isInit) {
-    sysDb.executeQuery("Create (panda:USER {id: 1})-[:OWN]->(default:DB{name:'default'})")
+    addDB("default")
+    addUser("panda", "panda")
+    addPrivilege("panda", "default", "OWN")
     logger.info(s"system database initialized!")
   }
 
@@ -51,14 +51,42 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     }))
 
   sysDb.executeQuery("Match (u:USER)-[:OWN]->(d:DB) Return u, d", ret => {ret.records().foreach{r => {
-    val userId = r.get("u").get.asInstanceOf[LynxNode].property(LynxPropertyKey("id")).get.value.asInstanceOf[Long]
+    val userName = r.get("u").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
     val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
-    userDbMap.getOrElse(userId,{userDbMap.put(userId, new ListBuffer[String])})
-    userDbMap.get(userId).get.append(dbName)
+    userDbMap.getOrElse(userName,{userDbMap.put(userName, new ListBuffer[String])})
+    userDbMap(userName).append(dbName)
   }}})
 
-  def getUserActiveDb(userId: Int) = {
-    val dbName = userDbMap.get(userId).getOrElse(throw new Exception(s"User $userId has no db.")).head
+  def authenticateUser(name: String, passwd: String): Boolean = {
+    sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
+      val userList = ret.records().map(_.get("u").get)
+      userList collect { case u: LynxNode =>
+        val pwd = u.property(LynxPropertyKey("password")).get
+        val salt = u.property(LynxPropertyKey("salt")).get
+        (pwd, salt)
+      }
+    }).collect { case (passwdEncrypted: LynxString, salt: LynxString) =>
+      passwdEncrypted.v == encodeBase64String(messageDigest.digest((passwd + salt.v).getBytes(java.nio.charset.StandardCharsets.UTF_8
+      )))
+    }.toList.headOption.getOrElse(false)
+  }
+
+  def addUser(name: String, passwd: String): Unit = { //TODO check duplicated user
+    val salt = new SecureRandom().nextInt(1000)
+    val passwdMD = messageDigest.digest((passwd+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+    sysDb.executeQuery(s"Create (panda:USER {name: '$name', password: '${encodeBase64String(passwdMD)}', salt: '$salt'})")
+  }
+
+  def addDB(name: String): Unit = {
+    sysDb.executeQuery(s"Create (d:DB{name: '$name'})")
+  }
+
+  def addPrivilege(userName: String, dbName: String, privilegeType: String): Unit = {
+    sysDb.executeQuery(s"Match (u:USER {name: '$userName'}), (d:DB{name:'$dbName'}) Create (u)-[:${privilegeType.toUpperCase}]->(d)")
+  }
+
+  def getUserActiveDb(userName: String) = {
+    val dbName = userDbMap.get(userName).getOrElse(throw new Exception(s"User $userName has no db.")).head
     dbMap.get(dbName).get
   }
 
@@ -66,5 +94,4 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     dbMap.foreach(p => {p._2.close()})
     sysDb.close()
   }
-
 }

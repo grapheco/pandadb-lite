@@ -19,7 +19,7 @@ object TestClient {
   @BeforeClass
   def bet(): Unit = {
     driver = GraphDatabase.driver("bolt://10.0.82.143:7688", AuthTokens.basic("neo4j", "admin"))
-    pandaDBDriver = new PandaDBDriver(testConnectionHost, testConnectionPort)
+    pandaDBDriver = new PandaDBDriver(testConnectionHost, testConnectionPort, "panda", "panda")
   }
 
   @AfterClass
