@@ -21,6 +21,8 @@ import scala.collection.JavaConverters._
 import scala.collection.concurrent.TrieMap
 import java.util.concurrent._
 import scala.concurrent.duration._
+import java.util.concurrent.atomic.AtomicInteger
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -28,7 +30,6 @@ import scala.concurrent.duration._
  * @Modified By:
  */
 class PandaDBServer(bindPort: Int) extends Logging{
-
   private val _port: Int = bindPort
   private val _rpcServer: Server = NettyServerBuilder.forPort(_port)
     .maxInboundMessageSize(1024*1024*1024)

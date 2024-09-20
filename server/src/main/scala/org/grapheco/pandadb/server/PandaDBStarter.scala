@@ -64,9 +64,9 @@ object PandaDBStarter extends Logging {
   private def _initContext(configFile: File) = {
     val props: Properties = new Properties()
     props.load(new FileReader(configFile))
-
     PandaInstanceContext.setDataPath(Option(props.getProperty("datapath")))
     PandaInstanceContext.setPort(Option(props.getProperty("port")).map(_.toInt))
     PandaInstanceContext.setWebPort(Option(props.getProperty("webPort")).map(_.toInt))
+    PandaInstanceContext.setClientIPWhiteList(Option(props.getProperty("clientIPWhiteList")))
   }
 }

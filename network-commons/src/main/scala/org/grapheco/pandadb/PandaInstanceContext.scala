@@ -1,5 +1,10 @@
 package org.grapheco.pandadb
 
+import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
+
+import javax.crypto.SecretKey
+import scala.collection.immutable.HashSet
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -76,4 +81,13 @@ object PandaInstanceContext extends ContextMap {
 //  def setObject(dbNmae: String, objectName: String, instance: Object): Unit ={
 //    super.put[Object](s"$dbNmae/$objectName", instance)
 //  }
+
+  def setClientIPWhiteList(ipList: Option[String]): Unit = {
+    super.put("clientIPWhiteList", ipList.toList.flatMap(_.split(',').map(_.trim)))
+  }
+
+  def getClientIPWhiteList: List[String] = {
+    super.get[List[String]]("clientIPWhiteList")
+  }
+
 }

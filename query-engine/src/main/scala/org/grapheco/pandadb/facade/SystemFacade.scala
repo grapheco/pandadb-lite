@@ -11,7 +11,11 @@ import java.io.{Closeable, File}
 import java.security.SecureRandom
 import org.apache.commons.codec.binary.Base64.encodeBase64String
 
+import java.util.concurrent.atomic.AtomicInteger
+
 object SystemFacade extends Closeable with Logging{//TODO support add / del db.
+
+  private var status: AtomicInteger = new AtomicInteger(0) // o is running, 1 is closing
 
   private val dbMap: TrieMap[String, GraphDatabaseService] = new TrieMap[String, GraphDatabaseService]()
   private val userDbMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]() //todo keep the first db active
@@ -91,6 +95,8 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   }
 
   override def close(): Unit = {
+    if (status.get() == 1) return
+    status.set(1)
     dbMap.foreach(p => {p._2.close()})
     sysDb.close()
   }

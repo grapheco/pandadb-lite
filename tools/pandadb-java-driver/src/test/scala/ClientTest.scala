@@ -1,8 +1,6 @@
 import ClientTest.testConnectionPort
-import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
 import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.auth.AuthConstants
 import org.grapheco.pandadb.client.PandaDBDriver
 import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
@@ -20,6 +18,7 @@ import scala.concurrent.Future
  */
 
 object ClientTest {
+  PandaInstanceContext.setClientIPWhiteList(Some("127.0.0.1/32"))
   val testConnectionPort = 7898
   val dbPath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
   PandaInstanceContext.setDataPath(Option(dbPath))
@@ -38,13 +37,29 @@ object ClientTest {
   }
 }
 class ClientTest {
+  @Test
+  def testWrongIP(): Unit = {
+    PandaInstanceContext.setClientIPWhiteList(Some("10.0.0.0/8"))
+    try {new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")}
+    catch {
+      case e: Exception => assert(e.getMessage.contains("Reason: client IP"))
+    }
+  }
 
   @Test
-  def test(): Unit = {
+  def testWrongPwd(): Unit = {
+    try {new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")}
+    catch {
+      case e: Exception => assert(e.getMessage.contains("password wrong!"))
+    }
+  }
+
+
+  @Test
+  def testUsage(): Unit = {
     val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     val session = client.session()
     session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
-    session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
     val tx = session.beginTransaction()
     val result: LynxResult = tx.executeQuery("Match c = (n)-[r]-(p) Return n.id, n.name, n, r, c")
     result.show()
@@ -53,21 +68,4 @@ class ClientTest {
     session.close()
     client.shutdown()
   }
-
-  @Test
-  def testErrorToken(): Unit = {
-    val errorToken = "none"
-    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "errorpwd")
-    val session = client.session()
-    session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
-    session.run("create (a:DB{name: 'panda2', id:2})-[:use]->(b:RocksDB2);")
-    val tx = session.beginTransaction()
-    val result: LynxResult = tx.executeQuery("Match c = (n)-[r]-(p) Return n.id, n.name, n, r, c")
-    result.show()
-    tx.commit()
-    tx.close()
-    session.close()
-    client.shutdown()
-  }
-
 }

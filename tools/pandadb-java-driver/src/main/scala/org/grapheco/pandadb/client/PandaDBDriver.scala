@@ -1,5 +1,6 @@
 package org.grapheco.pandadb.client
 
+import io.grpc.StatusRuntimeException
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import org.grapheco.pandadb.network.Query.{AuthRequest, HeartbeatRequest}
 import org.grapheco.pandadb.network.PandaQueryServiceGrpc
@@ -15,25 +16,17 @@ import java.util.concurrent.TimeUnit
  * @Date: Created at 11:17 2022/4/2
  * @Modified By:
  */
-class PandaDBDriver(host: String, port: Int, userName: String, password: String) extends Logging{
+class PandaDBDriver(host: String, port: Int, userName: String, password: String) extends AutoCloseable with Logging{
+
   private val channel = NettyChannelBuilder.forAddress(host, port)
     .maxInboundMessageSize(1024*1024*1024)
     .usePlaintext().build();
   private var blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlockingStub = PandaQueryServiceGrpc.newBlockingStub(channel)
-  private val token = blockingStub.auth(AuthRequest.newBuilder().setUserName(userName).setPassword(password).build()).getToken
-  if (token.isEmpty) throw new Exception("username or password wrong!")
-  blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
-  logger.info(token)
+
   private val channelId = UUID.randomUUID().toString
   // Send heartbeat signal every 3 seconds
   private val sendInterval = 3
 
-  def session(): Session = {
-//    val request = AuthRequest.newBuilder().setName("Test User").build()
-//    val authResult = blockingStub.auth(request)
-//    logger.info(authResult.getGreeting)
-    new InternalSession(new NetworkSession(blockingStub, channelId))
-  }
   private val executor = Executors.newSingleThreadScheduledExecutor()
   executor.scheduleAtFixedRate(new Runnable {
     override def run(): Unit = {
@@ -42,7 +35,7 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
         val response = blockingStub.sendHeartbeat(request)
         logger.trace(s"Heartbeat response: ${response.getMessage}")
       }catch {
-        case e: Exception => logger.error("Lost contact with Pandadb Server")
+        case _: Exception => logger.error("Lost contact with Pandadb Server")
       }
     }
   }, 0, sendInterval, TimeUnit.SECONDS)
@@ -50,9 +43,32 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
   sys.addShutdownHook {
     shutdown()
   }
+
+  try auth()
+  catch {
+    case e: StatusRuntimeException => if(e.getStatus.getCode == io.grpc.Status.UNAUTHENTICATED.getCode) {
+      val msg = s"Driver authentication failed! Reason: ${e.getStatus.getDescription}"
+      logger.error(msg)
+      throw new Exception(msg)
+    }
+  }
+
+  def session(): Session = {
+    new InternalSession(new NetworkSession(blockingStub, channelId))
+  }
   def shutdown(): Unit = {
     executor.shutdown()
     channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
   }
-
+  override def close(): Unit = {
+    shutdown()
+  }
+  private def auth(): Unit = {
+    val token = blockingStub.auth(AuthRequest.newBuilder().setUserName(userName).setPassword(password).build()).getToken
+    if (token.isEmpty) {
+      logger.error(s"username or password wrong!")
+      throw new Exception("username or password wrong!")
+    }
+    blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
+  }
 }
