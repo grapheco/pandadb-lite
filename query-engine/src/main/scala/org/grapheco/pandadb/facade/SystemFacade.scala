@@ -1,6 +1,6 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx.types.structural.{LynxNode, LynxPropertyKey}
+import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxPropertyKey}
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.pandadb.util.Logging
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
@@ -10,13 +10,15 @@ import collection.mutable.ListBuffer
 import java.io.{Closeable, File}
 import java.security.SecureRandom
 import org.apache.commons.codec.binary.Base64.encodeBase64String
-
+import java.time.Instant
+import org.grapheco.pandadb.serializer.BaseSerializer
+import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, encodeString, encodeStringMap}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorage}
 import java.util.concurrent.atomic.AtomicInteger
 
 object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
-  private var status: AtomicInteger = new AtomicInteger(0) // o is running, 1 is closing
-
+  private val status: AtomicInteger = new AtomicInteger(0) // o is running, 1 is closing
   private val dbMap: TrieMap[String, GraphDatabaseService] = new TrieMap[String, GraphDatabaseService]()
   private val userDbMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]() //todo keep the first db active
 
@@ -39,7 +41,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     }
   }
 
-  private val sysDb: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system")
+  private val sysDb: GraphFacade = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
 
   if (isInit) {
     addDB("default")
@@ -60,6 +62,8 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     userDbMap.getOrElse(userName,{userDbMap.put(userName, new ListBuffer[String])})
     userDbMap(userName).append(dbName)
   }}})
+
+  private val rawDB = RocksDBStorage.getTXDB(s"$sysDbDataPath/rawData")
 
   def authenticateUser(name: String, passwd: String): Boolean = {
     sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
@@ -92,6 +96,46 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   def getUserActiveDb(userName: String) = {
     val dbName = userDbMap.get(userName).getOrElse(throw new Exception(s"User $userName has no db.")).head
     dbMap.get(dbName).get
+  }
+
+  def saveKeyValue(key: String, value: Any) ={
+    val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
+    txDB.put(encodeString(key), encodeAny(value), encodeString("kv"))
+    txDB.commit()
+    txDB.close()
+  }
+
+  def saveTimeSerialData(key: String, timeSerialValue: Array[(Instant, Any)]) = {
+    val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
+    timeSerialValue.foreach(v => {
+      txDB.put(encodeArray(Array(key, v._1.toEpochMilli)), encodeAny(v._2), encodeString("tkv"))
+    })
+    txDB.commit()
+    txDB.close()
+  }
+
+  def getKeyValue(key: String): Option[Any] ={
+    val binData = rawDB.rocksDB.get(rawDB.getCFHandler(encodeString("kv")), encodeString(key))
+    if (binData == null) return None
+    Some(BaseSerializer.decodeAny(binData))
+  }
+
+  //Time Range: [beginDatetime, endDatetime)
+  def getTimeSerialData(key: String, beginDatetime: Instant, endDatetime: Instant): Array[(Instant, Any)] ={
+    val beginKey = encodeArray(Array(key, beginDatetime.toEpochMilli))
+    val binDataItr = rawDB.rocksDB.newIterator(rawDB.getCFHandler(encodeString("tkv")))
+    binDataItr.seek(beginKey)
+    val timeSerialValue = collection.mutable.ArrayBuffer[(Instant, Any)]()
+    while(binDataItr.isValid) {
+      val keyTimeArray = BaseSerializer.decodeArray(binDataItr.key())
+      if (keyTimeArray(0).asInstanceOf[String] != key) return timeSerialValue.toArray
+      val curInstantTime = Instant.ofEpochMilli(keyTimeArray(1).asInstanceOf[Long])
+      if(! curInstantTime.isBefore(endDatetime)) return timeSerialValue.toArray
+      val data = BaseSerializer.decodeAny(binDataItr.value())
+      timeSerialValue.append((curInstantTime, data))
+      binDataItr.next()
+    }
+    timeSerialValue.toArray
   }
 
   override def close(): Unit = {

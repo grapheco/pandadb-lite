@@ -82,6 +82,30 @@ object PandaInstanceContext extends ContextMap {
 //    super.put[Object](s"$dbNmae/$objectName", instance)
 //  }
 
+  def setPrivateKeyFilePath(path: Option[String]): Unit = {
+    super.put("privateKeyFilePath", path)
+  }
+
+  def getPrivateKeyFilePath: Option[String] = {
+    super.getOption[String]("privateKeyFilePath")
+  }
+
+  def setCertChainFilePath(path: Option[String]): Unit = {
+    super.put("certChainFilePath", path)
+  }
+
+  def getCertChainFilePath: Option[String] = {
+    super.getOption[String]("certChainFilePath")
+  }
+
+  def setTrustCertCollectionFilePath(path: Option[String]): Unit = {
+    super.put("trustCertCollectionFilePath", path)
+  }
+
+  def getTrustCertCollectionFilePath: Option[String] = {
+    super.getOption[String]("trustCertCollectionFilePath")
+  }
+
   def setClientIPWhiteList(ipList: Option[String]): Unit = {
     super.put("clientIPWhiteList", ipList.toList.flatMap(_.split(',').map(_.trim)))
   }

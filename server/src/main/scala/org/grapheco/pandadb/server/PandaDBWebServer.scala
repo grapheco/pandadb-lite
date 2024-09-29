@@ -13,7 +13,7 @@ import io.netty.handler.stream.{ChunkedFile, ChunkedWriteHandler}
 import io.netty.util.CharsetUtil
 import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
-import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction}
+import org.grapheco.pandadb.facade.{GraphDatabaseService, PandaTransaction, SystemFacade}
 import org.grapheco.pandadb.util.Logging
 import org.json.{JSONArray, JSONObject}
 
@@ -27,8 +27,9 @@ import scala.collection.concurrent.TrieMap
  * @Data 2024/7/29 16:33
  * @Modified By:
  */
-class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) extends Logging{
+class PandaDBWebServer(port: Int, webPath: String) extends Logging{
 
+  private val db = SystemFacade.getUserActiveDb("panda") // TODO remove
   private var bossGroup: EventLoopGroup = _
   private var workerGroup: EventLoopGroup = _
   private val queryMap = new TrieMap[String,PandaTransaction]()
@@ -52,6 +53,7 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
               override def channelRead0(ctx: io.netty.channel.ChannelHandlerContext, req: FullHttpRequest): Unit = {
                 val uri = req.uri()
                 if(uri=="/query"){
+
                   val reqStr = req.content().toString(CharsetUtil.UTF_8)
                   logger.debug("web query and queryId "+ reqStr)
                   val jo = new JSONObject(reqStr)
@@ -245,6 +247,11 @@ class PandaDBWebServer(db: GraphDatabaseService, port: Int, webPath: String) ext
     }
   }
 
+  private def saveData(key: String, data: JSONObject) = {
+    data.to
+    SystemFacade.
+  }
+
   def stop(): Unit = {
     if (bossGroup != null) {
       bossGroup.shutdownGracefully()
@@ -274,7 +281,7 @@ object HttpServer {//todo move to test
   def main(args: Array[String]): Unit = {
     val port = 8080
     val db: GraphDatabaseService = GraphDataBaseBuilder.newEmbeddedDatabase("/Users/renhao/Downloads/graph.db")
-    val server = new PandaDBWebServer(db, port, "/Users/renhao/IdeaProjects/pandadb-lite/server/src/main/resources/web")
+    val server = new PandaDBWebServer(port, "/Users/renhao/IdeaProjects/pandadb-lite/server/src/main/resources/web")
     sys.addShutdownHook {
       db.close()
       server.stop()

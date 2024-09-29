@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.server
 
 import com.google.protobuf.ByteString
-import io.grpc.Server
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder
 import io.grpc.netty.shaded.io.netty.buffer.ByteBuf
 import io.grpc.stub.StreamObserver
@@ -15,13 +14,18 @@ import org.grapheco.pandadb.auth.AuthConstants
 import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
-
 import java.util.UUID
 import scala.collection.JavaConverters._
 import scala.collection.concurrent.TrieMap
 import java.util.concurrent._
 import scala.concurrent.duration._
-import java.util.concurrent.atomic.AtomicInteger
+import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts
+import io.grpc.Server
+import io.grpc.netty.shaded.io.netty.handler.ssl.{ClientAuth, SslProvider, SslContextBuilder, SslContext}
+import org.grapheco.pandadb.PandaInstanceContext
+
+import java.io.File
+
 
 /**
  * @Author: Airzihao
@@ -31,10 +35,13 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class PandaDBServer(bindPort: Int) extends Logging{
   private val _port: Int = bindPort
-  private val _rpcServer: Server = NettyServerBuilder.forPort(_port)
-    .maxInboundMessageSize(1024*1024*1024)
+  private val _rpcServerBuilder: NettyServerBuilder = NettyServerBuilder.forPort(_port)
+    .maxInboundMessageSize(1024 * 1024 * 1024)
     .addService(QueryServiceImpl)
-    .intercept(new AuthorizationServerInterceptor()).build()  // add the JwtServerInterceptor
+    .intercept(new AuthorizationServerInterceptor())  // add the JwtServerInterceptor
+  private val sslCxtOption = getSSLContext
+
+  private val _rpcServer: Server = {if (sslCxtOption.isEmpty) _rpcServerBuilder.build() else _rpcServerBuilder.sslContext(sslCxtOption.get).build()}
 
   def start(): Unit = {
     _rpcServer.start()
@@ -58,6 +65,18 @@ class PandaDBServer(bindPort: Int) extends Logging{
     _rpcServer.shutdown()
     logger.info("PandaDB server is stopped")
     true
+  }
+
+  private def getSSLContext: Option[SslContext] = {
+    val privateKeyFilePath = PandaInstanceContext.getPrivateKeyFilePath
+    if (privateKeyFilePath.isEmpty) return None
+    val sslClientContextBuilder: SslContextBuilder = SslContextBuilder.forServer(new File(PandaInstanceContext.getCertChainFilePath.get), new File(privateKeyFilePath.get))
+    val trustCertCollectionFilePath = PandaInstanceContext.getTrustCertCollectionFilePath
+    if (trustCertCollectionFilePath.nonEmpty) {
+      sslClientContextBuilder.trustManager(new File(trustCertCollectionFilePath.get))
+      sslClientContextBuilder.clientAuth(ClientAuth.REQUIRE)
+    }
+    Some(GrpcSslContexts.configure(sslClientContextBuilder, SslProvider.OPENSSL).build())
   }
 
 }

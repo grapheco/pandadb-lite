@@ -30,8 +30,7 @@ object PandaDBStarter extends Logging {
     _initContext(configFile)
     logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
-    val db = SystemFacade.getUserActiveDb("panda") // TODO remove
-    val webServer: PandaDBWebServer = new PandaDBWebServer(db, PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
+    val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
     val serverFuture = Future {
       try {
         server.start()
@@ -68,5 +67,8 @@ object PandaDBStarter extends Logging {
     PandaInstanceContext.setPort(Option(props.getProperty("port")).map(_.toInt))
     PandaInstanceContext.setWebPort(Option(props.getProperty("webPort")).map(_.toInt))
     PandaInstanceContext.setClientIPWhiteList(Option(props.getProperty("clientIPWhiteList")))
+    PandaInstanceContext.setPrivateKeyFilePath(Option(props.getProperty("privateKeyFilePath")))
+    PandaInstanceContext.setCertChainFilePath(Option(props.getProperty("certChainFilePath")))
+    PandaInstanceContext.setTrustCertCollectionFilePath(Option(props.getProperty("trustCertCollectionFilePath")))
   }
 }
