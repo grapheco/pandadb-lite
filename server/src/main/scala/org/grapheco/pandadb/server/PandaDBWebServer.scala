@@ -247,11 +247,6 @@ class PandaDBWebServer(port: Int, webPath: String) extends Logging{
     }
   }
 
-  private def saveData(key: String, data: JSONObject) = {
-    data.to
-    SystemFacade.
-  }
-
   def stop(): Unit = {
     if (bossGroup != null) {
       bossGroup.shutdownGracefully()

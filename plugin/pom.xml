@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.grapheco</groupId>
         <artifactId>PandaDB-Embedded</artifactId>
-        <version>0.5.0</version>
+        <version>0.5.1</version>
     </parent>
     <artifactId>pandadb-plugin</artifactId>
 
