@@ -37,46 +37,46 @@ case class RelationshipPropertyTransaction(db: KeyValueDBTransaction, relationsh
 class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransaction){
 
   def set(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = {
-    val shardKey = NodeSerializer.encodeShardKey(typeId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(typeId)
     val relationKeyValue = RelationshipSerializer.encodeDirectedRelationshipKey(fromId, typeId, toId)
     db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, REL_LABEL_ID), relationKeyValue, shardKey)
     props.foreach(kv=>db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, kv._1), BaseSerializer.encodeAny(kv._2), shardKey))
   }
   def set(relationship: StoredRelationship): Unit = {
     val relId = relationship.id
-    val shardKey = NodeSerializer.encodeShardKey(relationship.typeId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(relationship.typeId)
     val relationKeyValue = RelationshipSerializer.encodeDirectedRelationshipKey(relationship.from, relationship.typeId, relationship.to)
     db.put(RelationshipSerializer.encodeRelationshipPropKey(relId, REL_LABEL_ID), relationKeyValue, shardKey)
     relationship.props.foreach(kv => db.put(RelationshipSerializer.encodeRelationshipPropKey(relId, kv._1), kv._2, shardKey))
   }
 
   def set(relationshipId: RelationshipId, typeId: TypeId, propId: PropertyId, value: Any): Unit =
-    db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, propId), BaseSerializer.encodeAny(value), NodeSerializer.encodeShardKey(typeId))
+    db.put(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, propId), BaseSerializer.encodeAny(value), NodeSerializer.encodeShardKeyByLabel(typeId))
 
   def delete(relationshipId: RelationshipId): Unit =
     rocksDB.getShards()
-      .map(NodeSerializer.decodeShardKey(_))
+      .map(NodeSerializer.decodeShardKey2LabelId(_))
       .foreach(shardKey=>delete(relationshipId, shardKey))
 
   def delete(relationshipId: RelationshipId, propertyId: PropertyId, typeId: TypeId): Unit =
-    db.delete(RelationshipSerializer.encodeRelationshipPropKey(relationshipId,propertyId),NodeSerializer.encodeShardKey(typeId))
+    db.delete(RelationshipSerializer.encodeRelationshipPropKey(relationshipId,propertyId),NodeSerializer.encodeShardKeyByLabel(typeId))
 
   def delete(relationshipId: RelationshipId, typeId: TypeId): Unit = {//TODO update StatisticsStoreAPI._relPropCountById ...
     val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 0)
     val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, Int.MaxValue)
-    db.deleteRange(startId, endId, NodeSerializer.encodeShardKey(typeId))
+    db.deleteRange(startId, endId, NodeSerializer.encodeShardKeyByLabel(typeId))
   }
 
   def deleteProperties(relationshipId: RelationshipId, typeId: TypeId): Unit = {
     val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 1)
     val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, Int.MaxValue)
-    db.deleteRange(startId, endId, NodeSerializer.encodeShardKey(typeId))
+    db.deleteRange(startId, endId, NodeSerializer.encodeShardKeyByLabel(typeId))
   }
 
 
   def get(relationshipId: RelationshipId): Option[StoredRelationship] = {
     rocksDB.getShards()
-      .map(NodeSerializer.decodeShardKey(_))
+      .map(NodeSerializer.decodeShardKey2LabelId(_))
       .foreach(shardKey=>{
       val relStore = get(relationshipId, shardKey)
       if(relStore.nonEmpty) return relStore
@@ -84,7 +84,7 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
     None
   }
   def get(relationshipId: RelationshipId, typeId: TypeId): Option[StoredRelationship] = {
-    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
     val keyPrefix = BaseSerializer.encodeLong(relationshipId)
     iter.seek(keyPrefix)
     if(iter.isValid && iter.key().startsWith(keyPrefix)){
@@ -102,7 +102,7 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
   }
 
   def getRelationWithoutProperty(relationshipId: RelationshipId, typeId: TypeId): Option[(NodeId, NodeId)] = {
-    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
     val keyPrefix = BaseSerializer.encodeLong(relationshipId)
     iter.seek(keyPrefix)
     if(iter.isValid && iter.key().startsWith(keyPrefix)){
@@ -114,19 +114,19 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
   }
 
   def exist(relationshipId: RelationshipId): Boolean = rocksDB.getShards()
-    .map(NodeSerializer.decodeShardKey(_))
+    .map(NodeSerializer.decodeShardKey2LabelId(_))
     .forall(shardKey=>exist(relationshipId, shardKey))
 
   def exist(relationshipId: RelationshipId, typeId: TypeId): Boolean =
-    db.get(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, REL_LABEL_ID), NodeSerializer.encodeShardKey(typeId)) != null
+    db.get(RelationshipSerializer.encodeRelationshipPropKey(relationshipId, REL_LABEL_ID), NodeSerializer.encodeShardKeyByLabel(typeId)) != null
 
   def all(): Iterator[StoredRelationship] = {
-    rocksDB.getShards().map(NodeSerializer.decodeShardKey(_))
+    rocksDB.getShards().map(NodeSerializer.decodeShardKey2LabelId(_))
       .map(shardKey=>getByTypeId(shardKey)).iterator.flatten
   }
 
   def getRelIdByTypeId(typeId: TypeId): Iterator[RelationshipId] = {
-    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
     iter.seekToFirst()
     new Iterator[RelationshipId] {
       override def hasNext: Boolean = iter.isValid
@@ -143,7 +143,7 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
   }
 
   def getByTypeId(typeId: TypeId): Iterator[StoredRelationship] ={
-    val iter = db.newIterator(NodeSerializer.encodeShardKey(typeId))
+    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
     iter.seekToFirst()
     new Iterator[StoredRelationship] {
       override def hasNext: Boolean = {

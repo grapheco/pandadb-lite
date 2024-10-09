@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.storage
 
 import org.grapheco.pandadb.exception.{ConfigException, DBOpenException}
-import org.grapheco.pandadb.serializer.NodeSerializer
+import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.util.Logging
 import org.rocksdb._
 
@@ -74,11 +74,11 @@ object RocksDBStorage extends Logging{
         columnFamilyDescriptors.add(new ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY))
       }
       val columnFamilyHandles = new java.util.ArrayList[ColumnFamilyHandle]()
-      try {
+//      try {
         new RocksDBStorage(RocksDB.open(dbOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyHandles.asScala)
-      } catch {
-        case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
-      }
+//      } catch {
+//        case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
+//      }
 
     } else {
       logger.debug("read setting file")
@@ -115,11 +115,11 @@ object RocksDBStorage extends Logging{
       val columnFamilyHandles = new java.util.ArrayList[ColumnFamilyHandle]()
       val transactionDBOptions = new TransactionDBOptions()
       transactionDBOptions.setTransactionLockTimeout(30000)
-      try {
+//      try {
         new RocksDBStorageTX(TransactionDB.open(dbOptions, transactionDBOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyHandles.asScala)
-      } catch {
-        case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
-      }
+//      } catch {
+//        case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
+//      }
 
     } else {
       logger.debug("read setting file")
@@ -137,26 +137,29 @@ object RocksDBStorage extends Logging{
 class RocksDBStorage(val rocksDB: RocksDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) extends KeyValueDB {
 
   private val defaultHandler = rocksDB.getDefaultColumnFamily
-  private val cfHandlers = new ConcurrentHashMap[Int, ColumnFamilyHandle]()
-  columnFamilyHandles.foreach(handler=> cfHandlers.put(NodeSerializer.decodeShardKey(handler.getName), handler))
-  def getShards(): Array[Array[Byte]] = {
-    cfHandlers.values.toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName).toArray
-      .filter(x=> !x.sameElements(Array(100,101,102,97,117,108,116))) //filter defaultHandler
-  }
+  private val userColumnFamilyHandles = columnFamilyHandles.filter(x=> !(x.getName.sameElements(defaultHandler.getName)))
+  private val cfHandlers = new ConcurrentHashMap[Any, ColumnFamilyHandle]()
+  userColumnFamilyHandles.foreach(handler=> cfHandlers.put(BaseSerializer.decodeAny(handler.getName), handler))
+  def getShards(): Array[Array[Byte]] = cfHandlers.values().toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
 
   def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle = {
     if(cf==null) return defaultHandler
-    val cfLabel = NodeSerializer.decodeShardKey(cf)
-    val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
+    val cfValue = BaseSerializer.decodeAny(cf)
+    if (!cfValue.isInstanceOf[Int] && !cfValue.isInstanceOf[String]) throw new Exception("The name of ColumnFamily must be of int or string type")
+    val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
     if (handle != null) handle else synchronized {
-      val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
+      val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
       if(handle != null) handle else {
         val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
-        cfHandlers.put(cfLabel, newHandler)
+        cfHandlers.put(cfValue, newHandler)
         newHandler
       }
     }
   }
+
+//  def getBackupEngine(): BackupEngine = {
+//    BackupEngine.
+//  }
 
   override def get(key: Array[Byte], shardKey: Array[Byte]=null): Array[Byte] = {
     rocksDB.get(getCFHandler(shardKey), key)
@@ -174,7 +177,7 @@ class RocksDBStorage(val rocksDB: RocksDB, columnFamilyHandles:Seq[ColumnFamilyH
     val handler = getCFHandler(shardKey)
     rocksDB.dropColumnFamily(handler )
     rocksDB.destroyColumnFamilyHandle(handler)
-    cfHandlers.remove(NodeSerializer.decodeShardKey(shardKey))
+    cfHandlers.remove(NodeSerializer.decodeShardKey2LabelId(shardKey))
     getCFHandler(shardKey)
   }
 

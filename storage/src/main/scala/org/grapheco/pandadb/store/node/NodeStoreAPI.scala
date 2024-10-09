@@ -229,9 +229,9 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
         props = node.get.props
       }
       labelIds.foreach(lid => {
-        props.foreach(propKeyId => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(lid)).asInstanceOf[ColumnFamilyHandle]
+        props.foreach(propKeyId => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(lid)).asInstanceOf[ColumnFamilyHandle]
           ,NodeSerializer.encodeNodeKey(nid,propKeyId._1)))
-        nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(lid)).asInstanceOf[ColumnFamilyHandle],
+        nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(lid)).asInstanceOf[ColumnFamilyHandle],
           NodeSerializer.encodeNodeKey(nid,PROP_LABEL_ID))
         labelWB.delete(NodeSerializer.encodeNodeLabelKey(nid, lid))
       })
@@ -254,9 +254,9 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
         node =>
           val labels = node.labelIds.filter(_!=labelId)
           labels.foreach(label =>{
-            node.props.keys.foreach(propKey => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(label)).asInstanceOf[ColumnFamilyHandle]
+            node.props.keys.foreach(propKey => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(label)).asInstanceOf[ColumnFamilyHandle]
               , NodeSerializer.encodeNodeKey(node.id,propKey)))
-            nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(label)).asInstanceOf[ColumnFamilyHandle]
+            nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(label)).asInstanceOf[ColumnFamilyHandle]
               , NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID))
             labelWB.delete(NodeSerializer.encodeNodeLabelKey(node.id, label))
           })

@@ -109,14 +109,14 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
           val relation = _wrapEdge(lineArr)
           _countMapAdd(innerTaskRelCountByType, relation._4, 1L)
 
-          val cfHandler_stored = relationDB.getCFHandler(NodeSerializer.encodeShardKey(relation._4)).asInstanceOf[ColumnFamilyHandle]
+          val cfHandler_stored = relationDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(relation._4)).asInstanceOf[ColumnFamilyHandle]
           val relationKeyValue = RelationshipSerializer.encodeDirectedRelationshipKey(relation._2, relation._4, relation._3)
           storeBatch.put(cfHandler_stored,RelationshipSerializer.encodeRelationshipPropKey(relation._1, REL_LABEL_ID), relationKeyValue)
           relation._5.foreach(kv=> {
             storeBatch.put(cfHandler_stored, RelationshipSerializer.encodeRelationshipPropKey(relation._1, kv._1), BaseSerializer.encodeAny(kv._2))
           })
-          val cfHandler_in = inRelationDB.getCFHandler(NodeSerializer.encodeShardKey(relation._4)).asInstanceOf[ColumnFamilyHandle]
-          val cfHandler_out = outRelationDB.getCFHandler(NodeSerializer.encodeShardKey(relation._4)).asInstanceOf[ColumnFamilyHandle]
+          val cfHandler_in = inRelationDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(relation._4)).asInstanceOf[ColumnFamilyHandle]
+          val cfHandler_out = outRelationDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(relation._4)).asInstanceOf[ColumnFamilyHandle]
           inBatch.put(cfHandler_in, RelationshipSerializer.encodeDirectedRelationshipKey(relation._3, relation._4, relation._2), BaseSerializer.encodeLong(relation._1))
           outBatch.put(cfHandler_out, RelationshipSerializer.encodeDirectedRelationshipKey(relation._2, relation._4, relation._3), BaseSerializer.encodeLong(relation._1))
           labelBatch.put(BaseSerializer.encodeLong(relation._1), BaseSerializer.encodeInt(relation._4))

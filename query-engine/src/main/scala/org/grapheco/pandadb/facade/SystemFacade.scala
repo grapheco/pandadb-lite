@@ -10,10 +10,14 @@ import collection.mutable.ListBuffer
 import java.io.{Closeable, File}
 import java.security.SecureRandom
 import org.apache.commons.codec.binary.Base64.encodeBase64String
+import org.grapheco.lynx.LynxResult
+
 import java.time.Instant
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, encodeString, encodeStringMap}
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorage}
+import org.rocksdb.{BackupEngine, BackupEngineOptions, ColumnFamilyDescriptor, ColumnFamilyHandle, Env}
+
 import java.util.concurrent.atomic.AtomicInteger
 
 object SystemFacade extends Closeable with Logging{//TODO support add / del db.
@@ -63,7 +67,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     userDbMap(userName).append(dbName)
   }}})
 
-  private val rawDB = RocksDBStorage.getTXDB(s"$sysDbDataPath/rawData")
+  private lazy val rawDB = RocksDBStorage.getTXDB(s"$sysDbDataPath/rawData")
 
   def authenticateUser(name: String, passwd: String): Boolean = {
     sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
@@ -98,45 +102,157 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     dbMap.get(dbName).get
   }
 
-  def saveKeyValue(key: String, value: Any) ={
+  def saveKeyValue(catalog: String, key: String, value: Any) ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
     val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
-    txDB.put(encodeString(key), encodeAny(value), encodeString("kv"))
+    txDB.put(encodeString(key), encodeAny(value), encodeString(catalog))
     txDB.commit()
     txDB.close()
   }
 
-  def saveTimeSerialData(key: String, timeSerialValue: Array[(Instant, Any)]) = {
+  def saveTimeSerialData(catalog: String, key: String, timeSerialValue: Array[(Instant, Any)]) = {
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
     val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
     timeSerialValue.foreach(v => {
-      txDB.put(encodeArray(Array(key, v._1.toEpochMilli)), encodeAny(v._2), encodeString("tkv"))
+      txDB.put(encodeArray(Array(key, v._1.toEpochMilli)), encodeAny(v._2), encodeString(s"__ts__$catalog"))
     })
     txDB.commit()
     txDB.close()
   }
 
-  def getKeyValue(key: String): Option[Any] ={
-    val binData = rawDB.rocksDB.get(rawDB.getCFHandler(encodeString("kv")), encodeString(key))
+  def getKeyValue(catalog: String, key: String): Option[Any] ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val binData = rawDB.rocksDB.get(rawDB.getCFHandler(encodeString(catalog)), encodeString(key))
     if (binData == null) return None
     Some(BaseSerializer.decodeAny(binData))
   }
 
+  def getKeyValues(catalog: String): Array[(String, Any)] ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val itr = rawDB.rocksDB.newIterator(rawDB.getCFHandler(encodeString(catalog)))
+    itr.seekToFirst()
+    val arr = collection.mutable.ArrayBuffer[(String, Any)]()
+    while(itr.isValid) {
+      BaseSerializer.decodeAny(itr.key()) match {
+        case key: String =>
+          val value = BaseSerializer.decodeAny(itr.value())
+          arr.append((key, value))
+        case _ =>
+          itr.close()
+          return arr.toArray
+      }
+      itr.next()
+    }
+    itr.close()
+    arr.toArray
+  }
+
   //Time Range: [beginDatetime, endDatetime)
-  def getTimeSerialData(key: String, beginDatetime: Instant, endDatetime: Instant): Array[(Instant, Any)] ={
+  def getTimeSerialData(catalog: String, key: String, beginDatetime: Instant = Instant.MIN, endDatetime: Instant = Instant.MAX): Array[(Instant, Any)] ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val binDataItr = rawDB.rocksDB.newIterator(rawDB.getCFHandler(encodeString(s"__ts__$catalog")))
     val beginKey = encodeArray(Array(key, beginDatetime.toEpochMilli))
-    val binDataItr = rawDB.rocksDB.newIterator(rawDB.getCFHandler(encodeString("tkv")))
     binDataItr.seek(beginKey)
     val timeSerialValue = collection.mutable.ArrayBuffer[(Instant, Any)]()
     while(binDataItr.isValid) {
       val keyTimeArray = BaseSerializer.decodeArray(binDataItr.key())
-      if (keyTimeArray(0).asInstanceOf[String] != key) return timeSerialValue.toArray
+      if (keyTimeArray(0).asInstanceOf[String] != key) {
+        binDataItr.close()
+        return timeSerialValue.toArray
+      }
       val curInstantTime = Instant.ofEpochMilli(keyTimeArray(1).asInstanceOf[Long])
-      if(! curInstantTime.isBefore(endDatetime)) return timeSerialValue.toArray
+      if(! curInstantTime.isBefore(endDatetime)) {
+        binDataItr.close()
+        return timeSerialValue.toArray
+      }
       val data = BaseSerializer.decodeAny(binDataItr.value())
       timeSerialValue.append((curInstantTime, data))
       binDataItr.next()
     }
+    binDataItr.close()
     timeSerialValue.toArray
   }
+
+  //Time Range: [beginDatetime, endDatetime)
+  def getTimeSerialKeyValues(catalog: String, beginDatetime: Instant = Instant.MIN, endDatetime: Instant = Instant.MAX): Array[(String, Array[(Instant, Any)])] ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val cfHandler = rawDB.getCFHandler(encodeString(s"__ts__$catalog"))
+    val binDataItr = rawDB.rocksDB.newIterator(cfHandler)
+    binDataItr.seekToFirst()
+    val totalArr = collection.mutable.ArrayBuffer[(String, Array[(Instant, Any)])]()
+    var arr = collection.mutable.ArrayBuffer[(Instant, Any)]()
+    var curKey: String = null
+    while(binDataItr.isValid) {
+      BaseSerializer.decodeAny(binDataItr.key()) match {
+        case key: Array[_] =>
+          if(! key(0).isInstanceOf[String] || ! key(1).isInstanceOf[Long]) throw new Exception("key should always be of Array(string, long) type")
+          val testKey = key(0).asInstanceOf[String]
+          val curInstantTime = Instant.ofEpochMilli(key(1).asInstanceOf[Long])
+          if (curInstantTime.isBefore(beginDatetime)) {
+            val beginKey = encodeArray(Array(testKey, beginDatetime.toEpochMilli))
+            binDataItr.seek(beginKey)
+          } else if (!curInstantTime.isBefore(endDatetime)) {
+            val endKey = encodeArray(Array(testKey, Instant.MAX.toEpochMilli))
+            binDataItr.seekForPrev(endKey)
+            binDataItr.next()
+          } else {
+            val value = BaseSerializer.decodeAny(binDataItr.value())
+            if (curKey != testKey) {
+              if(curKey != null) {
+                totalArr.append((curKey, arr.toArray))
+                arr = collection.mutable.ArrayBuffer[(Instant, Any)]()
+              }
+              curKey = key(0).asInstanceOf[String]
+            }
+            arr.append((curInstantTime, value))
+            binDataItr.next()
+          }
+        case _ =>
+          if (arr.nonEmpty) totalArr.append((curKey, arr.toArray))
+          binDataItr.close()
+          return totalArr.toArray
+      }
+    }
+    if (arr.nonEmpty) totalArr.append((curKey, arr.toArray))
+    binDataItr.close()
+    totalArr.toArray
+  }
+
+  def deleteKeyValue(catalog: String, key: String) ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
+    txDB.delete(encodeString(key), encodeString(catalog))
+    txDB.commit()
+    txDB.close()
+  }
+
+  def deleteKeyValues(catalog: String) ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
+    txDB.deleteByShard(encodeString(catalog))
+    txDB.commit()
+    txDB.close()
+  }
+
+  def deleteTimeSerialData(catalog: String, key: String, beginDatetime: Instant = Instant.MIN, endDatetime: Instant = Instant.MAX) ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
+    txDB.deleteRange(encodeArray(Array(key, beginDatetime.toEpochMilli)), encodeArray(Array(key, endDatetime.toEpochMilli)), encodeString(s"__ts__$catalog"))
+    txDB.commit()
+    txDB.close()
+  }
+
+  def deleteTimeSerialKeyValues(catalog: String) ={
+    if(catalog.startsWith("__ts__")) throw new Error("catalog of kv cannot be start with the reserved keyword '__ts__'")
+    val txDB: KeyValueDBTransaction = rawDB.beginTransaction()
+    txDB.deleteByShard((encodeString(s"__ts__$catalog")))
+    txDB.commit()
+    txDB.close()
+  }
+
+//  def fullBackup()= {
+//    backupEngine.createNewBackup( , true)
+//  }
 
   override def close(): Unit = {
     if (status.get() == 1) return
