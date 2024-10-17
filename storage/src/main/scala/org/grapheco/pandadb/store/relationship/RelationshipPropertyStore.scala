@@ -2,10 +2,10 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId, TypeId}
-import org.grapheco.pandadb.store.storage.{RocksDBStorageTX, KeyValueDBTransaction}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.store.meta.IdGenerator
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 
 /**
  * @Author: Airzihao
@@ -15,8 +15,8 @@ import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTran
  */
 class RelationshipPropertyStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
 
-  override def beginTransaction(): RelationshipPropertyTransaction = {
-    val db = rocksDB.beginTransaction()
+  override def beginTransaction(transactionConfig: TransactionConfig): RelationshipPropertyTransaction = {
+    val db = rocksDB.beginTransaction(transactionConfig)
     val relationshipPropertyTX: RelationshipPropertyTX = new RelationshipPropertyTX(rocksDB, db)
     RelationshipPropertyTransaction(db, relationshipPropertyTX)
   }

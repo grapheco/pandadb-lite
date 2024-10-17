@@ -124,7 +124,7 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
         }
         catch {
           case e:Exception => logger.info(line.getAsString)
-            throw e
+            logger.error(e.getMessage)
         }
         )
         val f1: Future[Unit] = Future {
@@ -174,13 +174,13 @@ class SingleRelationFileImporter(file: String, importCmd: ImportCmd, globalArgs:
   }
 
   private def _wrapEdge(lineArr: Array[String]) = {
-    val relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
     val fromLabelId = lineArr(fromIdIndex).replace("\"","")
     val toLabelId = lineArr(toIdIndex).replace("\"","")
 
     val fromId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(fromLabel), fromLabelId))
     val toId: Long = decodeLong(globalArgs.nodeIdMapStore.get(PDBMetaData.getLabelId(toLabel), toLabelId))
 
+    val relId: Long = globalArgs.importerStatics.relCountAddBy(1L)
     val edgeType: Int = {
       if(labelIndex == -1){
         PDBMetaData.getTypeId(fileTypes)

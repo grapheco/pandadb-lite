@@ -5,7 +5,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import scala.collection.mutable
@@ -47,11 +47,11 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   def getPropertyKeyId(keyName: String): Option[Int] = propertyNameStore.id(keyName)
   def addPropertyKey(keyName: String): Int = propertyNameStore.getOrAddId(keyName)
 
-  def beginTransaction(): NodeStoreTransactionAPI = {
-    val nodeLabelTX: NodeLabelTX = nodeLabelStore.beginTransaction()
-    new NodeStoreTransactionAPI(nodeStore = nodeStore.beginTransaction(), nodeLabelTX
+  def beginTransaction(transactionConfig: TransactionConfig): NodeStoreTransactionAPI = {
+    val nodeLabelTX: NodeLabelTX = nodeLabelStore.beginTransaction(transactionConfig)
+    new NodeStoreTransactionAPI(nodeStore.beginTransaction(transactionConfig), nodeLabelTX
       , nodeLabelNameStore, propertyNameStore
-      , nodeDB = nodeDB, nodeLabelDB = nodeLabelDB, nodeDBPath = nodeDBPath)
+      , nodeDB = nodeDB, nodeLabelDB = nodeLabelDB, nodeDBPath)
   }
 
   def close(): Unit = {

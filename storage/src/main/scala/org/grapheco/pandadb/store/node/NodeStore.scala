@@ -5,7 +5,7 @@ import org.grapheco.pandadb.serializer.SpecialID.{NONE_LABEL_ID, PROP_LABEL_ID}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorage, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 import org.rocksdb.WriteBatch
 
 import scala.collection.mutable.ArrayBuffer
@@ -18,8 +18,8 @@ import scala.collection.mutable.ArrayBuffer
  */
 
 class NodeStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore{
-  def beginTransaction(): NodeStoreTransaction =
-    new NodeStoreTransaction(rocksDB, rocksDB.beginTransaction())
+  def beginTransaction(transactionConfig: TransactionConfig): NodeStoreTransaction =
+    new NodeStoreTransaction(rocksDB, rocksDB.beginTransaction(transactionConfig))
 
   def close(): Unit = rocksDB.close()
 }

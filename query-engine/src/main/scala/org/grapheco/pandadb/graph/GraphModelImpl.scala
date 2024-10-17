@@ -110,8 +110,8 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       }
     }}
     //TODO nodeStore and indices would become inconsistency with each other if this statement aborted due to exceptions or machine failure,
-    statisticsStore.increaseNodeCount(1)
-    labelIds.foreach(statisticsStore.increaseNodeLabelCount(_, 1))
+    statisticsStore.updateTask.increaseNodeCount(1)
+    labelIds.foreach(statisticsStore.updateTask.increaseNodeLabelCount(_, 1))
     nodeId
   }
 
@@ -121,8 +121,8 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
     val rel = StoredRelationship.createStoredRelationship(rid, from, to, labelId, props)
     relationStore.addRelation(rel)
-    statisticsStore.increaseRelationCount(1)
-    statisticsStore.increaseRelationTypeCount(labelId, 1)
+    statisticsStore.updateTask.increaseRelationCount(1)
+    statisticsStore.updateTask.increaseRelationTypeCount(labelId, 1)
     rid
   }
 
@@ -514,9 +514,9 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
       ids.toSeq.distinct.foreach { id =>
         try {
-          statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
+          statisticsStore.updateTask.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
           relationStore.deleteRelation(id.value.asInstanceOf[Long])
-          statisticsStore.decreaseRelations(1)
+          statisticsStore.updateTask.decreaseRelations(1)
         } catch {
           case e: NoSuchElementException => throw new RelationshipNotFoundException(e.getMessage)
         }
@@ -536,11 +536,11 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
               if(node.props.keys.toSeq.contains(propertyId))
                 indexHandler.deleteIndex(node.props.get(propertyId).get, id.value.asInstanceOf[Long])
             })
-          statisticsStore.decreaseNodes(1)
+          statisticsStore.updateTask.decreaseNodes(1)
         } catch {
           case e: NoSuchElementException => throw new org.grapheco.pandadb.exception.NodeNotFoundException(e.getMessage)
         }
-        labelIds.foreach { labelId => statisticsStore.decreaseNodeLabelCount(labelId, 1) }
+        labelIds.foreach { labelId => statisticsStore.updateTask.decreaseNodeLabelCount(labelId, 1) }
       }
       nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
     }
@@ -586,7 +586,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
           }
           labels.foreach(lynxNodeLabel => {
               val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-              statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
+              statisticsStore.updateTask.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
             }
           )
           nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
@@ -612,8 +612,8 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
           val typeId = relTypeNameToId(typeName.value).get
           val oldTypeId = relationStore.getRelationTypeIdByID(id.value.asInstanceOf[Long]).get
           relationStore.relSetType(id.toLynxInteger.value, typeId)
-          statisticsStore.decreaseRelationLabelCount(oldTypeId, 1)
-          statisticsStore.increaseRelationTypeCount(typeId, 1)
+          statisticsStore.updateTask.decreaseRelationLabelCount(oldTypeId, 1)
+          statisticsStore.updateTask.increaseRelationTypeCount(typeId, 1)
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
     }.toIterator
@@ -632,7 +632,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       id =>
         labels.foreach { label =>
           val labelId = nodeLabelNameToId(label.value).get
-          statisticsStore.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
+          statisticsStore.updateTask.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
         }
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }
@@ -652,8 +652,8 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
         id =>
           val typeId = relTypeNameToId(typeName.value).get
           relationStore.relRemoveType(id.toLynxInteger.value, typeId)
-          statisticsStore.decreaseRelationLabelCount(typeId, 1)
-          statisticsStore.decreaseRelations(1)
+          statisticsStore.updateTask.decreaseRelationLabelCount(typeId, 1)
+          statisticsStore.updateTask.decreaseRelations(1)
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
     }.toIterator
@@ -671,7 +671,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
       labels.foreach(lynxNodeLabel => {
         val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-        statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
+        statisticsStore.updateTask.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
       }
       )
 

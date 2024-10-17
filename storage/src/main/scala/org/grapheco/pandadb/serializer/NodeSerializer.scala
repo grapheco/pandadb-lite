@@ -33,14 +33,17 @@ object NodeSerializer extends AbstractNodeSerializer {
   }
 
   def encodeShardKey(labelId: Int): Array[Byte] ={
-    val buffer: ByteBuffer = ByteBuffer.allocate(4)
-    buffer.putInt(labelId)
-    buffer.array()
+    val buffer = allocator.directBuffer()
+    buffer.writeInt(labelId)
+    BaseSerializer.releaseBuf(buffer)
   }
 
   def decodeShardKey(byteArray: Array[Byte]): Int ={
-    val byteBuffer: ByteBuffer = ByteBuffer.wrap(byteArray)
-    byteBuffer.getInt
+    val _bytebuf = allocator.directBuffer()
+    _bytebuf.writeBytes(byteArray)
+    val labelID = _bytebuf.readInt()
+    _bytebuf.release()
+    labelID
   }
 
   //NodeLabelKey: [nodeId, labelId]

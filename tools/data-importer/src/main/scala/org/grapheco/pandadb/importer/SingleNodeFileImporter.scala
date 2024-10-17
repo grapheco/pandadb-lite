@@ -100,7 +100,7 @@ class SingleNodeFileImporter(file: String, importCmd: ImportCmd, globalArgs: Glo
           _countMapAdd(innerTaskNodeCountByLabel, label, 1L)
           labelBatch.put(NodeSerializer.encodeNodeLabelKey(node._1, label), Array.emptyByteArray)
           val shardKey = NodeSerializer.encodeShardKey(label)
-          val cfHandler = nodeDB.getCFHandler(shardKey).asInstanceOf[ColumnFamilyHandle]
+          val cfHandler = nodeDB.getCFHandler(shardKey)
           nodeBatch.put(cfHandler, NodeSerializer.encodeNodeKey(node._1,PROP_LABEL_ID), BaseSerializer.encodeAny(node._2))
           node._3.foreach(kv=>{
             nodeBatch.put(cfHandler, NodeSerializer.encodeNodeKey(node._1,kv._1), BaseSerializer.encodeAny(kv._2))

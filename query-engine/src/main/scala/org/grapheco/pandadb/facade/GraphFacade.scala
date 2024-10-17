@@ -5,8 +5,9 @@ import org.grapheco.pandadb.store.index.{IndexAPI, IndexTransaction}
 import org.grapheco.pandadb.store.meta.StatisticsStoreAPI
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI}
 import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, RelationshipStoreTX}
+import org.grapheco.pandadb.store.transaction.TransactionConfig
 
-import scala.concurrent.{Future, Await}
+import scala.concurrent.{Await, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration._
 
@@ -108,10 +109,10 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
 
   override def executeQueryWithTimeOut[T](cypher: String, f: LynxResult => T, duration: FiniteDuration): T = withTimeout[T](duration){executeQuery(cypher, f)}
 
-  override def beginTransaction(): PandaTransaction = {
-    val nodeStoreTX: NodeStoreTransactionAPI = nodeStoreAPI.beginTransaction()
-    val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction()
-    val indexTX: IndexTransaction = indexAPI.beginTransaction()
+  override def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): PandaTransaction = {
+    val nodeStoreTX: NodeStoreTransactionAPI = nodeStoreAPI.beginTransaction(transactionConfig)
+    val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction(transactionConfig)
+    val indexTX: IndexTransaction = indexAPI.beginTransaction(transactionConfig)
     val staticsStore = statisticsStoreAPI.newTransaction()
     new PandaTransactionImpl(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
   }
@@ -120,7 +121,6 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
     nodeStoreAPI.close()
     relationshipStoreAPI.close()
     indexAPI.close()
-    statisticsStoreAPI.flush()
     statisticsStoreAPI.close()
   }
 }

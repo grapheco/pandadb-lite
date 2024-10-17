@@ -28,7 +28,7 @@ object SerializerExtendedDataType extends Logging{
   val file = new File(pluginPath)
   if(!file.exists()) file.mkdirs()
   private val pluginManager = new PluginManager(pluginPath)
-  private val allTypes = pluginManager.typeManager.allTypes().asScala
+  private val allTypes = pluginManager.typeManager.allTypes().asScala.toList.sortBy(x=>x.toString)
 
   //TODO dataTypeID Limit of int size 128
   private var dataTypeID = 23

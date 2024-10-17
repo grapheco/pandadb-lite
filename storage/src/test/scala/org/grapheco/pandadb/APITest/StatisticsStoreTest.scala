@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.APITest
 
 import org.apache.commons.io.FileUtils
-import org.grapheco.pandadb.APITest.StatisticsStoreTest.{statisticsStoreAPI, statisticsStoreAPIStore}
+import org.grapheco.pandadb.APITest.StatisticsStoreTest.{statisticsStoreAPIStore}
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI, StatisticsTransaction}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
@@ -30,7 +30,6 @@ object StatisticsStoreTest {
 
 
   var statisticsStoreAPIStore: StatisticsStoreAPI = _
-  var statisticsStoreAPI: StatisticsTransaction = _
 
   @BeforeClass
   def onStart(): Unit = {
@@ -48,7 +47,6 @@ object StatisticsStoreTest {
 
     val statisticsDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.statisticsDB}")
     statisticsStoreAPIStore = new StatisticsStoreAPI(statisticsDB, nodeStore = nodeStoreAPI, relationshipStore = relationshipStoreAPI)
-    statisticsStoreAPI = statisticsStoreAPIStore.newTransaction()
   }
   @AfterClass
   def onClose(): Unit = {
@@ -71,8 +69,8 @@ class StatisticsStoreTest {
   def rollbackTest(): Unit = {
     val f1 = Future {
       val tx = statisticsStoreAPIStore.newTransaction()
-      statisticsStoreAPI.increaseNodeCount(12L)
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == 11L)
+      tx.updateTask.increaseNodeCount(12L)
+      Assert.assertTrue(tx.nodeCount == 11L)
       tx.rollback()
     }
 
@@ -80,7 +78,7 @@ class StatisticsStoreTest {
       Thread.sleep(200)
       val tx = statisticsStoreAPIStore.newTransaction()
 //      statisticsStoreAPI.snapshot()
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == -1L)
+      Assert.assertTrue(tx.nodeCount == -1L)
       tx.commit()
     }
 
@@ -92,14 +90,14 @@ class StatisticsStoreTest {
   def commitTest(): Unit = {
     val f1 = Future {
       val tx = statisticsStoreAPIStore.newTransaction()
-      statisticsStoreAPI.increaseNodeCount(12L)
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == 11L)
+      tx.updateTask.increaseNodeCount(12L)
+      Assert.assertTrue(tx.nodeCount == 11L)
       tx.commit()
     }
     val f2 = Future {
       Thread.sleep(200)
       val tx = statisticsStoreAPIStore.newTransaction()
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == 11L)
+      Assert.assertTrue(tx.nodeCount == 11L)
       tx.commit()
     }
 
@@ -111,15 +109,15 @@ class StatisticsStoreTest {
   def dirtyReadAndIsolationTest(): Unit = {
     val f1 = Future {
       val tx = statisticsStoreAPIStore.newTransaction()
-      statisticsStoreAPI.increaseRelationTypeCount(1, 12L)
-      Assert.assertTrue(statisticsStoreAPI.getRelationTypeCountMap.get(1).get == 12L)
+      tx.updateTask.increaseRelationTypeCount(1, 12L)
+      Assert.assertTrue(tx.getRelationTypeCountMap.get(1).get == 12L)
       tx.commit()
     }
 
     val f2 = Future {
       val tx = statisticsStoreAPIStore.newTransaction()
-      statisticsStoreAPI.increaseRelationTypeCount(1, 5L)
-      Assert.assertTrue(statisticsStoreAPI.getRelationTypeCountMap.get(1).get == 5L)
+      tx.updateTask.increaseRelationTypeCount(1, 5L)
+      Assert.assertTrue(tx.getRelationTypeCountMap.get(1).get == 5L)
       Thread.sleep(600)
       tx.rollback()
     }
@@ -127,7 +125,7 @@ class StatisticsStoreTest {
     val f3 = Future {
       Thread.sleep(300)
       val tx = statisticsStoreAPIStore.newTransaction()
-      Assert.assertTrue(statisticsStoreAPI.getRelationTypeCountMap.get(1).get == 12L)
+      Assert.assertTrue(tx.getRelationTypeCountMap.get(1).get == 12L)
       tx.commit()
     }
 
@@ -140,22 +138,22 @@ class StatisticsStoreTest {
   def concurrentTest(): Unit = {
     val f1 = Future {
       val tx = statisticsStoreAPIStore.newTransaction()
-      statisticsStoreAPI.increaseNodeCount(12L)
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == 11L)
+      tx.updateTask.increaseNodeCount(12L)
+      Assert.assertTrue(tx.nodeCount == 11L)
       tx.commit()
     }
 
     val f2 = Future {
       val tx = statisticsStoreAPIStore.newTransaction()
-      statisticsStoreAPI.increaseNodeCount(5L)
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == 4L)
+      tx.updateTask.increaseNodeCount(5L)
+      Assert.assertTrue(tx.nodeCount == 4L)
       tx.commit()
     }
 
     val f3 = Future {
       Thread.sleep(600)
       val tx = statisticsStoreAPIStore.newTransaction()
-      Assert.assertTrue(statisticsStoreAPI.nodeCount == 16L)
+      Assert.assertTrue(tx.nodeCount == 16L)
       tx.commit()
     }
 

@@ -2,10 +2,11 @@ package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, KeyConverter}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.util.Logging
 
 import java.util.concurrent.atomic.{AtomicInteger, AtomicLong}
 
-object PDBMetaData {
+object PDBMetaData extends Logging{
 
   private val _nodeIdAllocator: AtomicLong = new AtomicLong(0)
   private val _relationIdAllocator: AtomicLong = new AtomicLong(0)
@@ -54,12 +55,17 @@ object PDBMetaData {
   }
 
   def init(rocksDB: KeyValueDB): Unit = {
-    _nodeIdAllocator.set(BaseSerializer.decodeLong(rocksDB.get("_nodeIdAllocator".getBytes())))
-    _relationIdAllocator.set(BaseSerializer.decodeLong(rocksDB.get("_relationIdAllocator".getBytes())))
-    _indexIdAllocator.set(BaseSerializer.decodeInt(rocksDB.get("_indexIdAllocator".getBytes())))
-    _propIdManager.init(rocksDB.get("_propIdManager".getBytes()))
-    _typeIdManager.init(rocksDB.get("_typeIdManager".getBytes()))
-    _labelIdManager.init(rocksDB.get("_labelIdManager".getBytes()))
+    try{
+      _nodeIdAllocator.set(BaseSerializer.decodeLong(rocksDB.get("_nodeIdAllocator".getBytes())))
+      _relationIdAllocator.set(BaseSerializer.decodeLong(rocksDB.get("_relationIdAllocator".getBytes())))
+      _indexIdAllocator.set(BaseSerializer.decodeInt(rocksDB.get("_indexIdAllocator".getBytes())))
+      _propIdManager.init(rocksDB.get("_propIdManager".getBytes()))
+      _typeIdManager.init(rocksDB.get("_typeIdManager".getBytes()))
+      _labelIdManager.init(rocksDB.get("_labelIdManager".getBytes()))
+    }catch {
+      case e: Exception => logger.warn("Metadata information initialization failed")
+        logger.error("Error occurred ", e)
+    }
   }
 
   def isPropExists(prop: String): Boolean = _propIdManager.isNameExists(prop)

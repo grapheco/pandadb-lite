@@ -2,7 +2,7 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.store.meta.{DBNameMap, PropertyNameStore, RelationMetaStore, RelationMetaStoreTransaction, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 
 import scala.collection.mutable
 
@@ -52,12 +52,12 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   def getPropertyKeyId(keyName: String): Option[Int] = propertyNameStore.id(keyName)
   def addPropertyKey(keyName: String): Int = propertyNameStore.getOrAddId(keyName)
 
-  override def beginTransaction(): RelationshipStoreTX = {
+  override def beginTransaction(transactionConfig: TransactionConfig): RelationshipStoreTX = {
 
-    new RelationshipStoreTX(relationStore.beginTransaction()
-      , inRelationStore = inRelationStore.beginTransaction()
-      , outRelationStore = outRelationStore.beginTransaction()
-      , relationLabelStoreTX = relationLabelStore.beginTransaction()
+    new RelationshipStoreTX(relationStore.beginTransaction(transactionConfig)
+      , inRelationStore = inRelationStore.beginTransaction(transactionConfig)
+      , outRelationStore = outRelationStore.beginTransaction(transactionConfig)
+      , relationLabelStoreTX = relationLabelStore.beginTransaction(transactionConfig)
       , relationshipTypeNameStore, propertyNameStore)
   }
 

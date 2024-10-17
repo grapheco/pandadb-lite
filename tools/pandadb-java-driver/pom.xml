@@ -49,6 +49,11 @@
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.lihaoyi</groupId>
+            <artifactId>ammonite_2.12.8</artifactId>
+            <version>3.0.0-M0-71-1e75159e</version>
+        </dependency>
     </dependencies>
 
     <build>

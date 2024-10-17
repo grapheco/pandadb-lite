@@ -42,6 +42,8 @@ object RocksDBStorage extends Logging{
     .setMaxBytesForLevelMultiplier(10)
     .setTargetFileSizeBase(256L * 1024L * 1024L) // maxBytesForLevelBase / 10 or 15
     .setTargetFileSizeMultiplier(2)
+    .setEnableBlobFiles(true) // enable key-value separation
+    .setBlobFileSize(1024*1024*500) // Key value separation threshold 500MB
 
 
   def checkDir(path: String): Unit = {
@@ -66,16 +68,16 @@ object RocksDBStorage extends Logging{
       logger.debug("use default setting")
 
       val dbOptions: DBOptions = new DBOptions(options)
-
+      val columnFamilyOptions = new ColumnFamilyOptions(options)
       val columnFamilyNames: java.util.List[Array[Byte]] = RocksDB.listColumnFamilies(options, path)
       val columnFamilyDescriptors:java.util.List[ColumnFamilyDescriptor] = new java.util.ArrayList[ColumnFamilyDescriptor]
-      columnFamilyNames.forEach(n=>columnFamilyDescriptors.add(new ColumnFamilyDescriptor(n)))
+      columnFamilyNames.forEach(n=>columnFamilyDescriptors.add(new ColumnFamilyDescriptor(n, columnFamilyOptions)))
       if(columnFamilyDescriptors.size()==0) {
-        columnFamilyDescriptors.add(new ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY))
+        columnFamilyDescriptors.add(new ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, columnFamilyOptions))
       }
       val columnFamilyHandles = new java.util.ArrayList[ColumnFamilyHandle]()
       try {
-        new RocksDBStorage(RocksDB.open(dbOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyHandles.asScala)
+        new RocksDBStorage(RocksDB.open(dbOptions, path, columnFamilyDescriptors, columnFamilyHandles), options, columnFamilyHandles.asScala)
       } catch {
         case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
       }
@@ -86,7 +88,7 @@ object RocksDBStorage extends Logging{
       if (!rocksFile.exists()) throw new ConfigException("rocksdb config file not exist...")
       val options = new RocksDBConfigBuilder(rocksFile).getOptions()
       val db = RocksDB.open(options, path)
-      new RocksDBStorage(db)
+      new RocksDBStorage(db, options)
     }
   }
 
@@ -105,18 +107,20 @@ object RocksDBStorage extends Logging{
       logger.debug("use default setting")
 
       val dbOptions: DBOptions = new DBOptions(options)
-
+      val columnFamilyOptions = new ColumnFamilyOptions(options)
       val columnFamilyNames: java.util.List[Array[Byte]] = RocksDB.listColumnFamilies(options, path)
       val columnFamilyDescriptors:java.util.List[ColumnFamilyDescriptor] = new java.util.ArrayList[ColumnFamilyDescriptor]
-      columnFamilyNames.forEach(n=>columnFamilyDescriptors.add(new ColumnFamilyDescriptor(n)))
+      columnFamilyNames.forEach(n=>{
+        columnFamilyDescriptors.add(new ColumnFamilyDescriptor(n, columnFamilyOptions))
+      })
       if(columnFamilyDescriptors.size()==0) {
-        columnFamilyDescriptors.add(new ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY))
+        columnFamilyDescriptors.add(new ColumnFamilyDescriptor(RocksDB.DEFAULT_COLUMN_FAMILY, columnFamilyOptions))
       }
       val columnFamilyHandles = new java.util.ArrayList[ColumnFamilyHandle]()
       val transactionDBOptions = new TransactionDBOptions()
       transactionDBOptions.setTransactionLockTimeout(30000)
       try {
-        new RocksDBStorageTX(TransactionDB.open(dbOptions, transactionDBOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyHandles.asScala)
+        new RocksDBStorageTX(TransactionDB.open(dbOptions, transactionDBOptions, path, columnFamilyDescriptors, columnFamilyHandles), options, columnFamilyHandles.asScala)
       } catch {
         case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
       }
@@ -129,12 +133,12 @@ object RocksDBStorage extends Logging{
       val transactionDBOptions = new TransactionDBOptions()
       transactionDBOptions.setTransactionLockTimeout(30000)
       val db = TransactionDB.open(options, transactionDBOptions, path)
-      new RocksDBStorageTX(db)
+      new RocksDBStorageTX(db,options)
     }
   }
 }
 
-class RocksDBStorage(val rocksDB: RocksDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) extends KeyValueDB {
+class RocksDBStorage(val rocksDB: RocksDB, options: Options,columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) extends KeyValueDB {
 
   private val defaultHandler = rocksDB.getDefaultColumnFamily
   private val cfHandlers = new ConcurrentHashMap[Int, ColumnFamilyHandle]()
@@ -144,6 +148,7 @@ class RocksDBStorage(val rocksDB: RocksDB, columnFamilyHandles:Seq[ColumnFamilyH
       .filter(x=> !x.sameElements(Array(100,101,102,97,117,108,116))) //filter defaultHandler
   }
 
+  private val otherCFOptions = new ColumnFamilyOptions(options)
   def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle = {
     if(cf==null) return defaultHandler
     val cfLabel = NodeSerializer.decodeShardKey(cf)
@@ -151,7 +156,7 @@ class RocksDBStorage(val rocksDB: RocksDB, columnFamilyHandles:Seq[ColumnFamilyH
     if (handle != null) handle else synchronized {
       val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
       if(handle != null) handle else {
-        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
+        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf, otherCFOptions))
         cfHandlers.put(cfLabel, newHandler)
         newHandler
       }

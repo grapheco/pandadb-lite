@@ -9,7 +9,7 @@ package org.grapheco.pandadb.store.transaction
 
 trait InternalTransactionalStore {
 
-  def beginTransaction(): InternalTransaction
+  def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): InternalTransaction
 
   def close(): Unit
 }

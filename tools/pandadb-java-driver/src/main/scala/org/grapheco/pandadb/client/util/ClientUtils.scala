@@ -30,7 +30,7 @@ object ClientUtils {
         .map(kv => (kv._1, kv._2.value.asInstanceOf[Long].toInt))
       byteBuf.clear()
     }
-    if(columnMap.isEmpty){
+    if(columnMap.isEmpty && response.hasNext){
       val exceptionLynxMessage = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(response.next().getResultInBytes.toByteArray))
       byteBuf.clear()
       exceptionLynxMessage match {
@@ -39,7 +39,13 @@ object ClientUtils {
       }
     }
     val recordSeq: Iterator[Seq[LynxValue]] = response.map(resp =>{
-      val seqValues = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray)).asInstanceOf[LynxList].value
+      val record = lynxValueDeserializer.decodeLynxValue(byteBuf.writeBytes(resp.getResultInBytes.toByteArray))
+      var seqValues: List[LynxValue] = List.empty[LynxValue]
+      record match {
+        case v : LynxList => seqValues = v.value
+        case v : LynxString => throw new ServerException(v.value)
+        case _ =>
+      }
       byteBuf.clear()
       seqValues
     })

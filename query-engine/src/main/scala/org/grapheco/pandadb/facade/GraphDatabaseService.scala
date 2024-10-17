@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.facade
 
 import org.grapheco.lynx.LynxResult
+import org.grapheco.pandadb.store.transaction.TransactionConfig
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -28,7 +29,7 @@ trait GraphDatabaseService {
 
   def executeQueryWithTimeOut[T](cypher:String, f:LynxResult => T, duration: FiniteDuration, params: Map[String, Any]): T
 
-  def beginTransaction(): PandaTransaction
+  def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): PandaTransaction
 
   def close(): Unit
 

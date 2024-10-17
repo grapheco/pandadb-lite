@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.meta
 
-import org.grapheco.pandadb.store.storage.{RocksDBStorageTX, KeyValueDBTransaction}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 
 /**
  * @Author renhao
@@ -10,7 +10,7 @@ import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTran
  * @Modified By:
  */
 class RelationMetaStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
-  def beginTransaction(): RelationMetaStoreTransaction = {
+  def beginTransaction(transactionConfig: TransactionConfig): RelationMetaStoreTransaction = {
     val metaDB = rocksDB.beginTransaction()
     RelationMetaStoreTransaction(metaDB, new RelationshipTypeNameStore(metaDB), new PropertyNameStore(metaDB))
   }

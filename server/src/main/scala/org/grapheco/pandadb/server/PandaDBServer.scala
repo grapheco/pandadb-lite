@@ -76,10 +76,10 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf,LynxMap(Map.empty[String,LynxValue])))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
-    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(e.getMessage)))
+    val errorMessage = if(e.getMessage!=null) e.getMessage else e.getCause.getMessage
+    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(errorMessage)))
     responseObserver.onNext(QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(errorBytes)).build())
     responseObserver.onCompleted()
-    throw e
   }
 
   private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
@@ -87,12 +87,12 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
     val columns = lynxResult.columns().zipWithIndex.toMap
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv=>(kv._1,LynxValue(kv._2))))))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
-    responseObserver.onNext(resp)
     val queryResultIter = lynxResult.records()
     if(!queryResultIter.hasNext){
       // Have to mkString here, or the query would not be executed.
       logger.debug(s"Query result data is empty ${queryResultIter.mkString}")
     }
+    responseObserver.onNext(resp)
     while (queryResultIter.hasNext) {
       //ToDo LynxRecord toMap() Confused key value correspondence
       val record = queryResultIter.next()
@@ -168,7 +168,9 @@ class QueryServiceImpl(db: GraphDatabaseService) extends PandaQueryServiceGrpc.P
         val queryResult = pandaTransaction.executeQuery(queryStat, params)
         buildQueryResponseObserver(queryResult, responseObserver)
       }catch {
-        case e: Exception => buildErrorQueryResponseObserver(e, responseObserver)
+        case e: Exception =>
+          logger.error("Error occurred ", e)
+          buildErrorQueryResponseObserver(e, responseObserver)
       }
     })
     val threadId = thread.getId

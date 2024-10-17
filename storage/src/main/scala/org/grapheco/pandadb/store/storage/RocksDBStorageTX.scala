@@ -1,10 +1,10 @@
 package org.grapheco.pandadb.store.storage
 
 import org.grapheco.pandadb.serializer.NodeSerializer
-import org.grapheco.pandadb.store.transaction.{PandaIllegalStateException, TransactionState}
+import org.grapheco.pandadb.store.transaction.{IsolationLevel, PandaIllegalStateException, TransactionConfig, TransactionState}
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
 import org.grapheco.pandadb.store.transaction.TransactionState.{COMMITTED, PREPARED, ROLLEDBACK}
-import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
+import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, Options, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
 
@@ -14,19 +14,17 @@ import java.util.concurrent.ConcurrentHashMap
  * @Data 2024/7/4 10:25
  * @Modified By:
  */
-class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty){
-
+class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty){
   private val defaultHandler = rocksDB.getDefaultColumnFamily
   private val cfHandlers = new ConcurrentHashMap[Int, ColumnFamilyHandle]()
   columnFamilyHandles.foreach(handler=> cfHandlers.put(NodeSerializer.decodeShardKey(handler.getName), handler))
-  val readOptions = new ReadOptions()
   def getShards(): Array[Array[Byte]] = {
-    cfHandlers.values.toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName).toArray
+    cfHandlers.values.toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
       .filter(x=> !x.sameElements(Array(100,101,102,97,117,108,116))) //filter defaultHandler
   }
-
-  def beginTransaction(): KeyValueDBTransaction = {
-    val lazyTransaction = new LazyTransaction(rocksDB)
+  def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): KeyValueDBTransaction = {
+    val readOptions = transactionConfig.readOptions
+    val lazyTransaction = new LazyTransaction(rocksDB, readOptions, transactionConfig)
     lazy val tx: Transaction = lazyTransaction.initialized
     new KeyValueDBTransaction {
       //TODO check TransactionState before commit or rollback Otherwise
@@ -137,6 +135,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
     }
   }
 
+  private val otherCFOptions = new ColumnFamilyOptions(options)
   def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle = {
     if(cf==null) return defaultHandler
     val cfLabel = NodeSerializer.decodeShardKey(cf)
@@ -144,7 +143,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
     if (handle != null) handle else synchronized {
       val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
       if(handle != null) handle else {
-        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
+        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf, otherCFOptions))
         cfHandlers.put(cfLabel, newHandler)
         newHandler
       }
@@ -173,7 +172,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
     rocksDB.close()
   }
 }
-class LazyTransaction(rocksDB: TransactionDB){
+class LazyTransaction(rocksDB: TransactionDB, readOptions: ReadOptions, transactionConfig: TransactionConfig){
   private var _initialized = false
   var tx: Transaction = _
   def initialized: Transaction = synchronized {
@@ -181,9 +180,16 @@ class LazyTransaction(rocksDB: TransactionDB){
     else{
       _initialized = true
       val txnOptions = new TransactionOptions()
-        .setExpiration(1000*60*60) //Default transaction timeout of one hour
-      val writeOptions: WriteOptions = new WriteOptions()
+        .setExpiration(transactionConfig.lockTimeout)
+        .setLockTimeout(transactionConfig.lockTimeout)
+      val writeOptions: WriteOptions = transactionConfig.writeOption
       tx = rocksDB.beginTransaction(writeOptions, txnOptions)
+      transactionConfig.isolationLevel match {
+        case IsolationLevel.RepeatableRead =>
+          tx.setSnapshot()
+          readOptions.setSnapshot(tx.getSnapshot)
+        case _ =>
+      }
       tx
     }
   }
