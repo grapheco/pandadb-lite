@@ -70,11 +70,11 @@ class PandaDBServer(bindPort: Int) extends Logging{
 
   private def getSSLContext: Option[SslContext] = {
     val privateKeyFilePath = PandaInstanceContext.getPrivateKeyFilePath
-    if (privateKeyFilePath.isEmpty) return None
-    val sslClientContextBuilder: SslContextBuilder = SslContextBuilder.forServer(new File(PandaInstanceContext.getCertChainFilePath.get), new File(privateKeyFilePath.get))
+    if (privateKeyFilePath == null) return None
+    val sslClientContextBuilder: SslContextBuilder = SslContextBuilder.forServer(new File(PandaInstanceContext.getCertChainFilePath), new File(privateKeyFilePath))
     val trustCertCollectionFilePath = PandaInstanceContext.getTrustCertCollectionFilePath
     if (trustCertCollectionFilePath.nonEmpty) {
-      sslClientContextBuilder.trustManager(new File(trustCertCollectionFilePath.get))
+      sslClientContextBuilder.trustManager(new File(trustCertCollectionFilePath))
       sslClientContextBuilder.clientAuth(ClientAuth.REQUIRE)
     }
     Some(GrpcSslContexts.configure(sslClientContextBuilder, SslProvider.OPENSSL).build())

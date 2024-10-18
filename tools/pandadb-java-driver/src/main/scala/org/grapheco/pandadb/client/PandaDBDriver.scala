@@ -2,10 +2,12 @@ package org.grapheco.pandadb.client
 
 import io.grpc.StatusRuntimeException
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
+import org.apache.commons.codec.binary.Base64.encodeBase64String
 import org.grapheco.pandadb.network.Query.{AuthRequest, HeartbeatRequest}
 import org.grapheco.pandadb.network.PandaQueryServiceGrpc
 import org.grapheco.pandadb.util.Logging
 
+import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -71,4 +73,19 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
     }
     blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
   }
+
+  def addUserDB(userName: String, passwd: String, defaultDBName: String) = {
+    val salt = new SecureRandom().nextInt(1000)
+    val messageDigest = java.security.MessageDigest.getInstance("MD5")
+    val passwdMD = messageDigest.digest((passwd+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+    val ses = session()
+    val tx = session.beginTransaction()
+    tx.executeQuery(s"Create (u:USER {name: '$userName', password: '${encodeBase64String(passwdMD)}', salt: '$salt'})")
+    tx.executeQuery(s"Create (d:DB{name: '$defaultDBName'})")
+    tx.executeQuery(s"Match (u:USER {name: '$userName'}), (d:DB{name:'$defaultDBName'}) Create (u)-[:OWN]->(d)")
+    tx.commit()
+    tx.close()
+    ses.close()
+  }
+
 }

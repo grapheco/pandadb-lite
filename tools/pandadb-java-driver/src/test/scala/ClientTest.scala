@@ -20,8 +20,9 @@ import scala.concurrent.Future
 object ClientTest {
   PandaInstanceContext.setClientIPWhiteList(Some("127.0.0.1/32"))
   val testConnectionPort = 7898
-  val dbPath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
-  PandaInstanceContext.setDataPath(Option(dbPath))
+  val confPath: String = s"${TestUtils.getModuleRootPath}/testSpace/pandadb.conf"
+  val pandaHomePath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
+  PandaInstanceContext.initialize(confPath, pandaHomePath)
   val server: PandaDBServer = new PandaDBServer(testConnectionPort)
   @BeforeClass
   def init(): Unit = {
@@ -32,8 +33,8 @@ object ClientTest {
   @AfterClass
   def after(): Unit = {
     server.shutdown
-    val dbFile: File = new File(dbPath)
-    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
+    val dbFile: File = new File(pandaHomePath)
+    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(pandaHomePath)
   }
 }
 class ClientTest {
@@ -57,9 +58,26 @@ class ClientTest {
 
   @Test
   def testUsage(): Unit = {
-    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")//default db user
     val session = client.session()
-    session.run("create (a:DB{name: 'panda1', id:1})-[:use]->(b:RocksDB1);")
+    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:test);")
+    val tx = session.beginTransaction()
+    val result: LynxResult = tx.executeQuery("Match c = (n)-[r]-(p) Return n.id, n.name, n, r, c")
+    result.show()
+    tx.commit()
+    tx.close()
+    session.close()
+    client.shutdown()
+  }
+
+  @Test
+  def testDBCreate(): Unit = {
+    val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin")
+    sysClient.addUserDB("panda1", "panda", "panda1")
+    sysClient.close()
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda1", "panda")
+    val session = client.session()
+    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:test);")
     val tx = session.beginTransaction()
     val result: LynxResult = tx.executeQuery("Match c = (n)-[r]-(p) Return n.id, n.name, n, r, c")
     result.show()

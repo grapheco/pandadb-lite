@@ -98,28 +98,28 @@ object PandaInstanceContext extends ContextMap {
 //    super.put[Object](s"$dbNmae/$objectName", instance)
 //  }
 
-  def setPrivateKeyFilePath(path: Option[String]): Unit = {
+  def setPrivateKeyFilePath(path: String): Unit = {
     super.put("privateKeyFilePath", path)
   }
 
-  def getPrivateKeyFilePath: Option[String] = {
-    super.getOption[String]("privateKeyFilePath")
+  def getPrivateKeyFilePath: String = {
+    super.getOption[String]("privateKeyFilePath").get
   }
 
-  def setCertChainFilePath(path: Option[String]): Unit = {
+  def setCertChainFilePath(path: String): Unit = {
     super.put("certChainFilePath", path)
   }
 
-  def getCertChainFilePath: Option[String] = {
-    super.getOption[String]("certChainFilePath")
+  def getCertChainFilePath: String = {
+    super.getOption[String]("certChainFilePath").get
   }
 
-  def setTrustCertCollectionFilePath(path: Option[String]): Unit = {
+  def setTrustCertCollectionFilePath(path: String): Unit = {
     super.put("trustCertCollectionFilePath", path)
   }
 
-  def getTrustCertCollectionFilePath: Option[String] = {
-    super.getOption[String]("trustCertCollectionFilePath")
+  def getTrustCertCollectionFilePath: String = {
+    super.getOption[String]("trustCertCollectionFilePath").get
   }
 
   def setClientIPWhiteList(ipList: Option[String]): Unit = {
@@ -139,9 +139,9 @@ object PandaInstanceContext extends ContextMap {
     PandaInstanceContext.setPort(Option(props.getProperty("port")).map(_.toInt))
     PandaInstanceContext.setWebPort(Option(props.getProperty("webPort")).map(_.toInt))
     PandaInstanceContext.setClientIPWhiteList(Option(props.getProperty("clientIPWhiteList")))
-    PandaInstanceContext.setPrivateKeyFilePath(Option(props.getProperty("privateKeyFilePath")))
-    PandaInstanceContext.setCertChainFilePath(Option(props.getProperty("certChainFilePath")))
-    PandaInstanceContext.setTrustCertCollectionFilePath(Option(props.getProperty("trustCertCollectionFilePath")))
+    PandaInstanceContext.setPrivateKeyFilePath(props.getProperty("privateKeyFilePath"))
+    PandaInstanceContext.setCertChainFilePath(props.getProperty("certChainFilePath"))
+    PandaInstanceContext.setTrustCertCollectionFilePath(props.getProperty("trustCertCollectionFilePath"))
   }
 
 }

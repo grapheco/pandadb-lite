@@ -48,6 +48,9 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   private val sysDb: GraphFacade = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
 
   if (isInit) {
+    addDB("system")
+    addUser("system", "admin")
+    addPrivilege("system", "system", "OWN")
     addDB("default")
     addUser("panda", "panda")
     addPrivilege("panda", "default", "OWN")
@@ -102,7 +105,8 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     dbUserMap
   }
 
-  def getOrStartDBService(dbName: String) = {
+  def getOrStartDBService(dbName: String): GraphDatabaseService = {
+    if (dbName == "system") return sysDb
     dbMap.getOrElse(dbName, {
       val dbService = GraphDataBaseBuilder.newEmbeddedDatabase(s"$dataPath/$dbName", dbName)
       dbMap.put(dbName, dbService)
