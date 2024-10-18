@@ -14,6 +14,7 @@ import org.grapheco.pandadb.auth.AuthConstants
 import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.Logging
+
 import java.util.UUID
 import scala.collection.JavaConverters._
 import scala.collection.concurrent.TrieMap
@@ -21,7 +22,7 @@ import java.util.concurrent._
 import scala.concurrent.duration._
 import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts
 import io.grpc.Server
-import io.grpc.netty.shaded.io.netty.handler.ssl.{ClientAuth, SslProvider, SslContextBuilder, SslContext}
+import io.grpc.netty.shaded.io.netty.handler.ssl.{ClientAuth, SslContext, SslContextBuilder, SslProvider}
 import org.grapheco.pandadb.PandaInstanceContext
 
 import java.io.File
@@ -93,9 +94,9 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   private val checkInterval = 5.seconds.toMillis
   private val timeout = 10.seconds.toMillis
 
-  private def buildErrorQueryResponseObserver(e:Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+  private def buildErrorQueryResponseObserver(e: Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
-    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf,LynxMap(Map.empty[String,LynxValue])))
+    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(Map.empty[String, LynxValue])))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
     val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(e.getMessage)))
@@ -107,11 +108,11 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     val columns = lynxResult.columns().zipWithIndex.toMap
-    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv=>(kv._1,LynxValue(kv._2))))))
+    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv => (kv._1, LynxValue(kv._2))))))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
     val queryResultIter = lynxResult.records()
-    if(!queryResultIter.hasNext){
+    if (!queryResultIter.hasNext) {
       // Have to mkString here, or the query would not be executed.
       logger.debug(s"Query result data is empty ${queryResultIter.mkString}")
     }
@@ -131,7 +132,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     val name = request.getUserName
     val password = request.getPassword
     logger.info(s"Auth request for user $name")
-    val token: String =  if (SystemFacade.authenticateUser(name, password)) {
+    val token: String = if (SystemFacade.authenticateUser(name, password)) {
       Jwts.builder.setSubject(name).signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
     } else {
       ""
@@ -145,9 +146,9 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
                      responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val queryStat: String = request.getStatement
     val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
-    val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
+    val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
     logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    getUserDb.executeQuery[Unit](queryStat, l=>buildQueryResponseObserver(l, responseObserver),params)
+    getUserDb.executeQuery[Unit](queryStat, l => buildQueryResponseObserver(l, responseObserver), params)
   }
 
   override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
@@ -160,8 +161,8 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
         if (now - lastActive > timeout) {
           activeClients.remove(channelId)
           clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction])
-            .foreach(kv=>{
-              txThread.getOrElse(kv._1, TrieMap.empty[Long,Thread]).foreach(t=>t._2.stop())
+            .foreach(kv => {
+              txThread.getOrElse(kv._1, TrieMap.empty[Long, Thread]).foreach(t => t._2.stop())
               kv._2.rollback()
               kv._2.close()
             })
@@ -193,21 +194,21 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def queryWithTransactionId(request: Query.QueryRequestWithId, responseObserver: StreamObserver[QueryResponse]): Unit = {
     val txId = request.getTxId
-    val thread = new Thread(() =>{
-      try{
+    val thread = new Thread(() => {
+      try {
         val queryStat = request.getStatement
         val paramsMap = request.getParametersMap
-        val params = paramsMap.asScala.map(x=>(x._1,lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
+        val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
         val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
         logger.debug(s"Execute Cypher $queryStat, input parameters $params")
         val queryResult = pandaTransaction.executeQuery(queryStat, params)
         buildQueryResponseObserver(queryResult, responseObserver)
-      }catch {
+      } catch {
         case e: Exception => buildErrorQueryResponseObserver(e, responseObserver)
       }
     })
     val threadId = thread.getId
-    txThread.getOrElseUpdate(txId, TrieMap.empty[Long,Thread]).put(threadId, thread)
+    txThread.getOrElseUpdate(txId, TrieMap.empty[Long, Thread]).put(threadId, thread)
     thread.start()
     thread.join()
     txThread.get(txId).get.remove(threadId)
@@ -230,9 +231,10 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     responseObserver.onNext(resp)
     responseObserver.onCompleted()
   }
+
   override def close(request: Query.TransactionCloseRequest, responseObserver: StreamObserver[Query.Empty]): Unit = {
     val txId = request.getTxId
-    txThread.getOrElse(txId, TrieMap.empty[Long,Thread]).foreach(kv=>kv._2.interrupt())
+    txThread.getOrElse(txId, TrieMap.empty[Long, Thread]).foreach(kv => kv._2.interrupt())
     val channelId = request.getChannelId
     val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
     pandaTransaction.close()
@@ -242,6 +244,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     responseObserver.onNext(resp)
     responseObserver.onCompleted()
   }
+
   private def getUserDb = {
     val userName = AuthConstants.USER_NAME_CONTEXT_KEY.get()
     SystemFacade.getUserActiveDb(userName)

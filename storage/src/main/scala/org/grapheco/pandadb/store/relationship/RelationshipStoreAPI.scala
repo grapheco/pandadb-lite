@@ -38,8 +38,6 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   private val relationshipTypeNameStore = new RelationshipTypeNameStore(metaDB)
   private val propertyNameStore = new PropertyNameStore(metaDB)
 
-  def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
-
   def allRelationTypes(): Array[String] = relationshipTypeNameStore.mapString2Int.keys.toArray
   def allRelationTypeIds(): Array[Int] = relationshipTypeNameStore.mapInt2String.keys.toArray
   def getRelationTypeName(relationTypeId: Int): Option[String] = relationshipTypeNameStore.key(relationTypeId)
@@ -68,6 +66,8 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
     relationLabelStore.close()
     metaDB.close()
   }
+
+  def getDBs: Map[String, RocksDBStorageTX] = Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
 
 }
 

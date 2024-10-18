@@ -25,9 +25,7 @@ object PandaDBStarter extends Logging {
       args(0): pandadb.conf file path
      */
     if (args.length < 1) sys.error("Need conf file path.")
-    val configFile: File = new File(args(0))
-    PandaInstanceContext.setPandaHome(args(1))
-    _initContext(configFile)
+    PandaInstanceContext.initialize(args(0), args(1) )
     logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
     val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
@@ -59,16 +57,4 @@ object PandaDBStarter extends Logging {
     }
   }
 
-  // Caution: Init all the config item in this function.
-  private def _initContext(configFile: File) = {
-    val props: Properties = new Properties()
-    props.load(new FileReader(configFile))
-    PandaInstanceContext.setDataPath(Option(props.getProperty("datapath")))
-    PandaInstanceContext.setPort(Option(props.getProperty("port")).map(_.toInt))
-    PandaInstanceContext.setWebPort(Option(props.getProperty("webPort")).map(_.toInt))
-    PandaInstanceContext.setClientIPWhiteList(Option(props.getProperty("clientIPWhiteList")))
-    PandaInstanceContext.setPrivateKeyFilePath(Option(props.getProperty("privateKeyFilePath")))
-    PandaInstanceContext.setCertChainFilePath(Option(props.getProperty("certChainFilePath")))
-    PandaInstanceContext.setTrustCertCollectionFilePath(Option(props.getProperty("trustCertCollectionFilePath")))
-  }
 }

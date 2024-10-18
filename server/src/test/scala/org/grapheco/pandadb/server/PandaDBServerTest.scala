@@ -40,6 +40,15 @@ class PandaDBServer(dbPath: String) {
 
 }
 
+class PandaDBServerTest {
+
+  val pandaDBServer =new PandaDBServer(System.getProperty("user.dir")+"/src/main/resources/graph.db")
+  @Test
+  def TestEmptyListOfBackups() = {
+    pandaDBServer
+  }
+}
+
 class PandaDBClient{
   //通过bolt协议获取server实例
   val pandaDBServer =new PandaDBServer(System.getProperty("user.dir")+"/src/main/resources/graph.db")

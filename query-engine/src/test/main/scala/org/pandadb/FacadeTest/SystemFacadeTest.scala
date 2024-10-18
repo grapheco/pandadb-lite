@@ -1,16 +1,20 @@
 package org.pandadb.FacadeTest
 
+import org.apache.commons.codec.binary.Base64.encodeBase64String
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.test.TestUtils
 import org.grapheco.pandadb.util.Logging
 import org.junit.{After, AfterClass, BeforeClass, Test}
+import org.pandadb.FacadeTest.SystemFacadeTest.facade
 
 import java.io.File
-
 object SystemFacadeTest{
 
+  val confPath: String = s"${TestUtils.getModuleRootPath}/src/test/main/resources/pandadb.conf"
   val dbPath: String = s"${TestUtils.getModuleRootPath}/testBase"
-  PandaInstanceContext.setDataPath(Option(dbPath))
+
+  PandaInstanceContext.initialize(confPath, dbPath)
+
   val facade = org.grapheco.pandadb.facade.SystemFacade
 
 //  @BeforeClass
@@ -77,13 +81,26 @@ class SystemFacadeTest extends Logging{
   }
 
   @Test
-  def debug(): Unit = {
-    val time = java.time.Instant.parse("2023-10-01T14:30:00Z")
-    SystemFacadeTest.facade.saveTimeSerialData("operation_query", "query_1", Array((time, "test")))
-    SystemFacadeTest.facade.saveTimeSerialData("operation_query", "query_2", Array((time, "test")))
-    SystemFacadeTest.facade.saveTimeSerialData("operation_other", "query_3", Array((time, "test")))
-    assert(SystemFacadeTest.facade.getTimeSerialKeyValues("operation_query")(1)._1=="query_2")
-    assert(SystemFacadeTest.facade.getTimeSerialKeyValues("operation_other").length ==1)
-    assert(SystemFacadeTest.facade.getTimeSerialKeyValues("operation_del").length==0)
+  def backupTest(): Unit = {
+    facade.backup()
+    assert(facade.listBackups().size == 1)
+    facade.backup()
+    assert(facade.listBackups().size == 2)
+    facade.backup(keepBackupsCount = 1)
+    assert(facade.listBackups().size == 1)
+    val version = facade.listBackups().head._1
+    facade.restore(version = version)
+  }
+
+  @Test
+  def backupUserDBTest(): Unit = {
+    val db = facade.getUserActiveDb("panda")
+    facade.backup()
+    db.executeQuery(s"Create (test: node {name: 'test'})")
+    db.executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
+    val version = facade.listBackups().head._1
+    facade.restore(version = version)
+    db.close()
+    facade.getUserActiveDb("panda").executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
   }
 }

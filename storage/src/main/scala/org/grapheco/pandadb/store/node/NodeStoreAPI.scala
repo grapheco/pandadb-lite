@@ -25,15 +25,15 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       , s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath
       , metaDB)
   }
+
   private val nodeDB = RocksDBStorage.getTXDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
   private val nodeStore = new NodeStore(nodeDB)
   private val nodeLabelDB = RocksDBStorage.getTXDB(nodeLabelDBPath, rocksdbConfigPath = nodeLabelConfigPath)
   private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
-
   private val nodeLabelNameStore = new NodeLabelNameStore(nodeMetaDB)
   private val propertyNameStore = new PropertyNameStore(nodeMetaDB)
 
-  def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
+  def getDBs(): Map[String, RocksDBStorageTX] = Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
 
   def allLabels(): Array[String] = nodeLabelNameStore.mapString2Int.keys.toArray
   def allLabelIds(): Array[Int] = nodeLabelNameStore.mapInt2String.keys.toArray

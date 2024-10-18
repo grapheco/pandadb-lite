@@ -81,10 +81,10 @@ object PandaImporter extends Logging {
     val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(relationDBPath, importCmd.rocksDBConfFilePath, inRelationDBPath, importCmd.rocksDBConfFilePath,
       outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB)
-    val relationDB = relationStore.getDBs()("relationDB")
-    val inRelationDB = relationStore.getDBs()("inRelationDB")
-    val outRelationDB = relationStore.getDBs()("outRelationDB")
-    val relationTypeDB = relationStore.getDBs()("relationTypeDB")
+    val relationDB = relationStore.getDBs("relationDB")
+    val inRelationDB = relationStore.getDBs("inRelationDB")
+    val outRelationDB = relationStore.getDBs("outRelationDB")
+    val relationTypeDB = relationStore.getDBs("relationTypeDB")
 
     val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statisticsStore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)

@@ -1,10 +1,11 @@
 package org.grapheco.pandadb.store.storage
 
+import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.transaction.TransactionState
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
 import org.grapheco.pandadb.serializer.BaseSerializer
-import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
+import org.rocksdb.{BackupEngine, BackupEngineOptions, ColumnFamilyDescriptor, ColumnFamilyHandle, Env, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
 
@@ -14,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
  * @Data 2024/7/4 10:25
  * @Modified By:
  */
-class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty){
+class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) {
 
   private val defaultHandler = rocksDB.getDefaultColumnFamily
   private val userColumnFamilyHandles = columnFamilyHandles.filter(x=> !(x.getName.sameElements(defaultHandler.getName)))
