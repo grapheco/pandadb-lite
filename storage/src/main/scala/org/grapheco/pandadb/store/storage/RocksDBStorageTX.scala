@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.storage
 
 import org.grapheco.pandadb.serializer.NodeSerializer
-import org.grapheco.pandadb.store.transaction.{TransactionConfig, TransactionState}
+import org.grapheco.pandadb.store.transaction.{IsolationLevel, TransactionConfig, TransactionState}
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
 import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
 
@@ -180,7 +180,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
   }
 }
 
-class LazyTransaction(rocksDB: TransactionDB){
+
 class LazyTransaction(rocksDB: TransactionDB, readOptions: ReadOptions, transactionConfig: TransactionConfig){
   private var _initialized = false
   var tx: Transaction = _
@@ -199,8 +199,8 @@ class LazyTransaction(rocksDB: TransactionDB, readOptions: ReadOptions, transact
           readOptions.setSnapshot(tx.getSnapshot)
         case _ =>
       }
-      tx
     }
+    tx
   }
   def isInitialized: Boolean = _initialized
 }

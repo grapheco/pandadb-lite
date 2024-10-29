@@ -3,7 +3,7 @@ package org.grapheco.pandadb.client
 import org.grapheco.lynx.LynxResult
 import org.jline.reader.{LineReader, LineReaderBuilder}
 import org.jline.terminal.TerminalBuilder
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, TimeUtil}
 /**
  * @Author renhao
  * @Description:
@@ -21,8 +21,10 @@ object CypherShell extends Logging{
     val url = options.getOrElse("a", "127.0.0.1:7600")
     val host = url.split(":")(0)
     val port = url.split(":")(1).toInt
+    val user = options.getOrElse("u", "panda")
+    val password = options.getOrElse("p", "panda")
     println("Welcome to the PandaDB Cypher-line interface!")
-    val driver = new PandaDBDriver(host, port)
+    val driver = new PandaDBDriver(host, port, user, password)
     val session: Session = driver.session()
     var continue = true
     if(options.contains("f")){
@@ -46,11 +48,23 @@ object CypherShell extends Logging{
             System.exit(0)
           case command =>
             try{
+              val tx = session.beginTransaction()
               var result: LynxResult = null
-              command.split(";").foreach(query=>{
-                result = session.run(query)
-              })
-              println(result.asString())
+              try{
+                command.split(";").foreach(query=>{
+                  val time1 = TimeUtil.timingT("",{
+                    result = tx.executeQuery(query).cache()
+                  })
+                  println(result.asString())
+                  println(s"completed after ${TimeUtil.millsSecond2Time(time1)}")
+                })
+              }catch {
+                case e: Exception =>
+                  tx.rollback()
+                  throw e
+              }
+              tx.commit()
+              tx.close()
             }catch {
               case e: Exception =>
                 println(e.getMessage)
@@ -73,6 +87,16 @@ object CypherShell extends Logging{
         case "-f" =>
           if (i + 1 < args.length) {
             argMap("f") = args(i + 1)
+            i += 1
+          }
+        case "-u" =>
+          if (i + 1 < args.length) {
+            argMap("u") = args(i + 1)
+            i += 1
+          }
+        case "-p" =>
+          if (i + 1 < args.length) {
+            argMap("p") = args(i + 1)
             i += 1
           }
         case _ =>

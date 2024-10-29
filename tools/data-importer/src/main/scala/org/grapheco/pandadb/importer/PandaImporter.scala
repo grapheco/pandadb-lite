@@ -1,9 +1,8 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
-import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI}
-import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
+import org.grapheco.pandadb.store.node.NodeIdMapStore
+import org.grapheco.pandadb.store.storage.{RocksDBStorageFactory, RocksDBStorage}
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 
 import java.io.File
@@ -72,18 +71,18 @@ object PandaImporter extends Logging {
     val outRelationDBPath ={if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}"}
     val relationTypeDBPath ={if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}"}
 
-    val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
+    val nodeMetaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
 
-    val nodeDB: RocksDBStorage = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeDB}")
-    val nodeLabelDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeLabelDB}")
+    val nodeDB: RocksDBStorage = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeDB}")
+    val nodeLabelDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeLabelDB}")
 
-    val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
-    val relationDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationDB}")
-    val inRelationDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.inRelationDB}")
-    val outRelationDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.outRelationDB}")
-    val relationTypeDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationLabelDB}")
+    val relationMetaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
+    val relationDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationDB}")
+    val inRelationDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.inRelationDB}")
+    val outRelationDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.outRelationDB}")
+    val relationTypeDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationLabelDB}")
 
-    val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
+    val statisticsDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statisticsStore = new StatisticsStoreAPI(statisticsDB, null, null)
     val statistics = statisticsStore.newTransaction()
 

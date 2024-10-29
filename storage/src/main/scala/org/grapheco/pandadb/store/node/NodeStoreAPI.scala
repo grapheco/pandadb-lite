@@ -6,7 +6,6 @@ import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import scala.collection.mutable
@@ -233,9 +232,9 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
         props = node.get.props
       }
       labelIds.foreach(lid => {
-        props.foreach(propKeyId => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(lid)).asInstanceOf[ColumnFamilyHandle]
+        props.foreach(propKeyId => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(lid)).asInstanceOf[ColumnFamilyHandle]
           ,NodeSerializer.encodeNodeKey(nid,propKeyId._1)))
-        nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(lid)).asInstanceOf[ColumnFamilyHandle],
+        nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(lid)).asInstanceOf[ColumnFamilyHandle],
           NodeSerializer.encodeNodeKey(nid,PROP_LABEL_ID))
         labelWB.delete(NodeSerializer.encodeNodeLabelKey(nid, lid))
       })

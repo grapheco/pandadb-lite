@@ -194,7 +194,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
         nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value
-      }).map(nodeId => mapNode(nodeId)) //TODO maybe very costly! try to align kv prefix order to lucene order
+      }).map(nodeId => mapNode(nodeId))
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches(_))
     }else if(labels.length>0){
