@@ -4,7 +4,7 @@ import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI, StoredNodeWithProperty}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageFactory}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Assert, Before, Test}
 
@@ -35,7 +35,7 @@ class NodeStoreAPITest {
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
 
-    metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
+    metaDB = RocksDBStorageFactory.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
     nodeStoreAPI = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
       s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)
     nodeStore = nodeStoreAPI.beginTransaction()

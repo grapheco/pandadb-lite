@@ -1,5 +1,12 @@
 package org.grapheco.pandadb
 
+import io.jsonwebtoken.{Jwts, SignatureAlgorithm}
+
+import java.io.{File, FileReader}
+import java.util.Properties
+import javax.crypto.SecretKey
+import scala.collection.immutable.HashSet
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -22,6 +29,14 @@ object PandaInstanceContext extends ContextMap {
 
   def getAIPMClientIP[String]: String = super.get[String]("aipmIP")
 
+  def setPandaHome(path: String): Unit = {
+    super.put("pandaHome", path)
+  }
+
+  def getPandaHome: String = {
+    super.get[String]("pandaHome")
+  }
+
   def setDataPath(path: Option[String]): Unit = {
     //todo: check whether the path is illegal.
     // for a new instance, the path should be empty
@@ -37,12 +52,18 @@ object PandaInstanceContext extends ContextMap {
     super.get[String]("dataPath")
   }
 
-  def setPandaHome(path: String): Unit = {
-    super.put("pandaHome", path)
+  def setBackupDataPath(path: Option[String]): Unit = {
+    //todo: check whether the path is illegal.
+    // for a new instance, the path should be empty
+    if(path.isEmpty){
+      super.put("backupDataPath", getPandaHome+"/data/graph.db.backups")
+    }else{
+      super.put("backupDataPath", path.get)
+    }
   }
 
-  def getPandaHome: String = {
-    super.get[String]("pandaHome")
+  def getBackupDataPath: String = {
+    super.get[String]("backupDataPath")
   }
 
   def setPort(port: Option[Int]): Unit = {
@@ -69,11 +90,58 @@ object PandaInstanceContext extends ContextMap {
   def getWebPort: Int = {
     super.get[Int]("webPort")
   }
+//
+//  def getObject(dbNmae: String, objectName: String): Object = {
+//    super.get[Object](s"$dbNmae/$objectName")
+//  }
+//  def setObject(dbNmae: String, objectName: String, instance: Object): Unit ={
+//    super.put[Object](s"$dbNmae/$objectName", instance)
+//  }
 
-  def getObject(objectName: String): Object = {
-    super.get[Object](objectName)
+  def setPrivateKeyFilePath(path: String): Unit = {
+    super.put("privateKeyFilePath", path)
   }
-  def setObject(objectName: String, instance: Object): Unit ={
-    super.put[Object](objectName,instance)
+
+  def getPrivateKeyFilePath: String = {
+    super.getOption[String]("privateKeyFilePath").get
   }
+
+  def setCertChainFilePath(path: String): Unit = {
+    super.put("certChainFilePath", path)
+  }
+
+  def getCertChainFilePath: String = {
+    super.getOption[String]("certChainFilePath").get
+  }
+
+  def setTrustCertCollectionFilePath(path: String): Unit = {
+    super.put("trustCertCollectionFilePath", path)
+  }
+
+  def getTrustCertCollectionFilePath: String = {
+    super.getOption[String]("trustCertCollectionFilePath").get
+  }
+
+  def setClientIPWhiteList(ipList: Option[String]): Unit = {
+    super.put("clientIPWhiteList", ipList.toList.flatMap(_.split(',').map(_.trim)))
+  }
+
+  def getClientIPWhiteList: List[String] = {
+    super.get[List[String]]("clientIPWhiteList")
+  }
+
+  def initialize(configFilePath: String, homePath: String) = {
+    PandaInstanceContext.setPandaHome(homePath)
+    val props: Properties = new Properties()
+    props.load(new FileReader(new File(configFilePath)))
+    PandaInstanceContext.setDataPath(Option(props.getProperty("datapath")))
+    PandaInstanceContext.setBackupDataPath(Option(props.getProperty("backupDataPath")))
+    PandaInstanceContext.setPort(Option(props.getProperty("port")).map(_.toInt))
+    PandaInstanceContext.setWebPort(Option(props.getProperty("webPort")).map(_.toInt))
+    PandaInstanceContext.setClientIPWhiteList(Option(props.getProperty("clientIPWhiteList")))
+    PandaInstanceContext.setPrivateKeyFilePath(props.getProperty("privateKeyFilePath"))
+    PandaInstanceContext.setCertChainFilePath(props.getProperty("certChainFilePath"))
+    PandaInstanceContext.setTrustCertCollectionFilePath(props.getProperty("trustCertCollectionFilePath"))
+  }
+
 }

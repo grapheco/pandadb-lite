@@ -43,7 +43,6 @@ object PandaNode{
 }
 
 case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI=null) extends LynxNode {
-  lazy val nodeValue: PandaNode = transfer(nodeStoreSPI)
   override val id: LynxId = LynxNodeId(longId)
 
   override def labels: Seq[LynxNodeLabel] = {
@@ -51,21 +50,9 @@ case class LazyPandaNode(longId: Long, nodeStoreSPI: NodeStoreSPI=null) extends 
     labelSeq
   }
 
-  def property(name: String): Option[LynxValue] = nodeValue.properties.get(name)
+  override def keys: Seq[LynxPropertyKey] = nodeStoreSPI.getNodeKeysById(longId).map(LynxPropertyKey(_))
 
-  def transfer(nodeStore: NodeStoreSPI): PandaNode = {
-    val node = nodeStore.getNodeById(longId).get
-    PandaNode(node.id,
-      node.labelIds.map((id: Int) => LynxNodeLabel(nodeStore.getLabelName(id).get)).toSeq,
-      node.props.toSeq.map(kv => {
-        val key = nodeStore.getPropertyKeyName(kv._1).getOrElse("unknown")
-        lazy val value: LynxValue = {LynxValue(BaseSerializer.decodeAny(kv._2))}
-        (key, value)
-      })
-    )
+  override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = {
+    Option(LynxValue(nodeStoreSPI.getNodePropValueByKID(longId, propertyKey.value)))
   }
-
-  override def keys: Seq[LynxPropertyKey] = nodeValue.props.map(pair => LynxPropertyKey(pair._1))
-
-  override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = nodeValue.properties.get(propertyKey.value)
 }

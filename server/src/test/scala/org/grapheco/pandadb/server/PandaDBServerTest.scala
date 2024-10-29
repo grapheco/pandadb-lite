@@ -55,7 +55,6 @@ class PandaDBClient{
     })
   }
 
-
   def close(): Unit ={
     pandaDBServer.close()
   }

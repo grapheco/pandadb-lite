@@ -3,7 +3,7 @@ package org.grapheco.pandadb.ldbc.performance
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageFactory, RocksDBStorageTX}
 import org.grapheco.pandadb.util.Logging
 
 /**
@@ -21,9 +21,9 @@ class PerformanceRunner(dbPath: String, testScanAllNodeData: Boolean) extends Lo
   private var relationshipStore: RelationshipStoreAPI = _
 
   private def initDB(): Unit = {
-    nodeMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.nodeMetaDB}")
-    relationMetaDB = RocksDBStorage.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
-    unstructuredDB = RocksDBStorage.getTXDB(s"${dbPath}/${DBNameMap.unstructuredDB}")
+    nodeMetaDB = RocksDBStorageFactory.getDB(s"${dbPath}/${DBNameMap.nodeMetaDB}")
+    relationMetaDB = RocksDBStorageFactory.getDB(s"${dbPath}/${DBNameMap.relationMetaDB}")
+    unstructuredDB = RocksDBStorageFactory.getTXDB(s"${dbPath}/${DBNameMap.unstructuredDB}")
 
     nodeStore = new NodeStoreAPI(s"${dbPath}/${DBNameMap.nodeDB}", "default",
       s"${dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)

@@ -40,13 +40,13 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
   def set(nodeId: NodeId, labelIds: Array[LabelId], props: Map[Int, Array[Byte]]): Unit = {
     if (labelIds.nonEmpty) {
       labelIds.foreach(labelId => {
-        val shardKey = NodeSerializer.encodeShardKey(labelId)
+        val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
         db.put(NodeSerializer.encodeNodeKey(nodeId, PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds), shardKey)
         props.foreach(kv => db.put(NodeSerializer.encodeNodeKey(nodeId, kv._1), kv._2, shardKey))
 
       })
     } else {
-      val shardKey = NodeSerializer.encodeShardKey(NONE_LABEL_ID)
+      val shardKey = NodeSerializer.encodeShardKeyByLabel(NONE_LABEL_ID)
       db.put(NodeSerializer.encodeNodeKey(nodeId, PROP_LABEL_ID), BaseSerializer.encodeAny(Array(NONE_LABEL_ID)), shardKey)
       props.foreach(kv=>db.put(NodeSerializer.encodeNodeKey(nodeId,kv._1),kv._2,shardKey))
     }
@@ -54,14 +54,14 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def set(labelId: LabelId, node: StoredNodeWithProperty): Unit = {
     if(!node.labelIds.contains(labelId)){
-      val shardKey = NodeSerializer.encodeShardKey(labelId)
+      val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
       if(labelId!=NONE_LABEL_ID){
         val arrayBuffer: ArrayBuffer[LabelId] = ArrayBuffer[LabelId]() ++= node.labelIds
         arrayBuffer.append(labelId)
         db.put(NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID), BaseSerializer.encodeAny(arrayBuffer.toArray), shardKey)
         node.props.foreach(kv => db.put(NodeSerializer.encodeNodeKey(node.id, kv._1), kv._2, shardKey))
         node.labelIds.foreach(lid => {
-          val shardKey = NodeSerializer.encodeShardKey(lid)
+          val shardKey = NodeSerializer.encodeShardKeyByLabel(lid)
           db.put(NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID), BaseSerializer.encodeAny(arrayBuffer.toArray), shardKey)
         })
       }else{
@@ -75,8 +75,29 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
   def set(node: StoredNodeWithProperty): Unit =
     set(node.id, node.labelIds, node.props)
 
+  def getNodeKeysById(nodeId: NodeId, labelId: LabelId): Array[Int] = {
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
+    val iter = db.newIterator(shardKey)
+    val prefix = BaseSerializer.encodeLong(nodeId)
+    iter.seek(prefix)
+    val keys = new ArrayBuffer[Int]()
+    while(iter.isValid && iter.key().startsWith(prefix)){
+      val propId = NodeSerializer.decodeNodeKey(iter.key())._2
+      if(propId != PROP_LABEL_ID){
+        keys.append(propId)
+      }
+      iter.next()
+    }
+    keys.toArray
+  }
+
+  def  getNodePropValueByKId(nodeId: NodeId, labelId: LabelId, propKeyId: Int): Any = {
+    val value = db.get(NodeSerializer.encodeNodeKey(nodeId, propKeyId), NodeSerializer.encodeShardKeyByLabel(labelId))
+    if(value == null) null else BaseSerializer.decodeAny(value)
+  }
+
   def get(nodeId: NodeId, labelId: LabelId): Option[StoredNodeWithProperty] = {
-    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
     val iter = db.newIterator(shardKey)
     val prefix = BaseSerializer.encodeLong(nodeId)
     iter.seek(prefix)
@@ -97,12 +118,12 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def all(): Iterator[StoredNodeWithProperty] = {
     val shards = rocksDB.getShards()
-    val shardNames = shards.map(NodeSerializer.decodeShardKey(_))
+    val shardNames = shards.map(NodeSerializer.decodeShardKey2LabelId(_))
     shardNames.map(getNodesByLabel(_, true)).iterator.flatten
   }
 
   def getPropsByLabel(labelId: LabelId, propId: PropertyId): Iterator[(Array[Byte], NodeId)] ={
-    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
     val iter = db.newIterator(shardKey)
     iter.seekToFirst()
 
@@ -120,7 +141,7 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
   }
 
   def getNodesByLabel(labelId: LabelId, isfilter:Boolean = false): Iterator[StoredNodeWithProperty] = {
-    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
     val iter = db.newIterator(shardKey)
     iter.seekToFirst()
     new Iterator[StoredNodeWithProperty]() {
@@ -160,7 +181,7 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
   }
 
   def getNodeIdsByLabel(labelId: LabelId): Iterator[NodeId] = {
-    val shardKey = NodeSerializer.encodeShardKey(labelId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
     val iter = db.newIterator(shardKey)
     iter.seekToFirst()
 
@@ -180,20 +201,20 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def deleteByPropertyId(nodeId: NodeId, labelIds: Seq[LabelId],propertyId: PropertyId): Unit ={//TODO update StatisticsStoreAPI._nodePropCountById
     val key = NodeSerializer.encodeNodeKey(nodeId, propertyId)
-    labelIds.foreach(labelId => db.delete(key, NodeSerializer.encodeShardKey(labelId)))
+    labelIds.foreach(labelId => db.delete(key, NodeSerializer.encodeShardKeyByLabel(labelId)))
   }
 
-  def deleteByLabel(labelId: LabelId): Unit = db.deleteByShard(NodeSerializer.encodeShardKey(labelId))
+  def deleteByLabel(labelId: LabelId): Unit = db.deleteByShard(NodeSerializer.encodeShardKeyByLabel(labelId))
 
   def delete(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,0) //TODO update StatisticsStoreAPI._nodePropCountById
-  ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKey(labelId))
+  ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKeyByLabel(labelId))
 
   def deleteProperties(nodeId: NodeId, labelId: LabelId): Unit = db.deleteRange(NodeSerializer.encodeNodeKey(nodeId,1) //TODO update StatisticsStoreAPI._nodePropCountById
-    ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKey(labelId))
+    ,NodeSerializer.encodeNodeKey(nodeId,Int.MaxValue),NodeSerializer.encodeShardKeyByLabel(labelId))
 
   def updateLabels(nodeId: NodeId, labelIds: Array[LabelId]): Unit ={
     labelIds.foreach(labelId => db.put(NodeSerializer.encodeNodeKey(nodeId,PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds)
-      ,NodeSerializer.encodeShardKey(labelId)))
+      ,NodeSerializer.encodeShardKeyByLabel(labelId)))
   }
 
   def delete(nodeId: Long, labelIds: Array[LabelId]): Unit = labelIds.foreach(delete(nodeId, _))

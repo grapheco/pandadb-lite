@@ -1,10 +1,9 @@
 package org.grapheco.pandadb.store.storage
 
 import org.grapheco.pandadb.serializer.NodeSerializer
-import org.grapheco.pandadb.store.transaction.{IsolationLevel, PandaIllegalStateException, TransactionConfig, TransactionState}
+import org.grapheco.pandadb.store.transaction.{TransactionConfig, TransactionState}
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
-import org.grapheco.pandadb.store.transaction.TransactionState.{COMMITTED, PREPARED, ROLLEDBACK}
-import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, Options, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
+import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
 
@@ -14,14 +13,16 @@ import java.util.concurrent.ConcurrentHashMap
  * @Data 2024/7/4 10:25
  * @Modified By:
  */
-class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty){
+class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) {
+
   private val defaultHandler = rocksDB.getDefaultColumnFamily
-  private val cfHandlers = new ConcurrentHashMap[Int, ColumnFamilyHandle]()
-  columnFamilyHandles.foreach(handler=> cfHandlers.put(NodeSerializer.decodeShardKey(handler.getName), handler))
-  def getShards(): Array[Array[Byte]] = {
-    cfHandlers.values.toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
-      .filter(x=> !x.sameElements(Array(100,101,102,97,117,108,116))) //filter defaultHandler
-  }
+  private val userColumnFamilyHandles = columnFamilyHandles.filter(x=> !(x.getName.sameElements(defaultHandler.getName)))
+  val readOptions = new ReadOptions()
+  private val cfHandlers = new ConcurrentHashMap[Any, ColumnFamilyHandle]()
+  userColumnFamilyHandles.foreach(handler=> cfHandlers.put(NodeSerializer.decodeShardKey2LabelId(handler.getName), handler))
+
+  def getShards(): Array[Array[Byte]] = cfHandlers.values().toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
+
   def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): KeyValueDBTransaction = {
     val readOptions = transactionConfig.readOptions
     val lazyTransaction = new LazyTransaction(rocksDB, readOptions, transactionConfig)
@@ -45,7 +46,8 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
       override def close(): Unit = if(lazyTransaction.isInitialized) tx.close()
 
       override def get(key: Array[Byte], shardKey: Array[Byte]): Array[Byte] = {
-        tx.get(readOptions, getCFHandler(shardKey), key)
+          assert(tx.isOwningHandle)
+          tx.get(readOptions, getCFHandler(shardKey), key)
       }
 
       override def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]): Unit = {
@@ -67,8 +69,9 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
       }
 
       override def newIterator(): KeyValueIterator = {
+        assert(tx.isOwningHandle)
         val iter = tx.getIterator(readOptions, getCFHandler(null))
-        iter.seekToFirst()
+
         new KeyValueIterator {
           override def isValid: Boolean = iter.isValid
 
@@ -87,12 +90,14 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
           override def key(): Array[Byte] = iter.key()
 
           override def value(): Array[Byte] = iter.value()
+
+          override def close(): Unit = iter.close()
         }
       }
 
       override def newIterator(shardKey: Array[Byte]): KeyValueIterator = {
+        assert(tx.isOwningHandle)
         val iter = tx.getIterator(readOptions, getCFHandler(shardKey))
-        iter.seekToFirst()
         new KeyValueIterator {
           override def isValid: Boolean = iter.isValid
 
@@ -111,6 +116,8 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
           override def key(): Array[Byte] = iter.key()
 
           override def value(): Array[Byte] = iter.value()
+
+          override def close(): Unit = iter.close()
         }
       }
 
@@ -135,16 +142,16 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
     }
   }
 
-  private val otherCFOptions = new ColumnFamilyOptions(options)
   def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle = {
     if(cf==null) return defaultHandler
-    val cfLabel = NodeSerializer.decodeShardKey(cf)
-    val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
+    val cfValue = NodeSerializer.decodeShardKey2LabelId(cf)
+//    if (!cfValue.isInstanceOf[Int] && !cfValue.isInstanceOf[String]) throw new Exception("The name of ColumnFamily must be of int or string type")
+    val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
     if (handle != null) handle else synchronized {
-      val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfLabel, null)
+      val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
       if(handle != null) handle else {
-        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf, otherCFOptions))
-        cfHandlers.put(cfLabel, newHandler)
+        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf, cfOptions))
+        cfHandlers.put(cfValue, newHandler)
         newHandler
       }
     }
@@ -160,7 +167,7 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
     val handler = getCFHandler(shardKey)
     rocksDB.dropColumnFamily(handler )
     rocksDB.destroyColumnFamilyHandle(handler)
-    cfHandlers.remove(NodeSerializer.decodeShardKey(shardKey))
+    cfHandlers.remove(NodeSerializer.decodeShardKey2LabelId(shardKey))
     getCFHandler(shardKey)
   }
 
@@ -172,6 +179,8 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, options: Options, columnFamil
     rocksDB.close()
   }
 }
+
+class LazyTransaction(rocksDB: TransactionDB){
 class LazyTransaction(rocksDB: TransactionDB, readOptions: ReadOptions, transactionConfig: TransactionConfig){
   private var _initialized = false
   var tx: Transaction = _

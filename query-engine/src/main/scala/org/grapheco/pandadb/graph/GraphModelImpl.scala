@@ -18,8 +18,12 @@ import org.grapheco.pandadb.util.Logging
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
+import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.parallel._
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutorService}
+import scala.collection.concurrent.TrieMap
+import java.util.concurrent.{Executors, ForkJoinPool}
+import scala.collection.mutable.ListBuffer
 
 /**
  * @ClassName PandaTransactionImpl
@@ -28,7 +32,7 @@ import scala.concurrent.ExecutionContext
  * @Date 2022/3/24
  * @Version 0.1
  */
-class GraphModelImpl(nodeStore: NodeStoreSPI,
+class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
                      relationStore: RelationStoreSPI,
                      pandaDBindexManager: PandaDBIndexManager,
                      statisticsStore: StatisticsTransaction,
@@ -36,7 +40,7 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
                  ) extends Logging with GraphModel{
 
   override val indexManager = pandaDBindexManager
-  implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
+  implicit val ec: ExecutionContext = ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -190,16 +194,14 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
         nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value
-      }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
+      }).map(nodeId => mapNode(nodeId)) //TODO maybe very costly! try to align kv prefix order to lucene order
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches(_))
-    }
-    else if(labels.length>0){
+    }else if(labels.length>0){
       labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get))
         .iterator.flatten.map(n=>mapNode(n))
         .filter(nodeFilter.matches(_))
-    }
-    else{
+    }else{
       nodes().filter(nodeFilter.matches(_))
     }
   }
@@ -334,16 +336,61 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
     if(paths.isEmpty){
       return Iterator.empty
     }
-    val endNodes = nodes(endNodeFilter).toList
-    val rightPaths = endNodes.toParArray
+    val endNodes: List[LynxNode] = nodes(endNodeFilter).toList
+    val endNodesPar = endNodes.par
+    endNodesPar.tasksupport = new ForkJoinTaskSupport(new ForkJoinPool(20))
+    logger.info(endNodesPar.length)
+    logger.info("******************"+0)
+    val rightPaths = endNodesPar
       .flatMap(endNode=>{
-        expand(endNode.id, relationshipFilter, reversal_direction).toParArray.map(_.toLynxPath)
+        expand(endNode.id, relationshipFilter, reversal_direction).map(_.toLynxPath)
           .flatMap(extendPath(_, relationshipFilter, reversal_direction, steps - 1))
           .map(_.reversed)
       }
     )
-    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
-    val resultPaths = paths.toParArray.flatMap(path=>{
+    logger.info("Size of rightPaths: " + rightPaths.size)
+    logger.info("******************"+1)
+    val rightMapList: ParMap[LynxId, ParSeq[(LynxId, LynxPath)]] = rightPaths.map(p=>(p.startNode.get.id,p)).groupBy(_._1)
+    val rightMap: TrieMap[LynxId, Seq[LynxPath]] = TrieMap(
+      rightMapList.map{ case(key, parSeq) => key -> parSeq.map(_._2).toList}.toList:_ *
+    )
+     //TODO Ldbc1000 test freezes
+//    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
+    logger.info(rightMap.size)
+    logger.info("******************"+2)
+    logger.info(2)
+    logger.info(2)
+    logger.info(2)
+    val pathsPar = paths.par
+    val len = pathsPar.length
+    logger.info(len)
+    val len1 = len - len%100
+    val list_cu = new ListBuffer[Int]
+    logger.info("******************"+2)
+    pathsPar.tasksupport = new ForkJoinTaskSupport(new ForkJoinPool(20))
+    val index: AtomicInteger = new AtomicInteger(0)
+    val resultPaths = pathsPar.flatMap(path=>{
+      if(len1>0){
+        val progress = (index.incrementAndGet() * 100) / len1
+        if(progress % 10 == 0){
+          if(!list_cu.contains(progress)){
+            list_cu.append(progress)
+            println(s"Progress: ${progress}%")
+          }
+        }
+      }else if(len>0){
+        val progress = (index.incrementAndGet() * 100) / len
+        if(progress % 10 == 0){
+          if(!list_cu.contains(progress)){
+            list_cu.append(progress)
+            println(s"Progress: ${progress}%")
+          }
+        }
+      }
+      if(index.get()>=len){
+        println("循环结束")
+      }
+
       val leftNode: LynxNode = path.endNode.get
       val ListPath1 = {
         if(endNodes.map(_.id).contains(leftNode.id))  List(path)
@@ -354,6 +401,13 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
       else
         List.empty[LynxPath] ++ ListPath1
     })
+    logger.info("******************"+3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
     resultPaths.toIterator
   }
 
@@ -692,8 +746,10 @@ class GraphModelImpl(nodeStore: NodeStoreSPI,
   }
   private val runner: CypherRunner = new CypherRunner(this)
   getFunctionsClass.foreach(runner.registerAnnotatedClass(_))
-  runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
-  runner.registerAnnotatedClass(classOf[PandadbStatics])
+  if (! databaseName.eq("system")) {
+    runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
+    runner.registerAnnotatedClass(classOf[PandadbStatics])
+  }
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = {
     try {

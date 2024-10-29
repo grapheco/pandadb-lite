@@ -48,16 +48,16 @@ extends InternalTransaction{
 
   def set(relation: StoredRelationship): Unit = {
     val keyBytes = getKey(relation)
-    db.put(keyBytes, BaseSerializer.encodeLong(relation.id),NodeSerializer.encodeShardKey(relation.typeId))
+    db.put(keyBytes, BaseSerializer.encodeLong(relation.id),NodeSerializer.encodeShardKeyByLabel(relation.typeId))
   }
 
   def delete(relation: StoredRelationship): Unit = {
     val keyBytes = getKey(relation)
-    db.delete(keyBytes,NodeSerializer.encodeShardKey(relation.typeId))
+    db.delete(keyBytes,NodeSerializer.encodeShardKeyByLabel(relation.typeId))
   }
 
   def delete(fromId: NodeId, typeId: TypeId, toId: NodeId): Unit = {
-    val shardKey = NodeSerializer.encodeShardKey(typeId)
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(typeId)
     if (DIRECTION == IN) db.delete(RelationshipSerializer.encodeDirectedRelationshipKey(toId, typeId, fromId),shardKey)
     else db.delete(RelationshipSerializer.encodeDirectedRelationshipKey(fromId, typeId, toId),shardKey)
   }
@@ -74,13 +74,13 @@ extends InternalTransaction{
   def deleteRange(firstId: Long, typeId: Int): Unit = {
     db.deleteRange(
       RelationshipSerializer.encodeDirectedRelationshipKey(firstId, typeId, 0),
-      RelationshipSerializer.encodeDirectedRelationshipKey(firstId, typeId, Long.MaxValue),NodeSerializer.encodeShardKey(typeId))
+      RelationshipSerializer.encodeDirectedRelationshipKey(firstId, typeId, Long.MaxValue),NodeSerializer.encodeShardKeyByLabel(typeId))
 
   }
 
   def get(node1: Long, edgeType: Int, node2: Long): Option[Long] = {
     val keyBytes = RelationshipSerializer.encodeDirectedRelationshipKey(node1, edgeType, node2)
-    val value = db.get(keyBytes, NodeSerializer.encodeShardKey(edgeType))
+    val value = db.get(keyBytes, NodeSerializer.encodeShardKeyByLabel(edgeType))
     if (value!=null)
       Some(BaseSerializer.decodeLong(value))
     else
@@ -96,7 +96,7 @@ extends InternalTransaction{
 
   def getNodeIds(nodeId: Long, edgeType: Int): Iterator[Long] = {
     val prefix = RelationshipSerializer.encodeRelationshipPrefix(nodeId, edgeType)
-    new NodeIdIterator(db, prefix, NodeSerializer.encodeShardKey(edgeType))
+    new NodeIdIterator(db, prefix, NodeSerializer.encodeShardKeyByLabel(edgeType))
   }
 
   class NodeIdIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[Long]{
@@ -120,7 +120,7 @@ extends InternalTransaction{
 
   def getRelationIds(nodeId: Long, edgeType: Int): Iterator[Long] = {
     val prefix = RelationshipSerializer.encodeRelationshipPrefix(nodeId, edgeType)
-    new RelationIdIterator(db, prefix, NodeSerializer.encodeShardKey(edgeType))
+    new RelationIdIterator(db, prefix, NodeSerializer.encodeShardKeyByLabel(edgeType))
   }
 
   class RelationIdIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[Long]{
@@ -143,12 +143,12 @@ extends InternalTransaction{
 
   def getRelations(nodeId: Long, edgeType: Int): Iterator[StoredRelationship] = {
     val prefix = RelationshipSerializer.encodeRelationshipPrefix(nodeId, edgeType)
-    new RelationshipIterator(db, prefix, NodeSerializer.encodeShardKey(edgeType))
+    new RelationshipIterator(db, prefix, NodeSerializer.encodeShardKeyByLabel(edgeType))
   }
 
   def getRelation(firstNodeId: Long, edgeType: Int, secondNodeId: Long): Option[StoredRelationship] = {
     val key = RelationshipSerializer.encodeDirectedRelationshipKey(firstNodeId, edgeType, secondNodeId)
-    val values = db.get(key, NodeSerializer.encodeShardKey(edgeType))
+    val values = db.get(key, NodeSerializer.encodeShardKeyByLabel(edgeType))
     if (values == null) None
     else {
       val id = BaseSerializer.decodeLong(values)
@@ -163,7 +163,7 @@ extends InternalTransaction{
   }
   def getRelationBetween(keys: Seq[(Long, Int, Long)]): Iterator[Option[StoredRelationship]] ={
     val keysSerializer = keys.map(key=>(key, RelationshipSerializer.encodeDirectedRelationshipKey(key._1, key._2, key._3)))
-    keysSerializer.toParArray.map(kv=>(kv._1,db.get(kv._2, NodeSerializer.encodeShardKey(kv._1._2)))).map(value=>{
+    keysSerializer.toParArray.map(kv=>(kv._1,db.get(kv._2, NodeSerializer.encodeShardKeyByLabel(kv._1._2)))).map(value=>{
       if(value._2 == null) None
       else{
         val id = BaseSerializer.decodeLong(value._2)
@@ -180,11 +180,15 @@ extends InternalTransaction{
     ).reduceOption(_ ++ _).getOrElse(Iterator.empty)
   }
 
-  class RelationshipIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[StoredRelationship]{
+  private class RelationshipIterator(db: KeyValueDBTransaction, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[StoredRelationship] with AutoCloseable{
     val iter = db.newIterator(shardKey)
     iter.seek(prefix)
 
-    override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
+    override def hasNext: Boolean = {
+      val booblean = iter.isValid && iter.key().startsWith(prefix)
+      if(!booblean) iter.close()
+      booblean
+    }
 
     override def next(): StoredRelationship = {
       val key = iter.key()
@@ -200,6 +204,8 @@ extends InternalTransaction{
       iter.next()
       res
     }
+
+    override def close(): Unit = iter.close()
   }
 
   def all(): Iterator[StoredRelationship] = {

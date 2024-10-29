@@ -3,7 +3,7 @@ package org.grapheco.pandadb.importer
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI}
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 
 import java.io.File
@@ -131,7 +131,7 @@ object PandaImporter extends Logging {
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
-    val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
+    val metaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
 //   Persistence of metadata information
     PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath,metaDB,nodeMetaDB,relationMetaDB)
 

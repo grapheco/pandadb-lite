@@ -4,8 +4,9 @@ import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import scala.collection.mutable
@@ -25,15 +26,18 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       , s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath
       , metaDB)
   }
-  private val nodeDB = RocksDBStorage.getTXDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
-  private val nodeStore = new NodeStore(nodeDB)
-  private val nodeLabelDB = RocksDBStorage.getTXDB(nodeLabelDBPath, rocksdbConfigPath = nodeLabelConfigPath)
-  private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
+  private val rocksDBConfigBuilder: RocksDBConfigBuilder = new RocksDBConfigBuilder(None)
+  rocksDBConfigBuilder.tableConfig.setWholeKeyFiltering(false)
+  rocksDBConfigBuilder.options.useFixedLengthPrefixExtractor(8)
 
+  private val nodeDB = RocksDBStorageFactory.getTXDB(nodeDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
+  private val nodeStore = new NodeStore(nodeDB)
+  private val nodeLabelDB = RocksDBStorageFactory.getTXDB(nodeLabelDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
+  private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
   private val nodeLabelNameStore = new NodeLabelNameStore(nodeMetaDB)
   private val propertyNameStore = new PropertyNameStore(nodeMetaDB)
 
-  def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
+  def getDBs(): Map[String, RocksDBStorageTX] = Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
 
   def allLabels(): Array[String] = nodeLabelNameStore.mapString2Int.keys.toArray
   def allLabelIds(): Array[Int] = nodeLabelNameStore.mapInt2String.keys.toArray
@@ -254,9 +258,9 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
         node =>
           val labels = node.labelIds.filter(_!=labelId)
           labels.foreach(label =>{
-            node.props.keys.foreach(propKey => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(label)).asInstanceOf[ColumnFamilyHandle]
+            node.props.keys.foreach(propKey => nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(label)).asInstanceOf[ColumnFamilyHandle]
               , NodeSerializer.encodeNodeKey(node.id,propKey)))
-            nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKey(label)).asInstanceOf[ColumnFamilyHandle]
+            nodesWB.delete(nodeDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(label)).asInstanceOf[ColumnFamilyHandle]
               , NodeSerializer.encodeNodeKey(node.id, PROP_LABEL_ID))
             labelWB.delete(NodeSerializer.encodeNodeLabelKey(node.id, label))
           })
@@ -296,4 +300,14 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
 
   def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
 
+  override def getNodeKeysById(nodeId: NodeId): Array[String] = {
+    val labelId = nodeLabelStore.get(nodeId)
+    nodeStore.getNodeKeysById(nodeId = nodeId, labelId = labelId.get)
+      .map(getPropertyKeyName(_).get)
+  }
+
+  override def getNodePropValueByKID(nodeId: NodeId, propKey: String): Any = {
+    val labelId = nodeLabelStore.get(nodeId)
+    nodeStore.getNodePropValueByKId(nodeId, labelId.get, getPropertyKeyId(propKey).get)
+  }
 }

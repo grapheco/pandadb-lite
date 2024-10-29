@@ -65,6 +65,12 @@ object BaseSerializer extends BaseSerializer {
     BaseSerializer.releaseBuf(_bytebuf)
   }
 
+  def encodeStringMap(map: Map[String, _]): Array[Byte] = {
+    val _bytebuf = allocator.directBuffer()
+    BaseSerializer.encodeStringMap(map, _bytebuf)
+    BaseSerializer.releaseBuf(_bytebuf)
+  }
+
   def decodePropMap(bytes: Array[Byte]): Map[Int, Any] = {
     val _bytebuf = allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
@@ -207,6 +213,16 @@ trait BaseSerializer {
     val propNum: Int = map.size
     byteBuf.writeByte(propNum)
     map.foreach(kv => _writeKV(kv._1, kv._2, byteBuf))
+    byteBuf
+  }
+
+  def encodeStringMap(map: Map[String, _], byteBuf: ByteBuf): ByteBuf = {
+    val propNum: Int = map.size
+    byteBuf.writeByte(propNum)
+    map.foreach(kv => {
+      _encodeString(kv._1, byteBuf)
+      _encodeAny(kv._2, byteBuf)
+    })
     byteBuf
   }
 

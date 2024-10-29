@@ -67,7 +67,6 @@ object ClientUtils {
 
     }
   }
-
 }
 
 class ServerException(message:String) extends Exception(message: String)

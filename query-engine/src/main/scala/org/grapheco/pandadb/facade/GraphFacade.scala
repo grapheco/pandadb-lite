@@ -17,7 +17,7 @@ import scala.concurrent.duration._
  * @Data 2024/5/30 16:02
  * @Modified By:
  */
-class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: RelationshipStoreAPI
+class GraphFacade(val name: String, val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: RelationshipStoreAPI
                   , val indexAPI: IndexAPI
                   , val statisticsStoreAPI: StatisticsStoreAPI) extends GraphDatabaseService {
 
@@ -114,7 +114,7 @@ class GraphFacade(val nodeStoreAPI: NodeStoreAPI, val relationshipStoreAPI: Rela
     val relationStoreTX: RelationshipStoreTX = relationshipStoreAPI.beginTransaction(transactionConfig)
     val indexTX: IndexTransaction = indexAPI.beginTransaction(transactionConfig)
     val staticsStore = statisticsStoreAPI.newTransaction()
-    new PandaTransactionImpl(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
+    new PandaTransactionImpl(name, nodeStoreTX, relationStoreTX, indexTX, staticsStore)
   }
 
   override def close(): Unit = {

@@ -67,6 +67,10 @@ trait NodeStoreSPI {
 
   def getNodeLabelsById(nodeId: Long): Array[Int];
 
+  def getNodeKeysById(nodeId: Long): Array[String]
+
+  def getNodePropValueByKID(nodeId: Long, propKey: String): Any
+
   def serializeLabelIdsToBytes(labelIds: Array[Int]): Array[Byte];
 
   def deserializeBytesToLabelIds(bytes: Array[Byte]): Array[Int];

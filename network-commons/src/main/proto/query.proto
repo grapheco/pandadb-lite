@@ -6,6 +6,7 @@ package org.grapheco.pandadb.network;
 import "google/protobuf/any.proto";
 
 service PandaQueryService {
+  rpc auth (AuthRequest) returns (AuthResponse){}
   rpc Query (QueryRequest) returns (stream QueryResponse) {}
   rpc QueryWithJson(JSQueryRequest) returns (stream QueryJsonResponse) {}
   rpc beginTransaction(HeartbeatRequest) returns(TransactionId){}
@@ -14,6 +15,15 @@ service PandaQueryService {
   rpc rollback(TransactionId) returns(Empty){}
   rpc close(TransactionCloseRequest) returns(Empty){}
   rpc SendHeartbeat(HeartbeatRequest) returns(HeartbeatResponse){}
+}
+
+message AuthRequest {
+  string userName = 1;
+  string password = 2;
+}
+
+message AuthResponse {
+  string token = 1;
 }
 
 message HeartbeatRequest{
