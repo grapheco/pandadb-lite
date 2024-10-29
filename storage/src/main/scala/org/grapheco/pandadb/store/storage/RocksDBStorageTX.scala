@@ -46,19 +46,22 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
       override def close(): Unit = if(lazyTransaction.isInitialized) tx.close()
 
       override def get(key: Array[Byte], shardKey: Array[Byte]): Array[Byte] = {
-          assert(tx.isOwningHandle)
-          tx.get(readOptions, getCFHandler(shardKey), key)
+        assert(tx.isOwningHandle)
+        tx.get(readOptions, getCFHandler(shardKey), key)
       }
 
       override def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         tx.put(getCFHandler(shardKey), key, value)
       }
 
       override def delete(key: Array[Byte], shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         tx.delete(getCFHandler(shardKey), key)
       }
 
       override def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         val cfHandle = getCFHandler(shardKey)
         val iter = tx.getIterator(readOptions, cfHandle)
         iter.seek(key1)
@@ -121,9 +124,13 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
         }
       }
 
-      override def write(batch: Any): Unit = tx.rebuildFromWriteBatch(batch.asInstanceOf[WriteBatch])
+      override def write(batch: Any): Unit = {
+        assert(tx.isOwningHandle)
+        tx.rebuildFromWriteBatch(batch.asInstanceOf[WriteBatch])
+      }
 
       override def deleteByShard(shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         val batch = new WriteBatch()
         val handle = getCFHandler(shardKey)
         val iter = tx.getIterator(readOptions, handle)
