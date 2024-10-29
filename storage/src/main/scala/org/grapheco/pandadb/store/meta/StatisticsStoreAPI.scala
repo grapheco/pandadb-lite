@@ -173,6 +173,7 @@ class StatisticsTransaction(db: RocksDBStorage,_allNodesCount: AtomicLong, _allR
   class UpdateTask{
     isUpdate = true
 
+    def blobCount: Long = _allBlobCountLocal.get()
     def blobCount_=(count: Long): Unit = _allBlobCountLocal.set(count)
 
     def increaseBlobCount(count: Long): Unit = _allBlobCountLocal.addAndGet(count)
