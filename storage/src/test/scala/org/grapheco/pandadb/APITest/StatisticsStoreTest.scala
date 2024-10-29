@@ -5,7 +5,7 @@ import org.grapheco.pandadb.APITest.StatisticsStoreTest.{statisticsStoreAPI, sta
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI, StatisticsTransaction}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageFactory}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, AfterClass, Assert, BeforeClass, Test}
 
@@ -37,16 +37,16 @@ object StatisticsStoreTest {
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
 
-    metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
+    metaDB = RocksDBStorageFactory.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
     nodeStoreAPI = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
       s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)
 
-    val relMetaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.relationMetaDB}")
+    val relMetaDB = RocksDBStorageFactory.getDB(s"${outputRoot}/${DBNameMap.relationMetaDB}")
     relationshipStoreAPI = new RelationshipStoreAPI(s"${outputRoot}/${DBNameMap.relationDB}", "default",
       s"${outputRoot}/${DBNameMap.inRelationDB}", "default", s"${outputRoot}/${DBNameMap.outRelationDB}", "default",
       s"${outputRoot}/${DBNameMap.relationLabelDB}", "default", relMetaDB)
 
-    val statisticsDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.statisticsDB}")
+    val statisticsDB = RocksDBStorageFactory.getDB(s"${outputRoot}/${DBNameMap.statisticsDB}")
     statisticsStoreAPIStore = new StatisticsStoreAPI(statisticsDB, nodeStore = nodeStoreAPI, relationshipStore = relationshipStoreAPI)
     statisticsStoreAPI = statisticsStoreAPIStore.newTransaction()
   }

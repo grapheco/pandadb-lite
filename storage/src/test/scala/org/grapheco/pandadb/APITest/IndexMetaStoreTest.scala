@@ -3,7 +3,7 @@ package org.grapheco.pandadb.APITest
 import org.apache.commons.io.FileUtils
 import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.index.IndexMetaStore
-import org.grapheco.pandadb.store.storage.{RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{RocksDBStorageFactory, RocksDBStorageTX}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.{After, Before, Test}
 
@@ -25,7 +25,7 @@ class IndexMetaStoreTest {
     if (file.exists()) FileUtils.deleteDirectory(file)
 
 
-    metaDB = RocksDBStorage.getTXDB(s"${outputRoot}/${DBNameMap.indexMetaDB}")
+    metaDB = RocksDBStorageFactory.getTXDB(s"${outputRoot}/${DBNameMap.indexMetaDB}")
     indexStore = new IndexMetaStore(metaDB)
   }
 

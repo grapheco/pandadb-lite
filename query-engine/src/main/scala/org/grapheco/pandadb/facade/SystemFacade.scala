@@ -10,12 +10,14 @@ import collection.mutable.ListBuffer
 import java.io.{Closeable, File}
 import java.security.SecureRandom
 import org.apache.commons.codec.binary.Base64.encodeBase64String
-import org.grapheco.lynx.LynxResult
+import scala.concurrent._
+import scala.concurrent.ExecutionContext.Implicits.global
+import scala.concurrent.duration.Duration
 
 import java.time.Instant
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, encodeString, encodeStringMap}
-import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorage}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageFactory}
 import org.rocksdb.{BackupEngine, BackupEngineOptions, BackupInfo, ColumnFamilyDescriptor, ColumnFamilyHandle, Env}
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -57,7 +59,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     logger.info(s"system database initialized!")
   }
 
-  private val rawDB = RocksDBStorage.getTXDB(s"$sysDbDataPath/rawData")
+  private val rawDB = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
 
   def authenticateUser(name: String, passwd: String): Boolean = {
     sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
@@ -107,11 +109,20 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   def getOrStartDBService(dbName: String): GraphDatabaseService = {
     if (dbName == "system") return sysDb
-    dbMap.getOrElse(dbName, {
+    val graphDataService = dbMap.getOrElse(dbName, {
       val dbService = GraphDataBaseBuilder.newEmbeddedDatabase(s"$dataPath/$dbName", dbName)
       dbMap.put(dbName, dbService)
       dbService
     })
+    val listKey = dbMap.filter(kv=> kv._1!="system" && kv._1 != dbName && kv._1 != "default").map(_._1).toList
+    listKey.foreach(key => {
+      val f1 = Future{
+        dbMap.get(key).get.close()
+        dbMap.remove(key)
+      }
+      Await.result(f1, Duration.Inf)
+    })
+    graphDataService
   }
 
   def stopDBService(dbName: String) = {
@@ -131,6 +142,32 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   def getUserActiveDb(userName: String) = {
     val dbName = listUserDBs.get(userName).getOrElse(throw new Exception(s"User $userName has no db.")).head
     getOrStartDBService(dbName)
+  }
+
+  def getExistsUserMapDb(): Map[String, GraphDatabaseService] = {
+    listUserDBs().map(kv=>(kv._1, getOrStartDBService(kv._2.head))).toMap
+  }
+
+  def initStatistic():  Iterable[(Long, Long, Long, Map[String, Long], Map[String, Long])] = synchronized {
+    val list = new ListBuffer[(Long, Long, Long, Map[String, Long], Map[String, Long])]
+    dbMap.filter(kv=>kv._1!="system").map(kv=>kv._2.asInstanceOf[GraphFacade].statisticsStoreAPI.newTransaction())
+      .foreach(tx=>list.append((tx.nodeCount, tx.relationCount, tx.blobCount, tx.getNodeLabelNameCountMap, tx.getRelationTypeNameCountMap)))
+    val activeDbName = dbMap.filter(kv=>kv._1!="system").keys.toSeq
+    val currentDbNames = listUserDBs.toMap.values.map(_.head).toSet
+    currentDbNames.filter(kv=>kv!="system").foreach(kv => {
+      if(!activeDbName.contains(kv)){
+        try{
+          val tempDb = GraphDataBaseBuilder.newEmbeddedDatabase(s"$dataPath/${kv}", kv).asInstanceOf[GraphFacade]
+          val tx = tempDb.statisticsStoreAPI.newTransaction()
+          list.append((tx.nodeCount, tx.relationCount, tx.blobCount, tx.getNodeLabelNameCountMap, tx.getRelationTypeNameCountMap))
+          tempDb.close()
+        }catch {
+          case e: Exception => println(e.getMessage)
+        }
+
+      }
+    })
+    list
   }
 
   def saveKeyValue(catalog: String, key: String, value: Any) ={
@@ -282,15 +319,15 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   }
 
   def backup(backupPath: String = PandaInstanceContext.getBackupDataPath, keepBackupsCount: Int = 10): Unit = {
-    RocksDBStorage.backupAllOpenedRocksDBs(backupPath, keepBackupsCount)
+    RocksDBStorageFactory.backupAllOpenedRocksDBs(backupPath, keepBackupsCount)
   }
 
   def listBackups(backupPath: String = PandaInstanceContext.getBackupDataPath): Map[String, mutable.MutableList[(BackupInfo, String, String)]] = {
-    RocksDBStorage.listBackupsOfAllOpenedRocksDBs(backupPath)
+    RocksDBStorageFactory.listBackupsOfAllOpenedRocksDBs(backupPath)
   }
 
   def restore(fromBackupPath: String = PandaInstanceContext.getBackupDataPath, version: String): Unit = {
-    RocksDBStorage.restoreAllEverOpenedRocksDBs(fromBackupPath, version)
+    RocksDBStorageFactory.restoreAllEverOpenedRocksDBs(fromBackupPath, version)
   }
 
   override def close(): Unit = {

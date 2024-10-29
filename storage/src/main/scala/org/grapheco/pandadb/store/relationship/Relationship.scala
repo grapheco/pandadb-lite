@@ -10,7 +10,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, RelationshipSerializer}
  */
 
 case class StoredRelationship(id: Long, from: Long, to: Long, typeId: Int, props: Map[Int, Array[Byte]] = Map.empty) {
-  val properties: Map[Int, Any] = props.mapValues(v => {
+  lazy val properties: Map[Int, Any] = props.mapValues(v => {
     lazy val value: Any = BaseSerializer.decodeAny(v)
     value
   })

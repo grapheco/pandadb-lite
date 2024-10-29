@@ -109,6 +109,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     val columns = lynxResult.columns().zipWithIndex.toMap
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv => (kv._1, LynxValue(kv._2))))))
+    byteBuf.clear()
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
     val queryResultIter = lynxResult.records()
@@ -124,7 +125,9 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
         LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, list))
       val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(rowInBytes)).build()
       responseObserver.onNext(resp)
+      byteBuf.clear()
     }
+    byteBuf.release()
     responseObserver.onCompleted()
   }
 
@@ -212,6 +215,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     thread.start()
     thread.join()
     txThread.get(txId).get.remove(threadId)
+    thread.interrupt()
   }
 
   override def commit(request: TransactionId, responseObserver: StreamObserver[Query.Empty]): Unit = {

@@ -180,11 +180,15 @@ extends InternalTransaction{
     ).reduceOption(_ ++ _).getOrElse(Iterator.empty)
   }
 
-  class RelationshipIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[StoredRelationship]{
+  private class RelationshipIterator(db: KeyValueDBTransaction, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[StoredRelationship] with AutoCloseable{
     val iter = db.newIterator(shardKey)
     iter.seek(prefix)
 
-    override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
+    override def hasNext: Boolean = {
+      val booblean = iter.isValid && iter.key().startsWith(prefix)
+      if(!booblean) iter.close()
+      booblean
+    }
 
     override def next(): StoredRelationship = {
       val key = iter.key()
@@ -200,6 +204,8 @@ extends InternalTransaction{
       iter.next()
       res
     }
+
+    override def close(): Unit = iter.close()
   }
 
   def all(): Iterator[StoredRelationship] = {

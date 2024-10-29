@@ -3,7 +3,7 @@ package org.grapheco.pandadb.importer
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI}
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 
 import java.io.File
@@ -73,12 +73,12 @@ object PandaImporter extends Logging {
     val outRelationDBPath ={if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}"}
     val relationTypeDBPath ={if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}"}
 
-    val unstructuredDB = RocksDBStorage.getTXDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
-    val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
+    val unstructuredDB = RocksDBStorageFactory.getTXDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
+    val nodeMetaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
     val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB)
     val nodeDB = nodeStore.getDBs()("nodeDB")
     val nodeLabelDB = nodeStore.getDBs()("nodeLabelDB")
-    val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
+    val relationMetaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
     val relationStore = new RelationshipStoreAPI(relationDBPath, importCmd.rocksDBConfFilePath, inRelationDBPath, importCmd.rocksDBConfFilePath,
       outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB)
     val relationDB = relationStore.getDBs("relationDB")
@@ -86,7 +86,7 @@ object PandaImporter extends Logging {
     val outRelationDB = relationStore.getDBs("outRelationDB")
     val relationTypeDB = relationStore.getDBs("relationTypeDB")
 
-    val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
+    val statisticsDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
     val statisticsStore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     val statistics = statisticsStore.newTransaction()
 
@@ -133,7 +133,7 @@ object PandaImporter extends Logging {
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
-    val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
+    val metaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
 //   Persistence of metadata information
     PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath,metaDB,nodeMetaDB,relationMetaDB)
 

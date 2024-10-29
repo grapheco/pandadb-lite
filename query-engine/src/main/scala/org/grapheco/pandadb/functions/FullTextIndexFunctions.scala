@@ -16,13 +16,15 @@ import scala.collection.mutable.ArrayBuffer
  * @Modified By:
  */
 class FullTextIndexFunctions {
-  val embeddedDB = SystemFacade.getUserActiveDb("panda").asInstanceOf[GraphFacade]//todo use current user
 
-  val indexAPI = embeddedDB.indexAPI
-  val nodeStore = embeddedDB.nodeStoreAPI
 
   @LynxProcedure(name = "db.index.fulltext.queryNodes")
   def queryNodes(labelName: LynxString, propKey: LynxString, propValue: LynxString, limit: LynxInteger=LynxInteger(10)): LynxList = {
+    val embeddedDB = SystemFacade.getUserActiveDb("panda").asInstanceOf[GraphFacade]//todo use current user
+
+    val indexAPI = embeddedDB.indexAPI
+    val nodeStore = embeddedDB.nodeStoreAPI
+
     val indexAPITX = indexAPI.beginTransaction()
     val nodeStoreAPITX = nodeStore.beginTransaction()
     val indexManager = new PandaDBIndexManager(indexAPITX, nodeStoreAPITX)
@@ -55,6 +57,11 @@ class FullTextIndexFunctions {
 
   @LynxProcedure(name = "db.index.fulltext.createNodeIndex")
   def createFullTextIndex(labelName: LynxString, properties: LynxString): Unit = {
+    val embeddedDB = SystemFacade.getUserActiveDb("panda").asInstanceOf[GraphFacade]//todo use current user
+
+    val indexAPI = embeddedDB.indexAPI
+    val nodeStore = embeddedDB.nodeStoreAPI
+
     val indexAPITX = indexAPI.beginTransaction()
     val nodeStoreAPITX = nodeStore.beginTransaction()
     val indexManager = new PandaDBIndexManager(indexAPITX, nodeStoreAPITX)
@@ -77,6 +84,11 @@ class FullTextIndexFunctions {
 
   @LynxProcedure(name = "db.index.fulltext.dropNodeIndex")
   def dropFullTextIndex(labelName: LynxString, properties: LynxString): Unit = {
+    val embeddedDB = SystemFacade.getUserActiveDb("panda").asInstanceOf[GraphFacade]//todo use current user
+
+    val indexAPI = embeddedDB.indexAPI
+    val nodeStore = embeddedDB.nodeStoreAPI
+
     val indexAPITX = indexAPI.beginTransaction()
     val nodeStoreAPITX = nodeStore.beginTransaction()
     val indexManager = new PandaDBIndexManager(indexAPITX, nodeStoreAPITX)

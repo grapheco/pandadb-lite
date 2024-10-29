@@ -42,6 +42,7 @@ trait KeyValueIterator {
   def prev():Unit
   def key():Array[Byte]
   def value():Array[Byte]
+  def close(): Unit
 }
 
 trait KeyValueWriteBatch {

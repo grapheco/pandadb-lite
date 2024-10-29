@@ -5,7 +5,7 @@ import org.grapheco.pandadb.store.index.IndexAPI
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+ import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
 import org.grapheco.pandadb.util.Logging
 
 import java.io.File
@@ -31,12 +31,12 @@ object GraphDataBaseBuilder extends Logging {
       }
     }
 
-    val nodeMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
+    val nodeMetaDB = RocksDBStorageFactory.getDB(s"${dataPath}/${DBNameMap.nodeMetaDB}")
 
     val nodeStore = new NodeStoreAPI(s"${dataPath}/${DBNameMap.nodeDB}", "default",
       s"${dataPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
 
-    val relationMetaDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
+    val relationMetaDB = RocksDBStorageFactory.getDB(s"${dataPath}/${DBNameMap.relationMetaDB}")
 
     val relationStore = new RelationshipStoreAPI(s"${dataPath}/${DBNameMap.relationDB}", "default",
       s"${dataPath}/${DBNameMap.inRelationDB}", "default", s"${dataPath}/${DBNameMap.outRelationDB}", "default",
@@ -44,7 +44,7 @@ object GraphDataBaseBuilder extends Logging {
 
     val indexAPI = new IndexAPI(dataPath)
 
-    val statisticsDB = RocksDBStorage.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
+    val statisticsDB = RocksDBStorageFactory.getDB(s"${dataPath}/${DBNameMap.statisticsDB}")
     val statisticsStrore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
     statisticsStrore.init()
     val embeddedDB = new GraphFacade(databaseName, nodeStore, relationStore, indexAPI, statisticsStoreAPI = statisticsStrore)

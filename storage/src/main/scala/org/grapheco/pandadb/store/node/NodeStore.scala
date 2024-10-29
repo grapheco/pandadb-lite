@@ -4,7 +4,7 @@ import io.netty.buffer.PooledByteBufAllocator
 import org.grapheco.pandadb.serializer.SpecialID.{NONE_LABEL_ID, PROP_LABEL_ID}
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
-import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.rocksdb.WriteBatch
 
@@ -74,6 +74,27 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def set(node: StoredNodeWithProperty): Unit =
     set(node.id, node.labelIds, node.props)
+
+  def getNodeKeysById(nodeId: NodeId, labelId: LabelId): Array[Int] = {
+    val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
+    val iter = db.newIterator(shardKey)
+    val prefix = BaseSerializer.encodeLong(nodeId)
+    iter.seek(prefix)
+    val keys = new ArrayBuffer[Int]()
+    while(iter.isValid && iter.key().startsWith(prefix)){
+      val propId = NodeSerializer.decodeNodeKey(iter.key())._2
+      if(propId != PROP_LABEL_ID){
+        keys.append(propId)
+      }
+      iter.next()
+    }
+    keys.toArray
+  }
+
+  def  getNodePropValueByKId(nodeId: NodeId, labelId: LabelId, propKeyId: Int): Any = {
+    val value = db.get(NodeSerializer.encodeNodeKey(nodeId, propKeyId), NodeSerializer.encodeShardKeyByLabel(labelId))
+    if(value == null) null else BaseSerializer.decodeAny(value)
+  }
 
   def get(nodeId: NodeId, labelId: LabelId): Option[StoredNodeWithProperty] = {
     val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)

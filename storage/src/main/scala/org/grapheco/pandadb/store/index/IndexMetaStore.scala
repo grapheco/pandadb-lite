@@ -61,7 +61,6 @@ class IndexMetaStoreAPI(db: KeyValueDBTransaction)  extends Logging {
 
   def getAll(): mutable.ListBuffer[PandadbIndex] = {
     val all = mutable.ListBuffer[PandadbIndex]()
-    db.newIterator()
     val iter = db.newIterator()
     iter.seekToFirst()
     while (iter.isValid) {

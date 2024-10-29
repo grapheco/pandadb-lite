@@ -3,7 +3,7 @@ import org.grapheco.pandadb.importer.PandaImporter
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
 import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageFactory}
 import org.junit.{After, Assert, Before, Test}
 
 import java.io.File
@@ -48,14 +48,14 @@ class TestImporter {
 
     PandaImporter.main(script)
 
-    val nodeMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.nodeMetaDB}")
+    val nodeMetaDB = RocksDBStorageFactory.getDB(s"${_dbPath}/${DBNameMap.nodeMetaDB}")
     nodeStore = new NodeStoreAPI(s"${_dbPath}/${DBNameMap.nodeDB}", "default",
       s"${_dbPath}/${DBNameMap.nodeLabelDB}", "default", nodeMetaDB)
     val nodeTX = nodeStore.beginTransaction()
     Assert.assertEquals(860, nodeTX.allNodes().size)
 
 
-    val relationMetaDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.relationMetaDB}")
+    val relationMetaDB = RocksDBStorageFactory.getDB(s"${_dbPath}/${DBNameMap.relationMetaDB}")
     relationshipStore = new RelationshipStoreAPI(s"${_dbPath}/${DBNameMap.relationDB}", "default",
       s"${_dbPath}/${DBNameMap.inRelationDB}", "default", s"${_dbPath}/${DBNameMap.outRelationDB}", "default",
       s"${_dbPath}/${DBNameMap.relationLabelDB}", "default", relationMetaDB)
@@ -63,7 +63,7 @@ class TestImporter {
     Assert.assertEquals(819, relTX.allRelations().size)
 
 
-    val statisticsDB = RocksDBStorage.getDB(s"${_dbPath}/${DBNameMap.statisticsDB}")
+    val statisticsDB = RocksDBStorageFactory.getDB(s"${_dbPath}/${DBNameMap.statisticsDB}")
     statistics = new StatisticsStoreAPI(statisticsDB,nodeStore, relationshipStore)
     statistics.init()
     val tx = statistics.newTransaction()

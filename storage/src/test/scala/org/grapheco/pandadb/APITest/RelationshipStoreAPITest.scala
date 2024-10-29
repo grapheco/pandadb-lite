@@ -8,7 +8,7 @@ import org.grapheco.pandadb.store.meta.DBNameMap
 import org.grapheco.pandadb.store.meta.TypeManager.TypeId
 import org.grapheco.pandadb.store.node.{NodeStoreAPI, NodeStoreTransactionAPI, StoredNodeWithProperty}
 import org.grapheco.pandadb.store.relationship.{RelationshipStoreAPI, RelationshipStoreTX, StoredRelationship}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageFactory}
 import org.junit.{After, AfterClass, Assert, BeforeClass, Test}
 
 import java.io.File
@@ -34,7 +34,7 @@ object RelationshipStoreAPITest {
     val file: File = new File(s"${outputRoot}")
     if (file.exists()) FileUtils.deleteDirectory(file)
 
-    metaDB = RocksDBStorage.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
+    metaDB = RocksDBStorageFactory.getDB(s"${outputRoot}/${DBNameMap.nodeMetaDB}")
 
     nodeStoreAPI = new NodeStoreAPI(s"${outputRoot}/${DBNameMap.nodeDB}", "default",
       s"${outputRoot}/${DBNameMap.nodeLabelDB}", "default", metaDB)

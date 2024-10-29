@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
@@ -25,10 +25,13 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
       , s"${dbPath}/${DBNameMap.nodeLabelDB}", rocksdbCfgPath
       , metaDB)
   }
+  private val rocksDBConfigBuilder: RocksDBConfigBuilder = new RocksDBConfigBuilder(None)
+  rocksDBConfigBuilder.tableConfig.setWholeKeyFiltering(false)
+  rocksDBConfigBuilder.options.useFixedLengthPrefixExtractor(8)
 
-  private val nodeDB = RocksDBStorage.getTXDB(nodeDBPath, rocksdbConfigPath = nodeDBConfigPath)
+  private val nodeDB = RocksDBStorageFactory.getTXDB(nodeDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val nodeStore = new NodeStore(nodeDB)
-  private val nodeLabelDB = RocksDBStorage.getTXDB(nodeLabelDBPath, rocksdbConfigPath = nodeLabelConfigPath)
+  private val nodeLabelDB = RocksDBStorageFactory.getTXDB(nodeLabelDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
   private val nodeLabelNameStore = new NodeLabelNameStore(nodeMetaDB)
   private val propertyNameStore = new PropertyNameStore(nodeMetaDB)
@@ -296,4 +299,14 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
 
   def getDBs(): mutable.Map[String, RocksDBStorageTX] = mutable.Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
 
+  override def getNodeKeysById(nodeId: NodeId): Array[String] = {
+    val labelId = nodeLabelStore.get(nodeId)
+    nodeStore.getNodeKeysById(nodeId = nodeId, labelId = labelId.get)
+      .map(getPropertyKeyName(_).get)
+  }
+
+  override def getNodePropValueByKID(nodeId: NodeId, propKey: String): Any = {
+    val labelId = nodeLabelStore.get(nodeId)
+    nodeStore.getNodePropValueByKId(nodeId, labelId.get, getPropertyKeyId(propKey).get)
+  }
 }

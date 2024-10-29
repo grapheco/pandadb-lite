@@ -2,7 +2,7 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils, KeyConverter}
 import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
 
 class IndexAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) extends InternalTransactionalStore {
@@ -10,9 +10,9 @@ class IndexAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String
     this(s"${dbPath}/${DBNameMap.indexMetaDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.indexDB}", rocksdbCfgPath)
   }
 
-  private val indexMetaDB = RocksDBStorage.getTXDB(metaDBPath, rocksdbConfigPath = metaDBConfigPath)
+  private val indexMetaDB = RocksDBStorageFactory.getTXDB(metaDBPath)
   private val indexMetaStore = new IndexMetaStore(indexMetaDB)
-  private val indexDB = RocksDBStorage.getTXDB(indexDBPath, rocksdbConfigPath = indexDBConfigPath)
+  private val indexDB = RocksDBStorageFactory.getTXDB(indexDBPath)
   private val indexStore = new IndexStore(indexDB)
 
 

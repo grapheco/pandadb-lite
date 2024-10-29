@@ -1,10 +1,8 @@
 package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.store.meta.{DBNameMap, PropertyNameStore, RelationMetaStore, RelationMetaStoreTransaction, RelationshipTypeNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorage, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
-
-import scala.collection.mutable
 
 /**
  * @Author: Airzihao
@@ -26,13 +24,17 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
       metaDB)
   }
 
-  private val relationDB = RocksDBStorage.getTXDB(relationDBPath, rocksdbConfigPath = relationConfigPath)
+  private val rocksDBConfigBuilder: RocksDBConfigBuilder = new RocksDBConfigBuilder(None)
+  rocksDBConfigBuilder.tableConfig.setWholeKeyFiltering(false)
+  rocksDBConfigBuilder.options.useFixedLengthPrefixExtractor(8)
+
+  private val relationDB = RocksDBStorageFactory.getTXDB(relationDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val relationStore = new RelationshipPropertyStore(relationDB)
-  private val inRelationDB = RocksDBStorage.getTXDB(inRelationDBPath, rocksdbConfigPath = inRelationConfigPath)
+  private val inRelationDB = RocksDBStorageFactory.getTXDB(inRelationDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val inRelationStore = new RelationshipDirectionStore(inRelationDB, RelationDirection.IN)
-  private val outRelationDB = RocksDBStorage.getTXDB(outRelationDBPath, rocksdbConfigPath = outRelationConfigPath)
+  private val outRelationDB = RocksDBStorageFactory.getTXDB(outRelationDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val outRelationStore = new RelationshipDirectionStore(outRelationDB, RelationDirection.OUT)
-  private val relationLabelDB = RocksDBStorage.getTXDB(relationLabelDBPath, rocksdbConfigPath = relationLabelConfigPath)
+  private val relationLabelDB = RocksDBStorageFactory.getTXDB(relationLabelDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val relationLabelStore = new RelationshipLabelIndex(relationLabelDB)
 
   private val relationshipTypeNameStore = new RelationshipTypeNameStore(metaDB)
