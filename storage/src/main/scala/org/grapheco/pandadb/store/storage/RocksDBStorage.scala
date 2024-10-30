@@ -57,53 +57,28 @@ class RocksDBStorage(val rocksDB: RocksDB, cfOptions:ColumnFamilyOptions, column
     rocksDB.compactRange(getCFHandler(shardKey), null, null)
   }
 
-  override def newIterator(): KeyValueIterator = {
-    val iter = rocksDB.newIterator()
-    new KeyValueIterator {
-      override def isValid: Boolean = iter.isValid
-
-      override def seek(key: Array[Byte]): Unit = iter.seek(key)
-
-      override def seekToFirst(): Unit = iter.seekToFirst()
-
-      override def seekToLast(): Unit = iter.seekToLast()
-
-      override def seekForPrev(key: Array[Byte]): Unit = iter.seekForPrev(key)
-
-      override def next(): Unit = iter.next()
-
-      override def prev(): Unit = iter.prev()
-
-      override def key(): Array[Byte] = iter.key()
-
-      override def value(): Array[Byte] = iter.value()
-
-      override def close(): Unit = iter.close()
-    }
-  }
-
   override def newIterator(shardKey: Array[Byte]): KeyValueIterator = {
     val iter = rocksDB.newIterator(getCFHandler(shardKey))
     new KeyValueIterator {
-      override def isValid: Boolean = iter.isValid
+      override def isValid: Boolean = if(iter.isOwningHandle) iter.isValid else false
 
-      override def seek(key: Array[Byte]): Unit = iter.seek(key)
+      override def seek(key: Array[Byte]): Unit = if(iter.isOwningHandle) iter.seek(key)
 
-      override def seekToFirst(): Unit = iter.seekToFirst()
+      override def seekToFirst(): Unit = if(iter.isOwningHandle) iter.seekToFirst()
 
-      override def seekToLast(): Unit = iter.seekToLast()
+      override def seekToLast(): Unit =  if(iter.isOwningHandle) iter.seekToLast()
 
-      override def seekForPrev(key: Array[Byte]): Unit = iter.seekForPrev(key)
+      override def seekForPrev(key: Array[Byte]): Unit = if(iter.isOwningHandle) iter.seekForPrev(key)
 
-      override def next(): Unit = iter.next()
+      override def next(): Unit = if(iter.isOwningHandle) iter.next()
 
-      override def prev(): Unit = iter.prev()
+      override def prev(): Unit = if(iter.isOwningHandle) iter.prev()
 
-      override def key(): Array[Byte] = iter.key()
+      override def key(): Array[Byte] = if(iter.isOwningHandle) iter.key() else null
 
-      override def value(): Array[Byte] = iter.value()
+      override def value(): Array[Byte] = if(iter.isOwningHandle) iter.value() else null
 
-      override def close(): Unit = iter.close()
+      override def close(): Unit = if(iter.isOwningHandle) iter.close()
     }
   }
 

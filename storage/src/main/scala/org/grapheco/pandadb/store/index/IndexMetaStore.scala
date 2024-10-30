@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.MetaDataSerializer
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{LoanPattern, Logging}
 
 import scala.collection.mutable
 
@@ -61,17 +61,20 @@ class IndexMetaStoreAPI(db: KeyValueDBTransaction)  extends Logging {
 
   def getAll(): mutable.ListBuffer[PandadbIndex] = {
     val all = mutable.ListBuffer[PandadbIndex]()
-    val iter = db.newIterator()
-    iter.seekToFirst()
-    while (iter.isValid) {
-      val (id, labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
-      val (status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
-      val index = PandadbIndex(id, labelId, propertyIds.toSet, status, driver)
-      logger.debug(s"existing $index detected")
-      all.append(index)
-      iter.next()
+    LoanPattern.withResource(db.newIterator()){
+      iter => {
+        iter.seekToFirst()
+        while (iter.isValid) {
+          val (id, labelId, propertyIds) = MetaDataSerializer.decodeNodePropertyIndexMetaKey(iter.key())
+          val (status, driver) = MetaDataSerializer.decodeNodePropertyIndexMetaValue(iter.value())
+          val index = PandadbIndex(id, labelId, propertyIds.toSet, status, driver)
+          logger.debug(s"existing $index detected")
+          all.append(index)
+          iter.next()
+        }
+        all
+      }
     }
-    all
   }
 }
 

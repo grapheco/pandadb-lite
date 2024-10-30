@@ -6,7 +6,7 @@ import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
 import org.grapheco.pandadb.store.transaction.InternalTransaction
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{LoanPattern, Logging}
 
 import java.util.concurrent.atomic.AtomicLong
 import scala.collection.concurrent.TrieMap
@@ -95,13 +95,16 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
 
   private def getMap(prefix: Array[Byte]): TrieMap[Int, AtomicLong] = {
     val res = TrieMap[Int, AtomicLong]()
-    val iter = db.newIterator()
-    iter.seek(prefix)
-    while (iter.isValid && iter.key().startsWith(prefix)) {
-      res += ByteUtils.getInt(iter.key(), prefix.length) -> new AtomicLong(BaseSerializer.decodeLong(iter.value(), 0))
-      iter.next()
+    LoanPattern.withResource(db.newIterator()){
+      iter => {
+        iter.seek(prefix)
+        while (iter.isValid && iter.key().startsWith(prefix)) {
+          res += ByteUtils.getInt(iter.key(), prefix.length) -> new AtomicLong(BaseSerializer.decodeLong(iter.value(), 0))
+          iter.next()
+        }
+        res
+      }
     }
-    res
   }
 
   def close(): Unit = db.close()

@@ -52,22 +52,6 @@ class NodeIdMapStore(path:String) extends BaseSerializer {
     arrayDB(index).get(encodeKey(labelId, labelNodeId))
   }
 
-  def getAll(labelId: Int, index:Int): Iterator[(Int,String,Long)] = {
-    val keyPrefix = BaseSerializer.encodeInt(labelId)
-    val iter = arrayDB(index).newIterator()
-    iter.seek(keyPrefix)
-    new Iterator[(Int,String,Long)]() {
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(keyPrefix)
-
-      override def next(): (Int,String,Long) = {
-        val key = decodeNodeKey(iter.key())
-        val value = BaseSerializer.decodeLong(iter.value())
-        iter.next()
-        (key._1,key._2,value)
-      }
-    }
-  }
-
   def close(): Unit ={
     arrayDB.foreach(_.close())
   }

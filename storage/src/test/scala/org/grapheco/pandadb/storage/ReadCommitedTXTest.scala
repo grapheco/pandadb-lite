@@ -113,6 +113,7 @@ class RocksDBStorageTXTest {
       println(BaseSerializer.decodeAny(iter.value()))
       iter.next()
     }
+    iter.close()
     tx.commit()
     tx.close()
     db.close()
@@ -204,7 +205,7 @@ class RocksDBStorageTXTest {
         println(BaseSerializer.decodeAny(iter.value()))
         iter.next()
       }
-
+      iter.close()
       tx.commit()
       tx.close()
     }

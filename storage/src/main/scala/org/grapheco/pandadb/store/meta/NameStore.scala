@@ -2,6 +2,7 @@ package org.grapheco.pandadb.store.meta
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, MetaDataSerializer}
 import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.util.LoanPattern
 
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.concurrent.TrieMap
@@ -72,19 +73,21 @@ trait NameStore {
     mapInt2String = TrieMap[Int, String]()
     var maxId: Int = initInt
     val prefix = keyPrefixFunc()
-    val iter = db.newIterator()
-    iter.seek(prefix)
-
-    while (iter.isValid && iter.key().startsWith(prefix)) {
-      val key = iter.key()
-      val id = MetaDataSerializer.decodeNameIdFromMetaKey(key)
-      if (maxId < id) maxId = id
-      val name = BaseSerializer.decodeStringWithFlag(db.get(key))
-      mapString2Int += name -> id
-      mapInt2String += id -> name
-      iter.next()
+    LoanPattern.withResource(db.newIterator()){
+      iter =>{
+        iter.seek(prefix)
+        while (iter.isValid && iter.key().startsWith(prefix)) {
+          val key = iter.key()
+          val id = MetaDataSerializer.decodeNameIdFromMetaKey(key)
+          if (maxId < id) maxId = id
+          val name = BaseSerializer.decodeStringWithFlag(db.get(key))
+          mapString2Int += name -> id
+          mapInt2String += id -> name
+          iter.next()
+        }
+        idGenerator.set(maxId)
+      }
     }
-    idGenerator.set(maxId)
   }
 
   def close(): Unit = {

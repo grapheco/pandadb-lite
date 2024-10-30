@@ -6,6 +6,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorage, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
+import org.grapheco.pandadb.util.LoanPattern
 import org.rocksdb.WriteBatch
 
 import scala.collection.mutable.ArrayBuffer
@@ -77,18 +78,21 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def getNodeKeysById(nodeId: NodeId, labelId: LabelId): Array[Int] = {
     val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
-    val iter = db.newIterator(shardKey)
     val prefix = BaseSerializer.encodeLong(nodeId)
-    iter.seek(prefix)
-    val keys = new ArrayBuffer[Int]()
-    while(iter.isValid && iter.key().startsWith(prefix)){
-      val propId = NodeSerializer.decodeNodeKey(iter.key())._2
-      if(propId != PROP_LABEL_ID){
-        keys.append(propId)
+    LoanPattern.withResource(db.newIterator(shardKey)){
+      iter => {
+        iter.seek(prefix)
+        val keys = new ArrayBuffer[Int]()
+        while(iter.isValid && iter.key().startsWith(prefix)){
+          val propId = NodeSerializer.decodeNodeKey(iter.key())._2
+          if(propId != PROP_LABEL_ID){
+            keys.append(propId)
+          }
+          iter.next()
+        }
+        keys.toArray
       }
-      iter.next()
     }
-    keys.toArray
   }
 
   def  getNodePropValueByKId(nodeId: NodeId, labelId: LabelId, propKeyId: Int): Any = {
@@ -98,22 +102,25 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def get(nodeId: NodeId, labelId: LabelId): Option[StoredNodeWithProperty] = {
     val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
-    val iter = db.newIterator(shardKey)
     val prefix = BaseSerializer.encodeLong(nodeId)
-    iter.seek(prefix)
-    val props = scala.collection.mutable.Map.empty[PropertyId, Array[Byte]]
-    var labels: Array[LabelId] = Array.empty
-    if(!iter.isValid) return None
-    while(iter.isValid && iter.key().startsWith(prefix)){
-      val propId = NodeSerializer.decodeNodeKey(iter.key())._2
-      if(propId == PROP_LABEL_ID){
-        labels = BaseSerializer.decodeAny(iter.value()).asInstanceOf[Array[LabelId]]
-      }else{
-        props.put(propId, iter.value())
+    LoanPattern.withResource(db.newIterator(shardKey)){
+      iter => {
+        iter.seek(prefix)
+        val props = scala.collection.mutable.Map.empty[PropertyId, Array[Byte]]
+        var labels: Array[LabelId] = Array.empty
+        if(!iter.isValid) return None
+        while(iter.isValid && iter.key().startsWith(prefix)){
+          val propId = NodeSerializer.decodeNodeKey(iter.key())._2
+          if(propId == PROP_LABEL_ID){
+            labels = BaseSerializer.decodeAny(iter.value()).asInstanceOf[Array[LabelId]]
+          }else{
+            props.put(propId, iter.value())
+          }
+          iter.next()
+        }
+        Some(StoredNodeWithProperty(nodeId, labels, props.toMap))
       }
-      iter.next()
     }
-    Some(StoredNodeWithProperty(nodeId, labels, props.toMap))
   }
 
   def all(): Iterator[StoredNodeWithProperty] = {
@@ -124,11 +131,14 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def getPropsByLabel(labelId: LabelId, propId: PropertyId): Iterator[(Array[Byte], NodeId)] ={
     val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
-    val iter = db.newIterator(shardKey)
+    val iter = db.newIterator(shardKey, keepAlive = true)
     iter.seekToFirst()
-
     new Iterator[(Array[Byte], NodeId)]() {
-      override def hasNext: Boolean = iter.isValid
+      override def hasNext: Boolean = {
+        val boolean: Boolean = iter.isValid
+        if(!boolean) iter.close()
+        boolean
+      }
 
       override def next(): (Array[Byte], NodeId) = {
         val key = NodeSerializer.decodeNodeKey(iter.key())
@@ -142,10 +152,14 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def getNodesByLabel(labelId: LabelId, isfilter:Boolean = false): Iterator[StoredNodeWithProperty] = {
     val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
-    val iter = db.newIterator(shardKey)
+    val iter = db.newIterator(shardKey, keepAlive = true)
     iter.seekToFirst()
     new Iterator[StoredNodeWithProperty]() {
-      override def hasNext: Boolean = iter.isValid
+      override def hasNext: Boolean = {
+        val boolean: Boolean = iter.isValid
+        if(!boolean) iter.close()
+        boolean
+      }
 
       override def next(): StoredNodeWithProperty = {
         val key = NodeSerializer.decodeNodeKey(iter.key())
@@ -182,11 +196,15 @@ class NodeStoreTransaction(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction) 
 
   def getNodeIdsByLabel(labelId: LabelId): Iterator[NodeId] = {
     val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
-    val iter = db.newIterator(shardKey)
+    val iter = db.newIterator(shardKey, keepAlive = true)
     iter.seekToFirst()
 
     new Iterator[NodeId]() {
-      override def hasNext: Boolean = iter.isValid
+      override def hasNext: Boolean = {
+        val boolean: Boolean = iter.isValid
+        if(!boolean) iter.close()
+        boolean
+      }
       var preId: NodeId = -1L
       override def next(): NodeId = {
         val id = NodeSerializer.decodeNodeKey(iter.key())._1

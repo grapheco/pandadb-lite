@@ -74,8 +74,11 @@ extends InternalTransaction{
     val iter = indexStore.newIterator()
     iter.seek(prefix)
     new Iterator[Long] (){
-      override def hasNext: Boolean =
-        iter.isValid && iter.key().startsWith(prefix)
+      override def hasNext: Boolean = {
+        val booblean = iter.isValid && iter.key().startsWith(prefix)
+        if(!booblean) iter.close()
+        booblean
+      }
 
       override def next(): Long = {
         val key = iter.key()
@@ -106,7 +109,11 @@ extends InternalTransaction{
     iter.seek(startPrefix)
     new Iterator[Long] (){
       var end = false
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(typePrefix) && !end
+      override def hasNext: Boolean = {
+        val booblean = iter.isValid && iter.key().startsWith(typePrefix) && !end
+        if(!booblean) iter.close()
+        booblean
+      }
       override def next(): Long = {
         val key = iter.key()
         end = key.startsWith(endKey)

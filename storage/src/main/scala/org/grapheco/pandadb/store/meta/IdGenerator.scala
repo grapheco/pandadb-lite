@@ -1,7 +1,8 @@
 package org.grapheco.pandadb.store.meta
 
 import org.grapheco.pandadb.serializer.MetaDataSerializer
-import org.grapheco.pandadb.store.storage.KeyValueDB
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction}
+import org.grapheco.pandadb.util.LoanPattern
 
 import java.util.concurrent.atomic.AtomicLong
 
@@ -11,19 +12,21 @@ import java.util.concurrent.atomic.AtomicLong
  * @Date: Created at 8:57 下午 2022/2/1
  * @Modified By:
  */
-class IdGenerator(val db: KeyValueDB, val sequenceSize: Int) {
+class IdGenerator(val db: KeyValueDBTransaction, val sequenceSize: Int) {
 
   //  val keyBytes: Array[Byte]
   lazy private val id: AtomicLong = {
-    val iter = db.newIterator()
-    iter.seekToLast()
-    val value: Array[Byte] = iter.key()
-    if (value == null) {
-      new AtomicLong(0)
-    }
-    else {
-      val current: Long = if (value.length<8) 0L else MetaDataSerializer.decodeCurrentId(value)
-      new AtomicLong(current)
+    val cid = new AtomicLong(0)
+    LoanPattern.withResource(db.newIterator()){
+      iter => {
+        iter.seekToLast()
+        val value: Array[Byte] = iter.key()
+        if (value != null) {
+          val current: Long = if (value.length<8) 0L else MetaDataSerializer.decodeCurrentId(value)
+          cid.set(current)
+        }
+        cid
+      }
     }
   }
 

@@ -63,7 +63,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   def authenticateUser(name: String, passwd: String): Boolean = {
     sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
-      val userList = ret.records().map(_.get("u").get)
+      val userList = ret.records().map(_.get("u").get).toList
       userList collect { case u: LynxNode =>
         val pwd = u.property(LynxPropertyKey("password")).get
         val salt = u.property(LynxPropertyKey("salt")).get
@@ -72,7 +72,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     }).collect { case (passwdEncrypted: LynxString, salt: LynxString) =>
       passwdEncrypted.v == encodeBase64String(messageDigest.digest((passwd + salt.v).getBytes(java.nio.charset.StandardCharsets.UTF_8
       )))
-    }.toList.headOption.getOrElse(false)
+    }.headOption.getOrElse(false)
   }
 
   def addUser(name: String, passwd: String): Unit = { //TODO check duplicated user

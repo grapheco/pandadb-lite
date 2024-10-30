@@ -72,7 +72,7 @@ class IndexStoreTransaction (db: KeyValueDBTransaction) extends InternalTransact
   }
 
   def newIterator(): KeyValueIterator = {
-    db.newIterator()
+    db.newIterator(keepAlive = true)
   }
 
 }

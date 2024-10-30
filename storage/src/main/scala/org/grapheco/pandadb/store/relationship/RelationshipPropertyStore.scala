@@ -4,8 +4,8 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, Relation
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, PropertyId, RelationshipId, TypeId}
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.serializer.SpecialID._
-import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
+import org.grapheco.pandadb.util.LoanPattern
 
 /**
  * @Author: Airzihao
@@ -84,33 +84,39 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
     None
   }
   def get(relationshipId: RelationshipId, typeId: TypeId): Option[StoredRelationship] = {
-    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
     val keyPrefix = BaseSerializer.encodeLong(relationshipId)
-    iter.seek(keyPrefix)
-    if(iter.isValid && iter.key().startsWith(keyPrefix)){
-      val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
-      val fromId = relIdValue._1
-      val toId = relIdValue._3
-      iter.next()
-      val props = scala.collection.mutable.Map[Int, Array[Byte]]()
-      while (iter.isValid && iter.key().startsWith(keyPrefix)){
-        props.put(RelationshipSerializer.decodeRelationshipPropKey(iter.key())._2, iter.value())
-        iter.next()
+    LoanPattern.withResource( db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))){
+      iter => {
+        iter.seek(keyPrefix)
+        if(iter.isValid && iter.key().startsWith(keyPrefix)){
+          val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
+          val fromId = relIdValue._1
+          val toId = relIdValue._3
+          iter.next()
+          val props = scala.collection.mutable.Map[Int, Array[Byte]]()
+          while (iter.isValid && iter.key().startsWith(keyPrefix)){
+            props.put(RelationshipSerializer.decodeRelationshipPropKey(iter.key())._2, iter.value())
+            iter.next()
+          }
+          Some(StoredRelationship(relationshipId,fromId,toId,typeId = typeId, props = props.toMap))
+        }else None
       }
-      Some(StoredRelationship(relationshipId,fromId,toId,typeId = typeId, props = props.toMap))
-    }else None
+    }
   }
 
   def getRelationWithoutProperty(relationshipId: RelationshipId, typeId: TypeId): Option[(NodeId, NodeId)] = {
-    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
-    val keyPrefix = BaseSerializer.encodeLong(relationshipId)
-    iter.seek(keyPrefix)
-    if(iter.isValid && iter.key().startsWith(keyPrefix)){
-      val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
-      val fromId = relIdValue._1
-      val toId = relIdValue._3
-      Some((fromId,toId))
-    }else None
+    LoanPattern.withResource(db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))){
+      iter => {
+        val keyPrefix = BaseSerializer.encodeLong(relationshipId)
+        iter.seek(keyPrefix)
+        if(iter.isValid && iter.key().startsWith(keyPrefix)){
+          val relIdValue = RelationshipSerializer.decodeRelationshipDirectionKey(iter.value())
+          val fromId = relIdValue._1
+          val toId = relIdValue._3
+          Some((fromId,toId))
+        }else None
+      }
+    }
   }
 
   def exist(relationshipId: RelationshipId): Boolean = rocksDB.getShards()
@@ -126,10 +132,14 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
   }
 
   def getRelIdByTypeId(typeId: TypeId): Iterator[RelationshipId] = {
-    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
+    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId), keepAlive = true)
     iter.seekToFirst()
     new Iterator[RelationshipId] {
-      override def hasNext: Boolean = iter.isValid
+      override def hasNext: Boolean = {
+        val boolean = iter.isValid
+        if(!boolean) iter.close()
+        boolean
+      }
 
       override def next(): RelationshipId = {
         val relationshipId = RelationshipSerializer.decodeRelationshipPropKey(iter.key())._1
@@ -143,11 +153,13 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
   }
 
   def getByTypeId(typeId: TypeId): Iterator[StoredRelationship] ={
-    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId))
+    val iter = db.newIterator(NodeSerializer.encodeShardKeyByLabel(typeId), keepAlive = true)
     iter.seekToFirst()
     new Iterator[StoredRelationship] {
       override def hasNext: Boolean = {
-        iter.isValid
+        val boolean = iter.isValid
+        if(!boolean) iter.close()
+        boolean
       }
       override def next(): StoredRelationship = {
         val relationshipId = RelationshipSerializer.decodeRelationshipPropKey(iter.key())._1
