@@ -99,23 +99,24 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(Map.empty[String, LynxValue])))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
     responseObserver.onNext(resp)
-    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(e.getMessage)))
+    val errorMessage = if(e.getMessage!=null) e.getMessage else e.getCause.getMessage
+    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(errorMessage)))
     responseObserver.onNext(QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(errorBytes)).build())
     responseObserver.onCompleted()
-    throw e
   }
 
   private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     val columns = lynxResult.columns().zipWithIndex.toMap
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv => (kv._1, LynxValue(kv._2))))))
+    byteBuf.clear()
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
-    responseObserver.onNext(resp)
     val queryResultIter = lynxResult.records()
     if (!queryResultIter.hasNext) {
       // Have to mkString here, or the query would not be executed.
       logger.debug(s"Query result data is empty ${queryResultIter.mkString}")
     }
+    responseObserver.onNext(resp)
     while (queryResultIter.hasNext) {
       //ToDo LynxRecord toMap() Confused key value correspondence
       val record = queryResultIter.next()
@@ -124,7 +125,9 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
         LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, list))
       val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(rowInBytes)).build()
       responseObserver.onNext(resp)
+      byteBuf.clear()
     }
+    byteBuf.release()
     responseObserver.onCompleted()
   }
 
@@ -203,8 +206,10 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
         logger.debug(s"Execute Cypher $queryStat, input parameters $params")
         val queryResult = pandaTransaction.executeQuery(queryStat, params)
         buildQueryResponseObserver(queryResult, responseObserver)
-      } catch {
-        case e: Exception => buildErrorQueryResponseObserver(e, responseObserver)
+      }catch {
+        case e: Exception =>
+          logger.error("Error occurred ", e)
+          buildErrorQueryResponseObserver(e, responseObserver)
       }
     })
     val threadId = thread.getId
@@ -212,6 +217,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     thread.start()
     thread.join()
     txThread.get(txId).get.remove(threadId)
+    thread.interrupt()
   }
 
   override def commit(request: TransactionId, responseObserver: StreamObserver[Query.Empty]): Unit = {

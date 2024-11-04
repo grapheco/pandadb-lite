@@ -105,7 +105,7 @@ object BaseSerializer extends BaseSerializer {
     _bytebuf.writeBytes(bytes)
     _bytebuf.readerIndex(readIndex)
     val int = _bytebuf.readInt()
-    _bytebuf.clear()
+    _bytebuf.release()
     int
   }
   def encodeAny(value: Any): Array[Byte] = {

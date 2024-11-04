@@ -3,8 +3,8 @@ package org.grapheco.pandadb.store.relationship
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer, RelationshipSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.relationship.RelationDirection.{Direction, IN}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBStorageTX, KeyValueDBTransaction}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 
 import scala.collection.parallel._
 
@@ -21,8 +21,8 @@ object RelationDirection extends Enumeration {
 }
 
 class RelationshipDirectionStore(rocksDB: RocksDBStorageTX, DIRECTION: Direction) extends InternalTransactionalStore {
-  def beginTransaction(): RelationshipDirectionTX = {
-    new RelationshipDirectionTX(rocksDB, rocksDB.beginTransaction(), DIRECTION)
+  def beginTransaction(transactionConfig: TransactionConfig): RelationshipDirectionTX = {
+    new RelationshipDirectionTX(rocksDB, rocksDB.beginTransaction(transactionConfig), DIRECTION)
   }
   def close(): Unit = rocksDB.close()
 }
@@ -99,10 +99,14 @@ extends InternalTransaction{
     new NodeIdIterator(db, prefix, NodeSerializer.encodeShardKeyByLabel(edgeType))
   }
 
-  class NodeIdIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[Long]{
-    val iter = db.newIterator(shardKey)
+  class NodeIdIterator(db: KeyValueDBTransaction, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[Long]{
+    val iter = db.newIterator(shardKey, keepAlive = true)
     iter.seek(prefix)
-    override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
+    override def hasNext: Boolean = {
+      val boolean = iter.isValid && iter.key().startsWith(prefix)
+      if(!boolean) iter.close()
+      boolean
+    }
 
     override def next(): Long = {
       val fromNodeId = BaseSerializer.decodeLong(iter.key(), 12)
@@ -123,11 +127,15 @@ extends InternalTransaction{
     new RelationIdIterator(db, prefix, NodeSerializer.encodeShardKeyByLabel(edgeType))
   }
 
-  class RelationIdIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[Long]{
-    val iter = db.newIterator(shardKey)
+  class RelationIdIterator(db: KeyValueDBTransaction, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[Long]{
+    val iter = db.newIterator(shardKey, keepAlive = true)
     iter.seek(prefix)
 
-    override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
+    override def hasNext: Boolean = {
+      val boolean = iter.isValid && iter.key().startsWith(prefix)
+      if(!boolean) iter.close()
+      boolean
+    }
 
     override def next(): Long = {
       val id = BaseSerializer.decodeLong(iter.value())
@@ -180,11 +188,14 @@ extends InternalTransaction{
     ).reduceOption(_ ++ _).getOrElse(Iterator.empty)
   }
 
-  class RelationshipIterator(db: KeyValueDB, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[StoredRelationship]{
-    val iter = db.newIterator(shardKey)
+  private class RelationshipIterator(db: KeyValueDBTransaction, prefix: Array[Byte], shardKey: Array[Byte]) extends Iterator[StoredRelationship]{
+    val iter = db.newIterator(shardKey, keepAlive = true)
     iter.seek(prefix)
-
-    override def hasNext: Boolean = iter.isValid && iter.key().startsWith(prefix)
+    override def hasNext: Boolean = {
+      val booblean = iter.isValid && iter.key().startsWith(prefix)
+      if(!booblean) iter.close()
+      booblean
+    }
 
     override def next(): StoredRelationship = {
       val key = iter.key()
@@ -193,7 +204,6 @@ extends InternalTransaction{
       val typeId = decodedKey._2
       val node2 = decodedKey._3
       val relationshipId = BaseSerializer.decodeLong(iter.value())
-
       val res =
         if(DIRECTION==IN) StoredRelationship(relationshipId, node2, node1, typeId)
         else              StoredRelationship(relationshipId, node1, node2, typeId)
@@ -203,6 +213,7 @@ extends InternalTransaction{
   }
 
   def all(): Iterator[StoredRelationship] = {
+    //Seek (Array.emptyByteArray) locates the first key value pair in db
     rocksDB.getShards().map(new RelationshipIterator(db, Array.emptyByteArray, _))
       .map(_.asInstanceOf[Iterator[StoredRelationship]])
       .reduceOption(_ ++ _).getOrElse(Iterator.empty)

@@ -3,14 +3,14 @@ package org.grapheco.pandadb.store.index
 import org.grapheco.pandadb.serializer.KeyConverter
 import org.grapheco.pandadb.serializer.KeyConverter.{IndexId, NodeId}
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, KeyValueIterator, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 import org.grapheco.pandadb.util.Logging
 import org.rocksdb.{WriteBatch, WriteOptions}
 
 class IndexStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
 
-  override def beginTransaction(): IndexStoreTransaction = {
-    new IndexStoreTransaction(db = rocksDB.beginTransaction())
+  override def beginTransaction(transactionConfig: TransactionConfig): IndexStoreTransaction = {
+    new IndexStoreTransaction(db = rocksDB.beginTransaction(transactionConfig))
   }
 
   override def close(): Unit = rocksDB.close()
@@ -72,7 +72,7 @@ class IndexStoreTransaction (db: KeyValueDBTransaction) extends InternalTransact
   }
 
   def newIterator(): KeyValueIterator = {
-    db.newIterator()
+    db.newIterator(keepAlive = true)
   }
 
 }

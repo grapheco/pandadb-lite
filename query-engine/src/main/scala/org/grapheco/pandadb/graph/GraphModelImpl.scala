@@ -18,8 +18,12 @@ import org.grapheco.pandadb.util.Logging
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
+import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.parallel._
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutorService}
+import scala.collection.concurrent.TrieMap
+import java.util.concurrent.{Executors, ForkJoinPool}
+import scala.collection.mutable.ListBuffer
 
 /**
  * @ClassName PandaTransactionImpl
@@ -36,7 +40,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
                  ) extends Logging with GraphModel{
 
   override val indexManager = pandaDBindexManager
-  implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
+  implicit val ec: ExecutionContext = ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -110,8 +114,8 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       }
     }}
     //TODO nodeStore and indices would become inconsistency with each other if this statement aborted due to exceptions or machine failure,
-    statisticsStore.increaseNodeCount(1)
-    labelIds.foreach(statisticsStore.increaseNodeLabelCount(_, 1))
+    statisticsStore.updateTask.increaseNodeCount(1)
+    labelIds.foreach(statisticsStore.updateTask.increaseNodeLabelCount(_, 1))
     nodeId
   }
 
@@ -121,8 +125,8 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
     val props = relProps.map(v => (relationStore.addPropertyKey(v._1), v._2))
     val rel = StoredRelationship.createStoredRelationship(rid, from, to, labelId, props)
     relationStore.addRelation(rel)
-    statisticsStore.increaseRelationCount(1)
-    statisticsStore.increaseRelationTypeCount(labelId, 1)
+    statisticsStore.updateTask.increaseRelationCount(1)
+    statisticsStore.updateTask.increaseRelationTypeCount(labelId, 1)
     rid
   }
 
@@ -190,16 +194,14 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       logger.debug(s"filtering nodes using IndexHandler $indexHandler and NodeFilter $newNodeFilter")
       val iter = indexHandler.search(indexedKVs.map {kv =>
         nodeStore.getPropertyKeyId(kv._1.value).get.toString -> kv._2.value
-      }).map(nodeId => mapNode(nodeStore.getNodeById(nodeId).get)) //TODO maybe very costly! try to align kv prefix order to lucene order
+      }).map(nodeId => mapNode(nodeId))
       if (newNodeFilter.labels.isEmpty && remainKVs.isEmpty) iter
       else iter.filter(newNodeFilter.matches(_))
-    }
-    else if(labels.length>0){
+    }else if(labels.length>0){
       labels.map(label=>nodeStore.getNodesByLabel(nodeLabelNameToId(label.value).get))
         .iterator.flatten.map(n=>mapNode(n))
         .filter(nodeFilter.matches(_))
-    }
-    else{
+    }else{
       nodes().filter(nodeFilter.matches(_))
     }
   }
@@ -334,16 +336,61 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
     if(paths.isEmpty){
       return Iterator.empty
     }
-    val endNodes = nodes(endNodeFilter).toList
-    val rightPaths = endNodes.toParArray
+    val endNodes: List[LynxNode] = nodes(endNodeFilter).toList
+    val endNodesPar = endNodes.par
+    endNodesPar.tasksupport = new ForkJoinTaskSupport(new ForkJoinPool(20))
+    logger.info(endNodesPar.length)
+    logger.info("******************"+0)
+    val rightPaths = endNodesPar
       .flatMap(endNode=>{
-        expand(endNode.id, relationshipFilter, reversal_direction).toParArray.map(_.toLynxPath)
+        expand(endNode.id, relationshipFilter, reversal_direction).map(_.toLynxPath)
           .flatMap(extendPath(_, relationshipFilter, reversal_direction, steps - 1))
           .map(_.reversed)
       }
     )
-    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
-    val resultPaths = paths.toParArray.flatMap(path=>{
+    logger.info("Size of rightPaths: " + rightPaths.size)
+    logger.info("******************"+1)
+    val rightMapList: ParMap[LynxId, ParSeq[(LynxId, LynxPath)]] = rightPaths.map(p=>(p.startNode.get.id,p)).groupBy(_._1)
+    val rightMap: TrieMap[LynxId, Seq[LynxPath]] = TrieMap(
+      rightMapList.map{ case(key, parSeq) => key -> parSeq.map(_._2).toList}.toList:_ *
+    )
+     //TODO Ldbc1000 test freezes
+//    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
+    logger.info(rightMap.size)
+    logger.info("******************"+2)
+    logger.info(2)
+    logger.info(2)
+    logger.info(2)
+    val pathsPar = paths.par
+    val len = pathsPar.length
+    logger.info(len)
+    val len1 = len - len%100
+    val list_cu = new ListBuffer[Int]
+    logger.info("******************"+2)
+    pathsPar.tasksupport = new ForkJoinTaskSupport(new ForkJoinPool(20))
+    val index: AtomicInteger = new AtomicInteger(0)
+    val resultPaths = pathsPar.flatMap(path=>{
+      if(len1>0){
+        val progress = (index.incrementAndGet() * 100) / len1
+        if(progress % 10 == 0){
+          if(!list_cu.contains(progress)){
+            list_cu.append(progress)
+            println(s"Progress: ${progress}%")
+          }
+        }
+      }else if(len>0){
+        val progress = (index.incrementAndGet() * 100) / len
+        if(progress % 10 == 0){
+          if(!list_cu.contains(progress)){
+            list_cu.append(progress)
+            println(s"Progress: ${progress}%")
+          }
+        }
+      }
+      if(index.get()>=len){
+        println("循环结束")
+      }
+
       val leftNode: LynxNode = path.endNode.get
       val ListPath1 = {
         if(endNodes.map(_.id).contains(leftNode.id))  List(path)
@@ -354,6 +401,13 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       else
         List.empty[LynxPath] ++ ListPath1
     })
+    logger.info("******************"+3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
+    logger.info(3)
     resultPaths.toIterator
   }
 
@@ -514,9 +568,9 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
       ids.toSeq.distinct.foreach { id =>
         try {
-          statisticsStore.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
+          statisticsStore.updateTask.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
           relationStore.deleteRelation(id.value.asInstanceOf[Long])
-          statisticsStore.decreaseRelations(1)
+          statisticsStore.updateTask.decreaseRelations(1)
         } catch {
           case e: NoSuchElementException => throw new RelationshipNotFoundException(e.getMessage)
         }
@@ -536,11 +590,11 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
               if(node.props.keys.toSeq.contains(propertyId))
                 indexHandler.deleteIndex(node.props.get(propertyId).get, id.value.asInstanceOf[Long])
             })
-          statisticsStore.decreaseNodes(1)
+          statisticsStore.updateTask.decreaseNodes(1)
         } catch {
           case e: NoSuchElementException => throw new org.grapheco.pandadb.exception.NodeNotFoundException(e.getMessage)
         }
-        labelIds.foreach { labelId => statisticsStore.decreaseNodeLabelCount(labelId, 1) }
+        labelIds.foreach { labelId => statisticsStore.updateTask.decreaseNodeLabelCount(labelId, 1) }
       }
       nodeStore.deleteNodes(ids.map(_.value.asInstanceOf[Long]).iterator)
     }
@@ -586,7 +640,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
           }
           labels.foreach(lynxNodeLabel => {
               val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-              statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
+              statisticsStore.updateTask.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxNodeId.toLynxInteger.value, labelId))
             }
           )
           nodeStore.getNodeById(lynxNodeId.toLynxInteger.value).map(mapNode)
@@ -612,8 +666,8 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
           val typeId = relTypeNameToId(typeName.value).get
           val oldTypeId = relationStore.getRelationTypeIdByID(id.value.asInstanceOf[Long]).get
           relationStore.relSetType(id.toLynxInteger.value, typeId)
-          statisticsStore.decreaseRelationLabelCount(oldTypeId, 1)
-          statisticsStore.increaseRelationTypeCount(typeId, 1)
+          statisticsStore.updateTask.decreaseRelationLabelCount(oldTypeId, 1)
+          statisticsStore.updateTask.increaseRelationTypeCount(typeId, 1)
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
     }.toIterator
@@ -632,7 +686,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       id =>
         labels.foreach { label =>
           val labelId = nodeLabelNameToId(label.value).get
-          statisticsStore.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
+          statisticsStore.updateTask.decreaseNodeLabelCount(labelId, nodeStore.nodeRemoveLabel(id.toLynxInteger.value, labelId))
         }
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }
@@ -652,8 +706,8 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
         id =>
           val typeId = relTypeNameToId(typeName.value).get
           relationStore.relRemoveType(id.toLynxInteger.value, typeId)
-          statisticsStore.decreaseRelationLabelCount(typeId, 1)
-          statisticsStore.decreaseRelations(1)
+          statisticsStore.updateTask.decreaseRelationLabelCount(typeId, 1)
+          statisticsStore.updateTask.decreaseRelations(1)
           relationStore.getRelationById(id.toLynxInteger.value).map(mapRelation)
       }
     }.toIterator
@@ -671,7 +725,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
     override def updateNode(lynxId: LynxId, labels: Seq[LynxNodeLabel], props: Map[LynxPropertyKey, LynxValue]): Option[LynxNode] = {
       labels.foreach(lynxNodeLabel => {
         val labelId: Int = nodeLabelNameToId(lynxNodeLabel.value).get
-        statisticsStore.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
+        statisticsStore.updateTask.increaseNodeLabelCount(labelId, nodeStore.nodeAddLabel(lynxId.toLynxInteger.value, labelId))
       }
       )
 

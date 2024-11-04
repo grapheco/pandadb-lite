@@ -1,9 +1,8 @@
 package org.grapheco.pandadb.importer
 
 import org.grapheco.pandadb.store.meta.{DBNameMap, StatisticsStoreAPI}
-import org.grapheco.pandadb.store.node.{NodeIdMapStore, NodeStoreAPI}
-import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.node.NodeIdMapStore
+import org.grapheco.pandadb.store.storage.{RocksDBStorageFactory, RocksDBStorage}
 import org.grapheco.pandadb.util.{Logging, TimeUtil}
 
 import java.io.File
@@ -23,8 +22,6 @@ object PandaImporter extends Logging {
 
   def time: String = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date)
 
-  val service: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
-
   val nodeCountProgressLogger: Runnable = new Runnable {
     override def run(): Unit = {
       logger.info(s"${importerStatics.getGlobalNodeCount} nodes imported. $time")
@@ -38,6 +35,7 @@ object PandaImporter extends Logging {
   }
 
   def main(args: Array[String]): Unit = {
+    val service: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
     val startTime: Long = new Date().getTime
     val importCmd: ImportCmd = ImportCmd(args)
 
@@ -73,21 +71,19 @@ object PandaImporter extends Logging {
     val outRelationDBPath ={if(importCmd.advancdeMode) importCmd.outRelationDBPath else s"${importCmd.database}/${DBNameMap.outRelationDB}"}
     val relationTypeDBPath ={if(importCmd.advancdeMode) importCmd.relationTypeDBPath else s"${importCmd.database}/${DBNameMap.relationLabelDB}"}
 
-    val unstructuredDB = RocksDBStorage.getTXDB(s"${importCmd.database}/${DBNameMap.unstructuredDB}")
-    val nodeMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
-    val nodeStore = new NodeStoreAPI(nodeDBPath,importCmd.rocksDBConfFilePath,nodeLabelDBPath ,importCmd.rocksDBConfFilePath,nodeMetaDB)
-    val nodeDB = nodeStore.getDBs()("nodeDB")
-    val nodeLabelDB = nodeStore.getDBs()("nodeLabelDB")
-    val relationMetaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
-    val relationStore = new RelationshipStoreAPI(relationDBPath, importCmd.rocksDBConfFilePath, inRelationDBPath, importCmd.rocksDBConfFilePath,
-      outRelationDBPath, importCmd.rocksDBConfFilePath, relationTypeDBPath, importCmd.rocksDBConfFilePath, relationMetaDB)
-    val relationDB = relationStore.getDBs("relationDB")
-    val inRelationDB = relationStore.getDBs("inRelationDB")
-    val outRelationDB = relationStore.getDBs("outRelationDB")
-    val relationTypeDB = relationStore.getDBs("relationTypeDB")
+    val nodeMetaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeMetaDB}")
 
-    val statisticsDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
-    val statisticsStore = new StatisticsStoreAPI(statisticsDB, nodeStore, relationStore)
+    val nodeDB: RocksDBStorage = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeDB}")
+    val nodeLabelDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.nodeLabelDB}")
+
+    val relationMetaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationMetaDB}")
+    val relationDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationDB}")
+    val inRelationDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.inRelationDB}")
+    val outRelationDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.outRelationDB}")
+    val relationTypeDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.relationLabelDB}")
+
+    val statisticsDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.statisticsDB}")
+    val statisticsStore = new StatisticsStoreAPI(statisticsDB, null, null)
     val statistics = statisticsStore.newTransaction()
 
 
@@ -96,7 +92,8 @@ object PandaImporter extends Logging {
 //    Continuous data import initialization
 //    val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
 //    PDBMetaData.init(metaDB)
-//    statistics.init()
+//    statisticsStore.init()
+//    val statistics = statisticsStore.newTransaction()
 //    importerStatics.nodeCountAddBy(statistics.nodeCount)
 //    importerStatics.relCountAddBy(statistics.relationCount)
 //    statistics.getNodePropCountById.foreach(x=>importerStatics.nodePropCountByNameAdd(x._1,x._2))
@@ -129,11 +126,11 @@ object PandaImporter extends Logging {
     outRelationDB.close()
     relationTypeDB.close()
     nodeIdMapStore.close()
-    unstructuredDB.close()
+
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
 
-    val metaDB = RocksDBStorage.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
+    val metaDB = RocksDBStorageFactory.getDB(s"${importCmd.database}/${DBNameMap.metaDB}")
 //   Persistence of metadata information
     PDBMetaData.persist(importCmd.exportDBPath.getAbsolutePath,metaDB,nodeMetaDB,relationMetaDB)
 
@@ -141,21 +138,19 @@ object PandaImporter extends Logging {
     nodeMetaDB.close()
     relationMetaDB.close()
 
-    service.shutdown()
     val endTime: Long = new Date().getTime
     val timeUsed: String = TimeUtil.millsSecond2Time(endTime - startTime)
 
     // Transfer the importerStatics into Statistics.
-    importerStatics.getNodePropCount.foreach(kv => statistics.setNodePropCountById(kv._1, kv._2))
-    importerStatics.getRelPropCount.foreach(kv=> statistics.setRelPropCountById(kv._1, kv._2))
-    importerStatics.getNodeCountByLabel.foreach(kv => statistics.setNodeLabelCount(kv._1, kv._2))
-    importerStatics.getRelCountByType.foreach(kv => statistics.setRelationTypeCount(kv._1, kv._2))
-    statistics.nodeCount  = importerStatics.getGlobalNodeCount.get()
-    statistics.relationCount = importerStatics.getGlobalRelCount.get()
+    importerStatics.getNodePropCount.foreach(kv => statistics.updateTask.setNodePropCountById(kv._1, kv._2))
+    importerStatics.getRelPropCount.foreach(kv=> statistics.updateTask.setRelPropCountById(kv._1, kv._2))
+    importerStatics.getNodeCountByLabel.foreach(kv => statistics.updateTask.setNodeLabelCount(kv._1, kv._2))
+    importerStatics.getRelCountByType.foreach(kv => statistics.updateTask.setRelationTypeCount(kv._1, kv._2))
+    statistics.updateTask.nodeCount = importerStatics.getGlobalNodeCount.get()
+    statistics.updateTask.relationCount = importerStatics.getGlobalRelCount.get()
 //  Persistence of statistical information
     statistics.commit()
     statistics.close()
-    statisticsStore.flush()
     statisticsStore.close()
 
     logger.info(s"${importerStatics.getGlobalNodeCount} nodes imported. $time")
@@ -163,11 +158,10 @@ object PandaImporter extends Logging {
     logger.info(s"${importerStatics.getGlobalRelCount} relations imported. $time")
     logger.info(s"${importerStatics.getGlobalRelPropCount} props of relation imported. $time")
     logger.info(s"Import task finished in $timeUsed")
-    onClose()
+    service.shutdown()
   }
 
   def onClose(): Unit = {
-    service.shutdown()
   }
 
 }

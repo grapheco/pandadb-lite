@@ -4,7 +4,8 @@ import org.grapheco.pandadb.serializer.NodeSerializer
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId}
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
+import org.grapheco.pandadb.util.LoanPattern
 import org.rocksdb.WriteBatch
 
 /**
@@ -22,8 +23,8 @@ extends InternalTransaction{
 }
 
 class NodeLabelStore(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore{
-  def beginTransaction(): NodeLabelTX  = {
-    val nodeLabelDBTX = rocksDB.beginTransaction()
+  def beginTransaction(transactionConfig: TransactionConfig): NodeLabelTX  = {
+    val nodeLabelDBTX = rocksDB.beginTransaction(transactionConfig)
     NodeLabelTX(nodeLabelDBTX, new IdGenerator(nodeLabelDBTX, 200), new NodeLabelStoreTransaction(nodeLabelDBTX))
   }
   def close(): Unit = rocksDB.close()
@@ -44,11 +45,15 @@ class NodeLabelStoreTransaction(db: KeyValueDBTransaction)  {
       NodeSerializer.encodeNodeLabelKey(nodeId, Int.MaxValue))
 
   def get(nodeId: NodeId): Option[LabelId] = {
+    var labelId: Option[LabelId] = None
     val keyPrefix = NodeSerializer.encodeNodeLabelKey(nodeId)
-    val iter = db.newIterator()
-    iter.seek(keyPrefix)
-    if (iter.isValid && iter.key().startsWith(keyPrefix)) Some(NodeSerializer.decodeLabelIdInNodeLabelKey(iter.key()))
-    else None
+    LoanPattern.withResource(db.newIterator()){
+      iter => {
+        iter.seek(keyPrefix)
+        if (iter.isValid && iter.key().startsWith(keyPrefix)) labelId = Some(NodeSerializer.decodeLabelIdInNodeLabelKey(iter.key()))
+        labelId
+      }
+    }
   }
 
   def exist(nodeId: NodeId, label: LabelId): Boolean = {
@@ -58,17 +63,20 @@ class NodeLabelStoreTransaction(db: KeyValueDBTransaction)  {
 
   def getAll(nodeId: NodeId): Array[LabelId] = {
     val keyPrefix = NodeSerializer.encodeNodeLabelKey(nodeId)
-    val iter = db.newIterator()
-    iter.seek(keyPrefix)
-    new Iterator[LabelId] (){
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(keyPrefix)
+    LoanPattern.withResource(db.newIterator()){
+      iter =>{
+        iter.seek(keyPrefix)
+        new Iterator[LabelId] (){
+          override def hasNext: Boolean = iter.isValid && iter.key().startsWith(keyPrefix)
 
-      override def next(): LabelId = {
-        val label: LabelId = NodeSerializer.decodeLabelIdInNodeLabelKey(iter.key())
-        iter.next()
-        label
+          override def next(): LabelId = {
+            val label: LabelId = NodeSerializer.decodeLabelIdInNodeLabelKey(iter.key())
+            iter.next()
+            label
+          }
+        }.toArray
       }
-    }.toArray
+    }
   }
 
 
@@ -77,18 +85,21 @@ class NodeLabelStoreTransaction(db: KeyValueDBTransaction)  {
   }
 
   def getNodesCount: Long = {
-    val iter = db.newIterator()
-    iter.seekToFirst()
-    var count:Long = 0
-    var currentNode:Long = 0
-    while (iter.isValid){
-      val id = NodeSerializer.decodeNodeIdInNodeLabelKey(iter.key())
-      if (currentNode != id){
-        currentNode = id
-        count +=1
+    LoanPattern.withResource(db.newIterator()){
+      iter => {
+        iter.seekToFirst()
+        var count:Long = 0
+        var currentNode:Long = 0
+        while (iter.isValid){
+          val id = NodeSerializer.decodeNodeIdInNodeLabelKey(iter.key())
+          if (currentNode != id){
+            currentNode = id
+            count +=1
+          }
+          iter.next()
+        }
+        count
       }
-      iter.next()
     }
-    count
   }
 }

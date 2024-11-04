@@ -1,13 +1,12 @@
 package org.grapheco.pandadb.store.storage
 
-import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.serializer.NodeSerializer
-import org.grapheco.pandadb.store.transaction.TransactionState
+import org.grapheco.pandadb.store.transaction.{IsolationLevel, TransactionConfig, TransactionState}
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
-import org.grapheco.pandadb.serializer.BaseSerializer
-import org.rocksdb.{BackupEngine, BackupEngineOptions, ColumnFamilyDescriptor, ColumnFamilyHandle, Env, FlushOptions, ReadOptions, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
+import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, ReadOptions, RocksIterator, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
+import scala.collection.mutable.ListBuffer
 
 /**
  * @Author renhao
@@ -15,20 +14,22 @@ import java.util.concurrent.ConcurrentHashMap
  * @Data 2024/7/4 10:25
  * @Modified By:
  */
-class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) {
+class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions, columnFamilyHandles:Seq[ColumnFamilyHandle]=Seq.empty) {
 
   private val defaultHandler = rocksDB.getDefaultColumnFamily
   private val userColumnFamilyHandles = columnFamilyHandles.filter(x=> !(x.getName.sameElements(defaultHandler.getName)))
   val readOptions = new ReadOptions()
   private val cfHandlers = new ConcurrentHashMap[Any, ColumnFamilyHandle]()
-  userColumnFamilyHandles.foreach(handler=> cfHandlers.put(BaseSerializer.decodeAny(handler.getName), handler))
+  userColumnFamilyHandles.foreach(handler=> cfHandlers.put(NodeSerializer.decodeShardKey2LabelId(handler.getName), handler))
 
   def getShards(): Array[Array[Byte]] = cfHandlers.values().toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
 
-  def beginTransaction(): KeyValueDBTransaction = {
-    val lazyTransaction = new LazyTransaction(rocksDB)
+  def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): KeyValueDBTransaction = {
+    val readOptions = transactionConfig.readOptions
+    val lazyTransaction = new LazyTransaction(rocksDB, readOptions, transactionConfig)
     lazy val tx: Transaction = lazyTransaction.initialized
     new KeyValueDBTransaction {
+      val listIterator = new ListBuffer[RocksIterator]
       //TODO check TransactionState before commit or rollback Otherwise
       override def commit(): Unit = {
         if(lazyTransaction.isInitialized){
@@ -44,21 +45,30 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
         setState(ROLLEDBACK)
       }
 
-      override def close(): Unit = if(lazyTransaction.isInitialized) tx.close()
+      override def close(): Unit = {
+        if(lazyTransaction.isInitialized) {
+          listIterator.foreach(_.close())
+          tx.close()
+        }
+      }
 
       override def get(key: Array[Byte], shardKey: Array[Byte]): Array[Byte] = {
+        assert(tx.isOwningHandle)
         tx.get(readOptions, getCFHandler(shardKey), key)
       }
 
       override def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         tx.put(getCFHandler(shardKey), key, value)
       }
 
       override def delete(key: Array[Byte], shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         tx.delete(getCFHandler(shardKey), key)
       }
 
       override def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         val cfHandle = getCFHandler(shardKey)
         val iter = tx.getIterator(readOptions, cfHandle)
         iter.seek(key1)
@@ -68,57 +78,40 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
         }
       }
 
-      override def newIterator(): KeyValueIterator = {
-        val iter = tx.getIterator(readOptions, getCFHandler(null))
-        iter.seekToFirst()
-        new KeyValueIterator {
-          override def isValid: Boolean = iter.isValid
-
-          override def seek(key: Array[Byte]): Unit = iter.seek(key)
-
-          override def seekToFirst(): Unit = iter.seekToFirst()
-
-          override def seekToLast(): Unit = iter.seekToLast()
-
-          override def seekForPrev(key: Array[Byte]): Unit = iter.seekForPrev(key)
-
-          override def next(): Unit = iter.next()
-
-          override def prev(): Unit = iter.prev()
-
-          override def key(): Array[Byte] = iter.key()
-
-          override def value(): Array[Byte] = iter.value()
-        }
-      }
-
-      override def newIterator(shardKey: Array[Byte]): KeyValueIterator = {
+      override def newIterator(shardKey: Array[Byte], iskeepAlive: Boolean): KeyValueIterator = {
+        assert(tx.isOwningHandle)
         val iter = tx.getIterator(readOptions, getCFHandler(shardKey))
-        iter.seekToFirst()
+        if(iskeepAlive) listIterator.append(iter)
         new KeyValueIterator {
-          override def isValid: Boolean = iter.isValid
+          override def isValid: Boolean = if(iter.isOwningHandle) iter.isValid else false
 
-          override def seek(key: Array[Byte]): Unit = iter.seek(key)
+          override def seek(key: Array[Byte]): Unit = if(iter.isOwningHandle) iter.seek(key)
 
-          override def seekToFirst(): Unit = iter.seekToFirst()
+          override def seekToFirst(): Unit = if(iter.isOwningHandle) iter.seekToFirst()
 
-          override def seekToLast(): Unit = iter.seekToLast()
+          override def seekToLast(): Unit =  if(iter.isOwningHandle) iter.seekToLast()
 
-          override def seekForPrev(key: Array[Byte]): Unit = iter.seekForPrev(key)
+          override def seekForPrev(key: Array[Byte]): Unit = if(iter.isOwningHandle) iter.seekForPrev(key)
 
-          override def next(): Unit = iter.next()
+          override def next(): Unit = if(iter.isOwningHandle) iter.next()
 
-          override def prev(): Unit = iter.prev()
+          override def prev(): Unit = if(iter.isOwningHandle) iter.prev()
 
-          override def key(): Array[Byte] = iter.key()
+          override def key(): Array[Byte] = if(iter.isOwningHandle) iter.key() else null
 
-          override def value(): Array[Byte] = iter.value()
+          override def value(): Array[Byte] = if(iter.isOwningHandle) iter.value() else null
+
+          override def close(): Unit = if(iter.isOwningHandle) iter.close()
         }
       }
 
-      override def write(batch: Any): Unit = tx.rebuildFromWriteBatch(batch.asInstanceOf[WriteBatch])
+      override def write(batch: Any): Unit = {
+        assert(tx.isOwningHandle)
+        tx.rebuildFromWriteBatch(batch.asInstanceOf[WriteBatch])
+      }
 
       override def deleteByShard(shardKey: Array[Byte]): Unit = {
+        assert(tx.isOwningHandle)
         val batch = new WriteBatch()
         val handle = getCFHandler(shardKey)
         val iter = tx.getIterator(readOptions, handle)
@@ -139,13 +132,13 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
 
   def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle = {
     if(cf==null) return defaultHandler
-    val cfValue = BaseSerializer.decodeAny(cf)
-    if (!cfValue.isInstanceOf[Int] && !cfValue.isInstanceOf[String]) throw new Exception("The name of ColumnFamily must be of int or string type")
+    val cfValue = NodeSerializer.decodeShardKey2LabelId(cf)
+//    if (!cfValue.isInstanceOf[Int] && !cfValue.isInstanceOf[String]) throw new Exception("The name of ColumnFamily must be of int or string type")
     val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
     if (handle != null) handle else synchronized {
       val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
       if(handle != null) handle else {
-        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf))
+        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf, cfOptions))
         cfHandlers.put(cfValue, newHandler)
         newHandler
       }
@@ -175,7 +168,8 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, columnFamilyHandles:Seq[Colum
   }
 }
 
-class LazyTransaction(rocksDB: TransactionDB){
+
+class LazyTransaction(rocksDB: TransactionDB, readOptions: ReadOptions, transactionConfig: TransactionConfig){
   private var _initialized = false
   var tx: Transaction = _
   def initialized: Transaction = synchronized {
@@ -183,12 +177,18 @@ class LazyTransaction(rocksDB: TransactionDB){
     else{
       _initialized = true
       val txnOptions = new TransactionOptions()
-        .setExpiration(1000*60*60) //Default transaction timeout of one hour
-      val writeOptions: WriteOptions = new WriteOptions()
+        .setExpiration(transactionConfig.lockTimeout)
+        .setLockTimeout(transactionConfig.lockTimeout)
+      val writeOptions: WriteOptions = transactionConfig.writeOption
       tx = rocksDB.beginTransaction(writeOptions, txnOptions)
-      tx
+      transactionConfig.isolationLevel match {
+        case IsolationLevel.RepeatableRead =>
+          tx.setSnapshot()
+          readOptions.setSnapshot(tx.getSnapshot)
+        case _ =>
+      }
     }
+    tx
   }
   def isInitialized: Boolean = _initialized
-
 }

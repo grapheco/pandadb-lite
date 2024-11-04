@@ -82,7 +82,8 @@ class PandaDBWebServer(port: Int, webPath: String) extends Logging{
                         val resultJson = new JSONObject()
                         resultJson.put("query",cypher)
                         resultJson.put("queryId", queryId)
-                        resultJson.put("error", e.getMessage)
+                        val message = if(e.getMessage==null) e.getCause.getMessage else e.getMessage
+                        resultJson.put("error", message)
                         responseContent = resultJson.toString
                         tx.rollback()
                         throw e

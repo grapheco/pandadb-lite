@@ -14,13 +14,18 @@ trait KeyValueDB {
   def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]=null):Unit
   def delete(key: Array[Byte], shardKey: Array[Byte]=null):Unit
   def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]=null)
-  def newIterator():KeyValueIterator
-  def newIterator(shardKey: Array[Byte]):KeyValueIterator
+  def newIterator(shardKey: Array[Byte]=null):KeyValueIterator
   def close():Unit
 }
 
-trait KeyValueDBTransaction extends KeyValueDB {
+trait KeyValueDBTransaction{
   private var state: TransactionState = STARTED
+
+  def get(key: Array[Byte], shardKey: Array[Byte]=null): Array[Byte]
+  def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]=null):Unit
+  def delete(key: Array[Byte], shardKey: Array[Byte]=null):Unit
+  def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]=null)
+  def newIterator(shardKey: Array[Byte] = null, keepAlive: Boolean = false):KeyValueIterator
 
   def isOpen: Boolean
   def getState: TransactionState = state
@@ -32,7 +37,7 @@ trait KeyValueDBTransaction extends KeyValueDB {
   def deleteByShard(shardKey: Array[Byte]): Unit
 }
 
-trait KeyValueIterator {
+trait KeyValueIterator extends AutoCloseable{
   def isValid: Boolean
   def seek(key: Array[Byte]): Unit
   def seekToFirst():Unit
@@ -42,6 +47,7 @@ trait KeyValueIterator {
   def prev():Unit
   def key():Array[Byte]
   def value():Array[Byte]
+  def close(): Unit
 }
 
 trait KeyValueWriteBatch {

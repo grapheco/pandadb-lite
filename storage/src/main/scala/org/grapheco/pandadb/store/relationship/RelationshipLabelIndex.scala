@@ -4,7 +4,7 @@ import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 
 /**
  * @Author: Airzihao
@@ -13,8 +13,8 @@ import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTran
  * @Modified By:
  */
 class RelationshipLabelIndex(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
-  def beginTransaction(): RelationshipLabelStoreTX = {
-    val relLabelDb = rocksDB.beginTransaction()
+  def beginTransaction(transactionConfig: TransactionConfig): RelationshipLabelStoreTX = {
+    val relLabelDb = rocksDB.beginTransaction(transactionConfig)
     RelationshipLabelStoreTX(relLabelDb, new RelationshipLabelIndexTX(relLabelDb), new IdGenerator(relLabelDb, 200))
   }
   def close(): Unit = rocksDB.close()

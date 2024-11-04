@@ -77,7 +77,7 @@ object MetaDataSerializer extends BaseSerializer {
     val _bytebuf = _allocator.directBuffer()
     _bytebuf.writeBytes(bytes)
     val currentId: Long = _bytebuf.readLong()
-    _bytebuf.clear()
+    _bytebuf.release()
     currentId
   }
 

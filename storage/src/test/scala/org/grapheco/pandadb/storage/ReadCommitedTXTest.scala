@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.storage
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
 import org.grapheco.pandadb.store.transaction
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.Assert
@@ -24,7 +24,7 @@ class RocksDBStorageTXTest {
   def rollBackTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
     val value = tx.get(BaseSerializer.encodeLong(1L))
@@ -44,7 +44,7 @@ class RocksDBStorageTXTest {
   def commitTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
     val value = tx.get(BaseSerializer.encodeLong(1L))
@@ -64,7 +64,7 @@ class RocksDBStorageTXTest {
   def writeLockTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
       val tx = db.beginTransaction()
@@ -101,7 +101,7 @@ class RocksDBStorageTXTest {
   def allTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"), NodeSerializer.encodeShardKeyByLabel(1))
     tx.put(BaseSerializer.encodeLong(2L), BaseSerializer.encodeAny("b"), NodeSerializer.encodeShardKeyByLabel(2))
@@ -113,6 +113,7 @@ class RocksDBStorageTXTest {
       println(BaseSerializer.decodeAny(iter.value()))
       iter.next()
     }
+    iter.close()
     tx.commit()
     tx.close()
     db.close()
@@ -124,7 +125,7 @@ class RocksDBStorageTXTest {
     //Simultaneously modify a KV, and the final result is random
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
       val tx = db.beginTransaction()
@@ -175,7 +176,7 @@ class RocksDBStorageTXTest {
   def readAndWrite(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
       val tx = db.beginTransaction()
@@ -204,7 +205,7 @@ class RocksDBStorageTXTest {
         println(BaseSerializer.decodeAny(iter.value()))
         iter.next()
       }
-
+      iter.close()
       tx.commit()
       tx.close()
     }
@@ -220,7 +221,7 @@ class RocksDBStorageTXTest {
   def dirtyRead(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx1.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
       val tx1 = db.beginTransaction()
@@ -270,7 +271,7 @@ class RocksDBStorageTXTest {
     var indexingQueue = Future(0)
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
     val batch = new WriteBatch()
     val tx1 = db.beginTransaction()
     indexingQueue = indexingQueue andThen {

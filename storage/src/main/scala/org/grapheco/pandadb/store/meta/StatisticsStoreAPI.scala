@@ -6,7 +6,7 @@ import org.grapheco.pandadb.store.node.NodeStoreAPI
 import org.grapheco.pandadb.store.relationship.RelationshipStoreAPI
 import org.grapheco.pandadb.store.storage.RocksDBStorage
 import org.grapheco.pandadb.store.transaction.InternalTransaction
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{LoanPattern, Logging}
 
 import java.util.concurrent.atomic.AtomicLong
 import scala.collection.concurrent.TrieMap
@@ -40,7 +40,6 @@ object StatisticsStoreAPI {
       if(currentMap.keySet.contains(kv._1)){
         currentMap.get(kv._1).get.addAndGet(kv._2)
       }else{
-
         currentMap.put(kv._1, new AtomicLong(kv._2))
       }
     })
@@ -53,12 +52,12 @@ object StatisticsStoreAPI {
 
 class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationshipStore: RelationshipStoreAPI) extends Logging {
 
-  private val _allNodesCount: AtomicLong = new AtomicLong(-1)
-  private val _allRelationCount: AtomicLong = new AtomicLong(-1)
-  private val _allBlobCount: AtomicLong = new AtomicLong(-1)
-  private val _nodeCountByLabel: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
-  private val _relationCountByType: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
-  private val _propertyCountByIndex: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
+  private final val _allNodesCount: AtomicLong = new AtomicLong(-1)
+  private final val _allRelationCount: AtomicLong = new AtomicLong(-1)
+  private final val _allBlobCount: AtomicLong = new AtomicLong(-1)
+  private final val _nodeCountByLabel: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
+  private final val _relationCountByType: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
+  private final val _propertyCountByIndex: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
 
   private val _nodePropCountById: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
   private val _relPropCountById: TrieMap[Int, AtomicLong] = TrieMap[Int, AtomicLong]()
@@ -90,6 +89,197 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
     getMap(Array(RELPROPCOUNTBYID)).foreach(kv=> checkKeyAndIncrease(_relPropCountById, kv._1,kv._2.get() ))
   }
 
+  private def getValue(key: Array[Byte]): Option[Array[Byte]] = {
+    Option(db.get(key))
+  }
+
+  private def getMap(prefix: Array[Byte]): TrieMap[Int, AtomicLong] = {
+    val res = TrieMap[Int, AtomicLong]()
+    LoanPattern.withResource(db.newIterator()){
+      iter => {
+        iter.seek(prefix)
+        while (iter.isValid && iter.key().startsWith(prefix)) {
+          res += ByteUtils.getInt(iter.key(), prefix.length) -> new AtomicLong(BaseSerializer.decodeLong(iter.value(), 0))
+          iter.next()
+        }
+        res
+      }
+    }
+  }
+
+  def close(): Unit = db.close()
+
+  def newTransaction(): StatisticsTransaction = {
+    new StatisticsTransaction(db, _allNodesCount, _allRelationCount, _allBlobCount, _nodeCountByLabel
+      , _relationCountByType, _propertyCountByIndex, _nodePropCountById, _relPropCountById
+      , nodeStore, relationshipStore)
+  }
+}
+
+class StatisticsTransaction(db: RocksDBStorage,_allNodesCount: AtomicLong, _allRelationCount:AtomicLong, _allBlobCount:AtomicLong
+                            , _nodeCountByLabel: TrieMap[Int, AtomicLong],_relationCountByType: TrieMap[Int, AtomicLong]
+                           ,_propertyCountByIndex: TrieMap[Int, AtomicLong], _nodePropCountById: TrieMap[Int, AtomicLong]
+                           ,_relPropCountById: TrieMap[Int, AtomicLong], nodeStore: NodeStoreAPI, relationshipStore: RelationshipStoreAPI)
+  extends InternalTransaction with Logging{
+
+  private var isUpdate: Boolean = false
+
+  private val _allNodesCountLocal: AtomicLong = new AtomicLong(_allNodesCount.get())
+  private val _allRelationCountLocal: AtomicLong = new AtomicLong(_allRelationCount.get())
+  private val _allBlobCountLocal: AtomicLong = new AtomicLong(_allBlobCount.get())
+
+  private val _nodeCountByLabelLocal: TrieMap[Int, AtomicLong] = _nodeCountByLabel.clone()
+  private val _relationCountByTypeLocal: TrieMap[Int, AtomicLong] = _relationCountByType.clone()
+  private val _propertyCountByIndexLocal: TrieMap[Int, AtomicLong] = _propertyCountByIndex.clone()
+
+  private val _nodePropCountByIdLocal: TrieMap[Int, AtomicLong] = _nodePropCountById.clone()
+  private val _relPropCountByIdLocal: TrieMap[Int, AtomicLong] = _relPropCountById.clone()
+
+  def getNodeLabelCountMap: Map[Int, Long] = _nodeCountByLabelLocal.map(kv=>(kv._1, kv._2.get())).toMap
+  def getNodeLabelNameCountMap: Map[String, Long] =
+    getNodeLabelCountMap.map(x => (nodeStore.getLabelName(x._1).get, x._2)).filter(x=>x._2!=0L)
+
+  def getRelationTypeCountMap: Map[Int, Long] = _relationCountByTypeLocal.map(kv=>(kv._1, kv._2.get())).toMap
+  def getRelationTypeNameCountMap: Map[String, Long] =
+    getRelationTypeCountMap.map(x => (relationshipStore.getRelationTypeName(x._1).get, x._2))
+
+  def getPropertyCountByIndex: Map[Int, Long] = _propertyCountByIndexLocal.map(kv=>(kv._1, kv._2.get())).toMap
+
+  def getNodePropCountById: Map[Int, Long] = _nodePropCountByIdLocal.map(kv=>(kv._1, kv._2.get())).toMap
+
+  def getRelPropCountById: Map[Int, Long] = _relPropCountByIdLocal.map(kv=>(kv._1, kv._2.get())).toMap
+
+  def getNodePropCountByName: Map[String, Long] = _nodePropCountByIdLocal.map(kv=>(nodeStore.getPropertyKeyName(kv._1).get, kv._2.get())).toMap
+
+  def getRelPropCountByName: Map[String, Long] = _relPropCountByIdLocal.map(kv=>(relationshipStore.getPropertyKeyName(kv._1).get, kv._2.get())).toMap
+
+  def blobCount: Long = _allBlobCountLocal.get()
+  def nodeCount: Long = _allNodesCountLocal.get()
+  def relationCount: Long = _allRelationCountLocal.get()
+  def getNodeLabelCountByName(labelName: String): Option[Long] = nodeStore.getLabelId(labelName).flatMap(_nodeCountByLabelLocal.get(_).map(_.get()))
+  def getNodeLabelCount(labelId: Int): Option[Long] = _nodeCountByLabelLocal.get(labelId).map(_.get())
+  def getRelationTypeCountByName(typeName: String): Option[Long] = {
+    relationshipStore.getRelationTypeId(typeName).flatMap(_relationCountByTypeLocal.get(_).map(_.get()))
+  }
+  def getRelationTypeCount(typeId: Int): Option[Long] = _relationCountByTypeLocal.get(typeId).map(_.get())
+  def getNodePropCountByPropId(propertyId: Int): Option[Long] = _nodePropCountByIdLocal.get(propertyId).map(_.get())
+
+  def getNodePropCountByPropName(propName: String): Option[Long] =
+    nodeStore.getPropertyKeyId(propName).flatMap(_nodePropCountByIdLocal.get(_).map(_.get()))
+  def getRelPropCountByPropId(propertyId: Int): Option[Long] = _relPropCountByIdLocal.get(propertyId).map(_.get())
+
+  def getRelPropCountByPropName(propName: String): Option[Long] =
+    relationshipStore.getPropertyKeyId(propName).flatMap(_relPropCountByIdLocal.get(_).map(_.get()))
+
+  def getIndexPropertyCount(indexId: Int): Option[Long] = _propertyCountByIndexLocal.get(indexId).map(_.get())
+
+  class UpdateTask{
+    isUpdate = true
+
+    def blobCount: Long = _allBlobCountLocal.get()
+    def blobCount_=(count: Long): Unit = _allBlobCountLocal.set(count)
+
+    def increaseBlobCount(count: Long): Unit = _allBlobCountLocal.addAndGet(count)
+
+    def decreaseBlobs(count: Long): Unit = _allBlobCountLocal.addAndGet(-count)
+
+    def nodeCount: Long = _allNodesCountLocal.get()
+    def nodeCount_=(count: Long): Unit = _allNodesCountLocal.set(count)
+
+    def increaseNodeCount(count: Long): Unit = _allNodesCountLocal.addAndGet(count)
+
+    def decreaseNodes(count: Long): Unit = _allNodesCountLocal.addAndGet(-count)
+
+    def relationCount: Long = _allRelationCountLocal.get()
+    def relationCount_=(count: Long): Unit = _allRelationCountLocal.set(count)
+
+    def increaseRelationCount(count: Long): Unit = _allRelationCountLocal.addAndGet(count)
+
+    def decreaseRelations(count: Long): Unit = _allRelationCountLocal.addAndGet(-count)
+
+    def setNodeLabelCount(labelId: Int, count: Long): Unit =  {
+      _nodeCountByLabelLocal += labelId -> new AtomicLong(count)
+    }
+
+    def increaseNodeLabelCount(labelId: Int, count: Long): Unit =  {
+      checkKeyAndIncrease(_nodeCountByLabelLocal, labelId, count)
+    }
+
+    def decreaseNodeLabelCount(labelId: Int, count: Long): Unit = {
+      checkKeyAndIncrease(_nodeCountByLabelLocal, labelId, -count)
+    }
+
+    def setRelationTypeCount(typeId: Int, count: Long): Unit =  {
+      _relationCountByTypeLocal += typeId -> new AtomicLong(count)
+    }
+
+    def increaseRelationTypeCount(typeId: Int, count: Long): Unit = {
+      checkKeyAndIncrease(_relationCountByTypeLocal, typeId, count)
+    }
+
+    def decreaseRelationLabelCount(typeId: Int, count: Long): Unit =  {
+      checkKeyAndIncrease(_relationCountByTypeLocal, typeId, -count)
+    }
+
+    def setNodePropCountById(propertyId: Int, count: Long): Unit ={
+      _nodePropCountByIdLocal += propertyId -> new AtomicLong(count)
+    }
+
+    def increaseNodePropCountById(propertyId: Int, count: Long): Unit ={
+      checkKeyAndIncrease(_nodePropCountByIdLocal, propertyId, count)
+    }
+
+    def decreaseNodePropCountById(propertyId: Int, count: Long): Unit ={
+      checkKeyAndIncrease(_nodePropCountByIdLocal, propertyId, -count)
+    }
+
+    def setRelPropCountById(propertyId: Int, count: Long): Unit = {
+      _relPropCountByIdLocal += propertyId -> new AtomicLong(count)
+    }
+
+    def increaseRelPropCountById(propertyId: Int, count: Long): Unit = {
+      checkKeyAndIncrease(_relPropCountByIdLocal, propertyId, count)
+    }
+
+    def decreaseRelPropCountById(propertyId: Int, count: Long): Unit = {
+      checkKeyAndIncrease(_relPropCountByIdLocal, propertyId, -count)
+    }
+
+    def setIndexPropertyCount(indexId: Int, count: Long): Unit =  {
+      _propertyCountByIndexLocal += indexId -> new AtomicLong(count)
+    }
+
+    def increaseIndexPropertyCount(indexId: Int, count: Long): Unit =  {
+      checkKeyAndIncrease(_propertyCountByIndexLocal, indexId, count)
+    }
+
+    def decreaseIndexPropertyCount(indexId: Int, count: Long): Unit =  {
+      checkKeyAndIncrease(_propertyCountByIndexLocal, indexId, -count)
+    }
+  }
+
+  lazy val updateTask = new UpdateTask
+
+  override def close(): Unit = active=false
+
+
+  private var active: Boolean = true
+  private val originalNodeCounts: TrieMap[Int, AtomicLong] = _nodeCountByLabelLocal.clone()
+  private val originalRelationCounts: TrieMap[Int, AtomicLong] = _relationCountByTypeLocal.clone()
+  private val originalPropCounts: TrieMap[Int, AtomicLong] = _propertyCountByIndexLocal.clone()
+  private val originalNodePropCounts: TrieMap[Int, AtomicLong] = _nodePropCountByIdLocal.clone()
+  private val originalRelPropCounts: TrieMap[Int, AtomicLong] = _relPropCountByIdLocal.clone()
+  private val originalNodeCount: Long = _allNodesCountLocal.get()
+  private val originalRelationCount: Long = _allRelationCountLocal.get()
+  private val originalBlobCount: Long = _allBlobCountLocal.get()
+
+  private def getKey(prefix: Byte, key: Int): Array[Byte] = {
+    val res = new Array[Byte](5)
+    ByteUtils.setByte(res, 0, prefix)
+    ByteUtils.setInt(res, 1, key)
+    res
+  }
+
   def flush(): Unit = {
     db.put(Array(NODESCOUNT), BaseSerializer.encodeLong(_allNodesCount.get()))
     db.put(Array(RELATIONSCOUNT), BaseSerializer.encodeLong(_allRelationCount.get()))
@@ -114,201 +304,8 @@ class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationsh
       kv =>
         db.put(getKey(RELPROPCOUNTBYID, kv._1), BaseSerializer.encodeLong(kv._2.get()))
     }
-
     db.flush()
   }
-
-  private def getKey(prefix: Byte, key: Int): Array[Byte] = {
-    val res = new Array[Byte](5)
-    ByteUtils.setByte(res, 0, prefix)
-    ByteUtils.setInt(res, 1, key)
-    res
-  }
-
-  private def getValue(key: Array[Byte]): Option[Array[Byte]] = {
-    Option(db.get(key))
-  }
-
-  private def getMap(prefix: Array[Byte]): TrieMap[Int, AtomicLong] = {
-    val res = TrieMap[Int, AtomicLong]()
-    val iter = db.newIterator()
-    iter.seek(prefix)
-    while (iter.isValid && iter.key().startsWith(prefix)) {
-      res += ByteUtils.getInt(iter.key(), prefix.length) -> new AtomicLong(BaseSerializer.decodeLong(iter.value(), 0))
-      iter.next()
-    }
-    res
-  }
-
-  def close(): Unit = db.close()
-
-  def newTransaction(): StatisticsTransaction = {
-    logger.debug(s"StatisticsTransaction ${Thread.currentThread().getId}")
-    new StatisticsTransaction(_allNodesCount, _allRelationCount, _allBlobCount, _nodeCountByLabel
-      , _relationCountByType, _propertyCountByIndex, _nodePropCountById, _relPropCountById
-      , nodeStore, relationshipStore)
-  }
-}
-
-class StatisticsTransaction(_allNodesCount: AtomicLong, _allRelationCount:AtomicLong, _allBlobCount:AtomicLong
-                            , _nodeCountByLabel: TrieMap[Int, AtomicLong],_relationCountByType: TrieMap[Int, AtomicLong]
-                           ,_propertyCountByIndex: TrieMap[Int, AtomicLong], _nodePropCountById: TrieMap[Int, AtomicLong]
-                           ,_relPropCountById: TrieMap[Int, AtomicLong], nodeStore: NodeStoreAPI, relationshipStore: RelationshipStoreAPI)
-  extends InternalTransaction with Logging{
-
-  private val _allNodesCountLocal: AtomicLong = new AtomicLong(_allNodesCount.get())
-  private val _allRelationCountLocal: AtomicLong = new AtomicLong(_allRelationCount.get())
-  private val _allBlobCountLocal: AtomicLong = new AtomicLong(_allBlobCount.get())
-
-  private val _nodeCountByLabelLocal: TrieMap[Int, AtomicLong] = _nodeCountByLabel.clone()
-  private val _relationCountByTypeLocal: TrieMap[Int, AtomicLong] = _relationCountByType.clone()
-  private val _propertyCountByIndexLocal: TrieMap[Int, AtomicLong] = _propertyCountByIndex.clone()
-
-  private val _nodePropCountByIdLocal: TrieMap[Int, AtomicLong] = _nodePropCountById.clone()
-  private val _relPropCountByIdLocal: TrieMap[Int, AtomicLong] = _relPropCountById.clone()
-
-
-
-  def getNodeLabelCountMap: Map[Int, Long] = _nodeCountByLabelLocal.map(kv=>(kv._1, kv._2.get())).toMap
-  def getNodeLabelNameCountMap: Map[String, Long] =
-    getNodeLabelCountMap.map(x => (nodeStore.getLabelName(x._1).get, x._2)).filter(x=>x._2!=0L)
-
-  def getRelationTypeCountMap: Map[Int, Long] = _relationCountByTypeLocal.map(kv=>(kv._1, kv._2.get())).toMap
-  def getRelationTypeNameCountMap: Map[String, Long] =
-    getRelationTypeCountMap.map(x => (relationshipStore.getRelationTypeName(x._1).get, x._2))
-
-  def getPropertyCountByIndex: Map[Int, Long] = _propertyCountByIndexLocal.map(kv=>(kv._1, kv._2.get())).toMap
-
-  def getNodePropCountById: Map[Int, Long] = _nodePropCountByIdLocal.map(kv=>(kv._1, kv._2.get())).toMap
-
-  def getRelPropCountById: Map[Int, Long] = _relPropCountByIdLocal.map(kv=>(kv._1, kv._2.get())).toMap
-
-  def getNodePropCountByName: Map[String, Long] = _nodePropCountByIdLocal.map(kv=>(nodeStore.getPropertyKeyName(kv._1).get, kv._2.get())).toMap
-
-  def getRelPropCountByName: Map[String, Long] = _relPropCountByIdLocal.map(kv=>(relationshipStore.getPropertyKeyName(kv._1).get, kv._2.get())).toMap
-
-  def blobCount: Long = _allBlobCountLocal.get()
-
-  def blobCount_=(count: Long): Unit = _allBlobCountLocal.set(count)
-
-  def increaseBlobCount(count: Long): Unit = _allBlobCountLocal.addAndGet(count)
-
-  def decreaseBlobs(count: Long): Unit = _allBlobCountLocal.addAndGet(-count)
-
-  def nodeCount: Long = _allNodesCountLocal.get()
-
-  def nodeCount_=(count: Long): Unit = _allNodesCountLocal.set(count)
-
-  def increaseNodeCount(count: Long): Unit = _allNodesCountLocal.addAndGet(count)
-
-  def decreaseNodes(count: Long): Unit = _allNodesCountLocal.addAndGet(-count)
-
-  def relationCount: Long = _allRelationCountLocal.get()
-
-  def relationCount_=(count: Long): Unit = _allRelationCountLocal.set(count)
-
-  def increaseRelationCount(count: Long): Unit = _allRelationCountLocal.addAndGet(count)
-
-  def decreaseRelations(count: Long): Unit = _allRelationCountLocal.addAndGet(-count)
-
-  def getNodeLabelCountByName(labelName: String): Option[Long] = nodeStore.getLabelId(labelName).flatMap(_nodeCountByLabelLocal.get(_).map(_.get()))
-
-  def getNodeLabelCount(labelId: Int): Option[Long] = _nodeCountByLabelLocal.get(labelId).map(_.get())
-
-  def setNodeLabelCount(labelId: Int, count: Long): Unit =  {
-    _nodeCountByLabelLocal += labelId -> new AtomicLong(count)
-  }
-
-  def increaseNodeLabelCount(labelId: Int, count: Long): Unit =  {
-    checkKeyAndIncrease(_nodeCountByLabelLocal, labelId, count)
-  }
-
-  def decreaseNodeLabelCount(labelId: Int, count: Long): Unit = {
-    checkKeyAndIncrease(_nodeCountByLabelLocal, labelId, -count)
-  }
-
-  def getRelationTypeCountByName(typeName: String): Option[Long] = {
-    relationshipStore.getRelationTypeId(typeName).flatMap(_relationCountByTypeLocal.get(_).map(_.get()))
-  }
-
-  def getRelationTypeCount(typeId: Int): Option[Long] = _relationCountByTypeLocal.get(typeId).map(_.get())
-
-  def setRelationTypeCount(typeId: Int, count: Long): Unit =  {
-    _relationCountByTypeLocal += typeId -> new AtomicLong(count)
-  }
-
-  def increaseRelationTypeCount(typeId: Int, count: Long): Unit = {
-    checkKeyAndIncrease(_relationCountByTypeLocal, typeId, count)
-  }
-
-  def decreaseRelationLabelCount(typeId: Int, count: Long): Unit =  {
-    checkKeyAndIncrease(_relationCountByTypeLocal, typeId, -count)
-  }
-
-
-  def getNodePropCountByPropId(propertyId: Int): Option[Long] = _nodePropCountByIdLocal.get(propertyId).map(_.get())
-
-  def getNodePropCountByPropName(propName: String): Option[Long] =
-    nodeStore.getPropertyKeyId(propName).flatMap(_nodePropCountByIdLocal.get(_).map(_.get()))
-
-  def setNodePropCountById(propertyId: Int, count: Long): Unit ={
-    _nodePropCountByIdLocal += propertyId -> new AtomicLong(count)
-  }
-
-  def increaseNodePropCountById(propertyId: Int, count: Long): Unit ={
-    checkKeyAndIncrease(_nodePropCountByIdLocal, propertyId, count)
-  }
-
-  def decreaseNodePropCountById(propertyId: Int, count: Long): Unit ={
-    checkKeyAndIncrease(_nodePropCountByIdLocal, propertyId, -count)
-  }
-
-
-  def getRelPropCountByPropId(propertyId: Int): Option[Long] = _relPropCountByIdLocal.get(propertyId).map(_.get())
-
-  def getRelPropCountByPropName(propName: String): Option[Long] =
-    relationshipStore.getPropertyKeyId(propName).flatMap(_relPropCountByIdLocal.get(_).map(_.get()))
-
-  def setRelPropCountById(propertyId: Int, count: Long): Unit = {
-    _relPropCountByIdLocal += propertyId -> new AtomicLong(count)
-  }
-
-  def increaseRelPropCountById(propertyId: Int, count: Long): Unit = {
-    checkKeyAndIncrease(_relPropCountByIdLocal, propertyId, count)
-  }
-
-  def decreaseRelPropCountById(propertyId: Int, count: Long): Unit = {
-    checkKeyAndIncrease(_relPropCountByIdLocal, propertyId, -count)
-  }
-
-
-  def getIndexPropertyCount(indexId: Int): Option[Long] = _propertyCountByIndexLocal.get(indexId).map(_.get())
-
-  def setIndexPropertyCount(indexId: Int, count: Long): Unit =  {
-    _propertyCountByIndexLocal += indexId -> new AtomicLong(count)
-  }
-
-  def increaseIndexPropertyCount(indexId: Int, count: Long): Unit =  {
-    checkKeyAndIncrease(_propertyCountByIndexLocal, indexId, count)
-  }
-
-  def decreaseIndexPropertyCount(indexId: Int, count: Long): Unit =  {
-    checkKeyAndIncrease(_propertyCountByIndexLocal, indexId, -count)
-  }
-
-
-  override def close(): Unit = active=false
-
-
-  private var active: Boolean = true
-  private val originalNodeCounts: TrieMap[Int, AtomicLong] = _nodeCountByLabelLocal.clone()
-  private val originalRelationCounts: TrieMap[Int, AtomicLong] = _relationCountByTypeLocal.clone()
-  private val originalPropCounts: TrieMap[Int, AtomicLong] = _propertyCountByIndexLocal.clone()
-  private val originalNodePropCounts: TrieMap[Int, AtomicLong] = _nodePropCountByIdLocal.clone()
-  private val originalRelPropCounts: TrieMap[Int, AtomicLong] = _relPropCountByIdLocal.clone()
-  private val originalNodeCount: Long = _allNodesCountLocal.get()
-  private val originalRelationCount: Long = _allRelationCountLocal.get()
-  private val originalBlobCount: Long = _allBlobCountLocal.get()
 
   override def commit(): Unit = this.synchronized {
     active = false
@@ -321,6 +318,7 @@ class StatisticsTransaction(_allNodesCount: AtomicLong, _allRelationCount:Atomic
     mergeAtomicLong(_allNodesCount, originalNodeCount, _allNodesCountLocal)
     mergeAtomicLong(_allRelationCount, originalRelationCount, _allRelationCountLocal)
     mergeAtomicLong(_allBlobCount, originalBlobCount, _allBlobCountLocal)
+    if(isUpdate==true) flush()
   }
   override def rollback(): Unit = active = false
 }

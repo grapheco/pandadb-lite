@@ -2,22 +2,21 @@ package org.grapheco.pandadb.store.index
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, ByteUtils, KeyConverter}
 import org.grapheco.pandadb.store.meta.DBNameMap
-import org.grapheco.pandadb.store.storage.RocksDBStorage
-import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore}
+import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
+import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 
 class IndexAPI(metaDBPath: String, metaDBConfigPath: String, indexDBPath: String, indexDBConfigPath: String) extends InternalTransactionalStore {
   def this(dbPath: String, rocksdbCfgPath: String = "default") {
     this(s"${dbPath}/${DBNameMap.indexMetaDB}", rocksdbCfgPath, s"${dbPath}/${DBNameMap.indexDB}", rocksdbCfgPath)
   }
 
-  private val indexMetaDB = RocksDBStorage.getTXDB(metaDBPath, rocksdbConfigPath = metaDBConfigPath)
+  private val indexMetaDB = RocksDBStorageFactory.getTXDB(metaDBPath)
   private val indexMetaStore = new IndexMetaStore(indexMetaDB)
-  private val indexDB = RocksDBStorage.getTXDB(indexDBPath, rocksdbConfigPath = indexDBConfigPath)
+  private val indexDB = RocksDBStorageFactory.getTXDB(indexDBPath)
   private val indexStore = new IndexStore(indexDB)
 
-
-  override def beginTransaction(): IndexTransaction =
-    new IndexTransaction(indexMetaStore.beginTransaction(), indexStore.beginTransaction())
+  override def beginTransaction(transactionConfig: TransactionConfig): IndexTransaction =
+    new IndexTransaction(indexMetaStore.beginTransaction(transactionConfig), indexStore.beginTransaction(transactionConfig))
   override def close(): Unit = {
     indexMetaStore.close()
     indexStore.close()
@@ -75,8 +74,11 @@ extends InternalTransaction{
     val iter = indexStore.newIterator()
     iter.seek(prefix)
     new Iterator[Long] (){
-      override def hasNext: Boolean =
-        iter.isValid && iter.key().startsWith(prefix)
+      override def hasNext: Boolean = {
+        val booblean = iter.isValid && iter.key().startsWith(prefix)
+        if(!booblean) iter.close()
+        booblean
+      }
 
       override def next(): Long = {
         val key = iter.key()
@@ -107,7 +109,11 @@ extends InternalTransaction{
     iter.seek(startPrefix)
     new Iterator[Long] (){
       var end = false
-      override def hasNext: Boolean = iter.isValid && iter.key().startsWith(typePrefix) && !end
+      override def hasNext: Boolean = {
+        val booblean = iter.isValid && iter.key().startsWith(typePrefix) && !end
+        if(!booblean) iter.close()
+        booblean
+      }
       override def next(): Long = {
         val key = iter.key()
         end = key.startsWith(endKey)
