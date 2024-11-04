@@ -190,7 +190,7 @@ trait IndexHandlerCache extends Logging {
   def getIndexHandlersAgainstLynxIndex(index: lynx.runner.Index): Option[IndexHandler] = {
     val name = getLynxIndexName(index)
     indexHandlerDict.filter{item => {
-      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.id == name
+      (item._2._1 == index.labelName && item._2._2 == index.properties) || item._2._3.id == name //TODO error: comparing values of types Long and String using `==' will always yield false?
     }}.map(_._1).headOption
   }
 
