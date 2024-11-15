@@ -5,7 +5,7 @@ import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import org.apache.commons.codec.binary.Base64.encodeBase64String
 import org.grapheco.pandadb.network.Query.{AuthRequest, HeartbeatRequest}
 import org.grapheco.pandadb.network.PandaQueryServiceGrpc
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, ThreadPoolProvider}
 
 import java.security.SecureRandom
 import java.util.UUID
@@ -29,7 +29,16 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
   // Send heartbeat signal every 3 seconds
   private val sendInterval = 3
 
-  private val executor = Executors.newSingleThreadScheduledExecutor()
+  try auth()
+  catch {
+    case e: StatusRuntimeException => if(e.getStatus.getCode == io.grpc.Status.UNAUTHENTICATED.getCode) {
+      val msg = s"Driver authentication failed! Reason: ${e.getStatus.getDescription}"
+      logger.error(msg)
+      throw new Exception(msg)
+    }
+  }
+
+  private val executor = ThreadPoolProvider.scheduledThreadExecutorService(1, Thread.MAX_PRIORITY)
   executor.scheduleAtFixedRate(new Runnable {
     override def run(): Unit = {
       try{
@@ -44,15 +53,6 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
 
   sys.addShutdownHook {
     shutdown()
-  }
-
-  try auth()
-  catch {
-    case e: StatusRuntimeException => if(e.getStatus.getCode == io.grpc.Status.UNAUTHENTICATED.getCode) {
-      val msg = s"Driver authentication failed! Reason: ${e.getStatus.getDescription}"
-      logger.error(msg)
-      throw new Exception(msg)
-    }
   }
 
   def session(): Session = {

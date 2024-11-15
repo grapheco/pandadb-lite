@@ -14,16 +14,12 @@ import org.grapheco.pandadb.store.meta.StatisticsTransaction
 import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, ParallelCollection}
 import org.opencypher.v9_0.expressions.SemanticDirection
 import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOING}
 
-import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.parallel._
-import scala.concurrent.{ExecutionContext, ExecutionContextExecutorService}
 import scala.collection.concurrent.TrieMap
-import java.util.concurrent.{Executors, ForkJoinPool}
-import scala.collection.mutable.ListBuffer
 
 /**
  * @ClassName PandaTransactionImpl
@@ -40,7 +36,6 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
                  ) extends Logging with GraphModel{
 
   override val indexManager = pandaDBindexManager
-  implicit val ec: ExecutionContext = ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(10))
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -336,78 +331,31 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
     if(paths.isEmpty){
       return Iterator.empty
     }
-    val endNodes: List[LynxNode] = nodes(endNodeFilter).toList
-    val endNodesPar = endNodes.par
-    endNodesPar.tasksupport = new ForkJoinTaskSupport(new ForkJoinPool(20))
-    logger.info(endNodesPar.length)
-    logger.info("******************"+0)
-    val rightPaths = endNodesPar
-      .flatMap(endNode=>{
-        expand(endNode.id, relationshipFilter, reversal_direction).map(_.toLynxPath)
-          .flatMap(extendPath(_, relationshipFilter, reversal_direction, steps - 1))
-          .map(_.reversed)
-      }
-    )
-    logger.info("Size of rightPaths: " + rightPaths.size)
-    logger.info("******************"+1)
-    val rightMapList: ParMap[LynxId, ParSeq[(LynxId, LynxPath)]] = rightPaths.map(p=>(p.startNode.get.id,p)).groupBy(_._1)
+    val endNodeIds: List[LynxId] = nodes(endNodeFilter).toList.map(_.id)
+
+    val rightPaths: Seq[LynxPath] = ParallelCollection.parallelMap(endNodeIds)(endNodeId => {
+      expand(endNodeId, relationshipFilter, reversal_direction).map(_.toLynxPath)
+        .flatMap(extendPath(_, relationshipFilter, reversal_direction, steps - 1))
+        .map(_.reversed)
+    }).flatMap(path => path)
+
+    val rightMapList: Map[LynxId, Seq[(LynxId, LynxPath)]] = rightPaths.map(p=>(p.startNode.get.id,p)).groupBy(_._1)
     val rightMap: TrieMap[LynxId, Seq[LynxPath]] = TrieMap(
       rightMapList.map{ case(key, parSeq) => key -> parSeq.map(_._2).toList}.toList:_ *
     )
-     //TODO Ldbc1000 test freezes
-//    val rightMap: Map[LynxId, List[LynxPath]] = rightPaths.map(p=>(p.startNode.get.id,p)).toList.groupBy(_._1).mapValues(_.map(_._2))
-    logger.info(rightMap.size)
-    logger.info("******************"+2)
-    logger.info(2)
-    logger.info(2)
-    logger.info(2)
-    val pathsPar = paths.par
-    val len = pathsPar.length
-    logger.info(len)
-    val len1 = len - len%100
-    val list_cu = new ListBuffer[Int]
-    logger.info("******************"+2)
-    pathsPar.tasksupport = new ForkJoinTaskSupport(new ForkJoinPool(20))
-    val index: AtomicInteger = new AtomicInteger(0)
-    val resultPaths = pathsPar.flatMap(path=>{
-      if(len1>0){
-        val progress = (index.incrementAndGet() * 100) / len1
-        if(progress % 10 == 0){
-          if(!list_cu.contains(progress)){
-            list_cu.append(progress)
-            println(s"Progress: ${progress}%")
-          }
-        }
-      }else if(len>0){
-        val progress = (index.incrementAndGet() * 100) / len
-        if(progress % 10 == 0){
-          if(!list_cu.contains(progress)){
-            list_cu.append(progress)
-            println(s"Progress: ${progress}%")
-          }
-        }
-      }
-      if(index.get()>=len){
-        println("循环结束")
-      }
 
+    val resultPaths = ParallelCollection.parallelMap(paths)(path =>{
       val leftNode: LynxNode = path.endNode.get
       val ListPath1 = {
-        if(endNodes.map(_.id).contains(leftNode.id))  List(path)
+        if(endNodeIds.contains(leftNode.id))  List(path)
         else List.empty[LynxPath]
       }
-      if (rightMap.get(leftNode.id).nonEmpty)
-        rightMap.get(leftNode.id).get.map(_.connectLeft(path)) ++ ListPath1
+      val rightLynxPaths = rightMap.get(leftNode.id)
+      if (rightLynxPaths.nonEmpty)
+        rightLynxPaths.get.map(_.connectLeft(path)) ++ ListPath1
       else
         List.empty[LynxPath] ++ ListPath1
-    })
-    logger.info("******************"+3)
-    logger.info(3)
-    logger.info(3)
-    logger.info(3)
-    logger.info(3)
-    logger.info(3)
-    logger.info(3)
+    }).flatMap(x=>x)
     resultPaths.toIterator
   }
 

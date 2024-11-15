@@ -13,7 +13,7 @@ import org.grapheco.pandadb.facade.{PandaTransaction, SystemFacade}
 import org.grapheco.pandadb.auth.AuthConstants
 import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
-import org.grapheco.pandadb.util.Logging
+import org.grapheco.pandadb.util.{Logging, ThreadPoolProvider}
 
 import java.util.UUID
 import scala.collection.JavaConverters._
@@ -36,9 +36,11 @@ import java.io.File
  */
 class PandaDBServer(bindPort: Int) extends Logging{
   private val _port: Int = bindPort
+  private val executors = ThreadPoolProvider.cachedThreadPoolContext(7)
   private val _rpcServerBuilder: NettyServerBuilder = NettyServerBuilder.forPort(_port)
     .maxInboundMessageSize(1024 * 1024 * 1024)
     .addService(QueryServiceImpl)
+    .executor(executors)
     .intercept(new AuthorizationServerInterceptor())  // add the JwtServerInterceptor
   private val sslCxtOption = getSSLContext
 
@@ -64,6 +66,7 @@ class PandaDBServer(bindPort: Int) extends Logging{
     logger.info("stopping")
     SystemFacade.close()
     _rpcServer.shutdown()
+    executors.shutdown()
     logger.info("PandaDB server is stopped")
     true
   }
@@ -92,7 +95,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   private val clientTxMap = new TrieMap[String, TrieMap[String, PandaTransaction]]()
   private val txThread = new TrieMap[String, TrieMap[Long, Thread]]()
   private val checkInterval = 5.seconds.toMillis
-  private val timeout = 10.seconds.toMillis
+  private val timeout = 30.seconds.toMillis
 
   private def buildErrorQueryResponseObserver(e: Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
@@ -156,7 +159,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
 
-  private val scheduler = Executors.newScheduledThreadPool(1)
+  private val scheduler: ScheduledExecutorService = Executors.newScheduledThreadPool(1)
   scheduler.scheduleAtFixedRate(new Runnable {
     override def run(): Unit = {
       val now = System.currentTimeMillis()

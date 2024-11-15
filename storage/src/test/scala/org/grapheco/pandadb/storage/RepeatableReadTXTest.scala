@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.storage
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.grapheco.pandadb.store.storage.RocksDBStorage
+import org.grapheco.pandadb.store.storage.{RocksDBStorage, RocksDBStorageFactory}
 import org.grapheco.pandadb.store.transaction
 import org.grapheco.pandadb.store.transaction.{IsolationLevel, TransactionConfig}
 import org.grapheco.pandadb.test.TestUtils
@@ -25,7 +25,7 @@ class RepeatableReadTXTest {
   def Repeatable(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
@@ -84,7 +84,7 @@ class RepeatableReadTXTest {
   def writeConflictTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
     TestUtils.checkAndDeleteFolder(dbPath)
-    val db = RocksDBStorage.getTXDB(dbPath)
+    val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
