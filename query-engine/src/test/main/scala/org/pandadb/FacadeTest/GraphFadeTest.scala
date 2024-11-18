@@ -1,16 +1,19 @@
 package org.pandadb.FacadeTest
 
 import org.grapheco.lynx.LynxResult
-import org.grapheco.pandadb.GraphDataBaseBuilder
+import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.facade.GraphDatabaseService
 import org.grapheco.pandadb.importer.PandaImporter
 import org.grapheco.pandadb.test.TestUtils
 import org.grapheco.pandadb.util.Logging
-import org.junit.{After, BeforeClass, Test}
+import org.junit.{AfterClass, BeforeClass, Test}
+import org.pandadb.FacadeTest.SystemFacadeTest.{confPath, dbPath}
 
 object GraphFadeTest{
   var db: GraphDatabaseService = _
   var dbPath = TestUtils.getModuleRootPath+"/src/main/resources/testData/test.db"
+
+  PandaInstanceContext.initialize(confPath, dbPath)
 
   @BeforeClass
   def onStart(): Unit = {
@@ -23,9 +26,35 @@ object GraphFadeTest{
     PandaImporter.main(script)
     db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   }
+
+  @AfterClass
+  def onStop(): Unit = {
+    GraphFadeTest.db.close()
+  }
 }
 
 class GraphFadeTest extends Logging{
+
+  @Test
+  def matchEmptyRelationsTest(): Unit ={
+    val graphService = GraphFadeTest.db
+    val tx = graphService.beginTransaction()
+    var result: LynxResult = null
+    try{
+      result = tx.executeQuery(
+        """
+          |match (p: None)-[r: NoneR]-(n: None2) return p, n limit 10
+          |""".stripMargin)
+      result.show()
+      tx.commit()
+    }catch {
+      case e:Exception =>
+        tx.rollback()
+        throw e
+    }finally {
+      tx.close()
+    }
+  }
 
   @Test
   def matchTest(): Unit ={
@@ -47,6 +76,7 @@ class GraphFadeTest extends Logging{
       tx.close()
     }
   }
+
   @Test
   def createTest(): Unit = {
     val graphService = GraphFadeTest.db
@@ -84,10 +114,5 @@ class GraphFadeTest extends Logging{
     }finally {
       tx.close()
     }
-  }
-
-  @After
-  def onStop(): Unit = {
-    GraphFadeTest.db.close()
   }
 }
