@@ -49,6 +49,8 @@ class PandaDBIndexManager(indexStoreAPI: IndexTransaction, _nodeStore: NodeStore
     }
     indexingQueue.onComplete{
       case Success(_) => indexStoreAPI.setState(TransactionState.PREPARED)
+        indexStoreAPI.commit()
+        indexStoreAPI.close()
       case Failure(e) => logger.info(s"Indexing failed with exception: $e")
     }
   }
