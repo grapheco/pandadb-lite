@@ -60,6 +60,20 @@ class Transaction (txId: String, channelId: String,blockingStub: PandaQueryServi
     setState(TransactionState.PREPARED)
     result
   }
+
+  def run(query: String, params: java.util.HashMap[String, Object]): LynxResult = {
+    setState(TransactionState.AWAITING_PREPARE)
+    val queryRequestBuilder = Query.QueryRequestWithId.newBuilder()
+    queryRequestBuilder.setStatement(query)
+    queryRequestBuilder.setTxId(txId)
+    val lynxSerializer: LynxValueSerializer = new LynxValueSerializer
+    params.forEach((key, value) => queryRequestBuilder.putParameters(key, ByteString.copyFrom(lynxSerializer.encodeAny(value))))
+    val request: Query.QueryRequestWithId = queryRequestBuilder.build()
+    val response: Iterator[Query.QueryResponse] = blockingStub.queryWithTransactionId(request).asScala
+    val result = ClientUtils.deQueryResponse(response)
+    setState(TransactionState.PREPARED)
+    result
+  }
 }
 
 object TransactionState extends Enumeration {

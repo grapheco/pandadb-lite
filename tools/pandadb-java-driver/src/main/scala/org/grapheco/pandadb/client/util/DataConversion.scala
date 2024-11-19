@@ -6,6 +6,7 @@ import org.grapheco.lynx.types.property.{LynxBoolean, LynxFloat, LynxInteger, Ly
 import org.grapheco.lynx.types.structural.{LynxElement, LynxNode, LynxPath, LynxRelationship}
 import org.grapheco.lynx.types.time.{LynxDate, LynxDateTime}
 import org.grapheco.pandadb.plugin.typesystem.AnyType
+import org.grapheco.pandadb.util.Logging
 
 /**
  * @Author renhao
@@ -13,7 +14,7 @@ import org.grapheco.pandadb.plugin.typesystem.AnyType
  * @Data 2023/2/18 01:21
  * @Modified By:
  */
-object DataConversion {
+object DataConversion extends Logging{
 
   def mapNode(node: LynxNode): PandaNode ={
     val props = node.keys.map(x => (x.value, node.property(x).get))
@@ -52,14 +53,32 @@ object DataConversion {
       case r: AnyType => r.lynxType.toString
       case r: LynxDate => r.value
       case r: LynxDateTime => r.value
-      case _ => new Exception(s"Unexpected type of ${lynxValue}")
+      case _ => {
+        logger.warn(s"Unexpected type of ${lynxValue}")
+        null
+      }
+    }
+  }
+  import scala.jdk.CollectionConverters._
+  def deLynxValueToJava(lynxValue: LynxValue): Object = {
+    lynxValue match {
+      case r: LynxList =>  List(r.value.map(x => deLynxValueToJava(x))).asJava
+      case r: LynxPath => r.elements.map(element => {
+        element match {
+          case r: LynxNode => mapNode(r).toJPanda()
+          case r: LynxRelationship => mapRelation(r).toJavaRelationship()
+        }
+      }).asJava
+      case r: LynxNode => mapNode(r.value).toJPanda()
+      case r: LynxRelationship => mapRelation(r.value).toJavaRelationship()
+      case _ => deLynxValue(lynxValue).asInstanceOf[java.lang.Object]
     }
   }
 
-  def mapToHashMap(map:Map[String,LynxValue]): java.util.HashMap[String,Any] ={
-    val resultMap = new java.util.HashMap[String,Any]()
+  def mapToHashMap(map:Map[String,LynxValue]): java.util.HashMap[String,Object] ={
+    val resultMap = new java.util.HashMap[String,Object]()
     map.foreach(x=>{
-      resultMap.put(x._1,deLynxValue(x._2))
+      resultMap.put(x._1,deLynxValueToJava(x._2))
     })
     resultMap
   }

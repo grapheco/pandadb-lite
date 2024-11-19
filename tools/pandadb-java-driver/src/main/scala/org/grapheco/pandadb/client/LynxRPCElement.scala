@@ -4,6 +4,8 @@ import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.property.LynxInteger
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPropertyKey, LynxRelationship, LynxRelationshipType}
 
+import scala.jdk.CollectionConverters._
+import java.util.{AbstractMap, List => JList, Map => JMap}
 /**
  * @Author renhao
  * @Description:
@@ -30,6 +32,13 @@ case class PandaNode(longId: Long, labels: Seq[LynxNodeLabel], props: Seq[(Strin
   override def keys: Seq[LynxPropertyKey] = props.map(pair => LynxPropertyKey(pair._1))
 
   override def property(propertyKey: LynxPropertyKey): Option[LynxValue] = properties.get(propertyKey.value)
+
+  def toJPanda(): JPandaNode = {
+    val j_longId = longId
+    val j_labels = labels.map(_.value).asJava
+    val j_props = props.map(kv=> (kv._1, DataConversion.deLynxValueToJava(kv._2))).toMap.asJava
+    new JPandaNode(j_longId, j_labels, j_props)
+  }
 }
 
 case class PandaRelationship(_id: Long, startId: Long, endId: Long, relationType: Option[LynxRelationshipType],
@@ -50,6 +59,11 @@ case class PandaRelationship(_id: Long, startId: Long, endId: Long, relationType
     }
   }).mkString(",")}}"
   override def keys: Seq[LynxPropertyKey] = props.map(pair => LynxPropertyKey(pair._1))
+
+  def toJavaRelationship(): JPandaRelationship = {
+    val j_props = props.map(kv=> (kv._1, DataConversion.deLynxValueToJava(kv._2))).toMap.asJava
+    new JPandaRelationship(_id, startId, endId, relationType.get.value, j_props)
+  }
 }
 
 case class LynxRelationshipId(value: Long) extends LynxId {
