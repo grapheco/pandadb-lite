@@ -10,14 +10,14 @@ import collection.mutable.ListBuffer
 import java.io.{Closeable, File}
 import java.security.SecureRandom
 import org.apache.commons.codec.binary.Base64.encodeBase64String
+
 import scala.concurrent._
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
-
 import java.time.Instant
 import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, encodeString, encodeStringMap}
-import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageFactory}
+import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageFactory, RocksDBStorageTX}
 import org.rocksdb.{BackupEngine, BackupEngineOptions, BackupInfo, ColumnFamilyDescriptor, ColumnFamilyHandle, Env}
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -26,15 +26,16 @@ import scala.collection.mutable
 object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   private val status: AtomicInteger = new AtomicInteger(0) // o is running, 1 is closing
-  private val dbMap: TrieMap[String, GraphDatabaseService] = new TrieMap[String, GraphDatabaseService]()
+  private val OpenedDbMap: TrieMap[String, GraphDatabaseService] = new TrieMap[String, GraphDatabaseService]()
 
   private val messageDigest = java.security.MessageDigest.getInstance("MD5")
 
   private val dataPath = PandaInstanceContext.getDataPath
 
   private val sysDbDataPath = s"$dataPath/system"
+  private var isInit: Boolean = false
+  private var sysDb: GraphFacade = null
 
-  private var isInit = false
   val file = new File(sysDbDataPath)
   if (!file.exists()) {
     isInit = true
@@ -47,7 +48,9 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     }
   }
 
-  private val sysDb: GraphFacade = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
+  sysDb = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
+
+  private var rawDB: RocksDBStorageTX = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
 
   if (isInit) {
     addDB("system")
@@ -59,7 +62,11 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     logger.info(s"system database initialized!")
   }
 
-  private val rawDB = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
+  def reloadSysDb(): Unit = {
+    status.set(0)
+    rawDB = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
+    sysDb = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
+  }
 
   def authenticateUser(name: String, passwd: String): Boolean = {
     sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
@@ -87,7 +94,9 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   def listUserDBs() = {
     val userDbMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]() //todo keep the first db active
-    sysDb.executeQuery("Match (u:USER)-[:OWN]->(d:DB) Return u, d", ret => {ret.records().foreach{r => {
+    sysDb.executeQuery("Match (u:USER)-[:OWN]->(d:DB) Return u, d", ret => {
+      ret.records()
+        .foreach{r => {
       val userName = r.get("u").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
       val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
       userDbMap.getOrElse(userName,{userDbMap.put(userName, new ListBuffer[String])})
@@ -109,30 +118,22 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   def getOrStartDBService(dbName: String): GraphDatabaseService = {
     if (dbName == "system") return sysDb
-    val graphDataService = dbMap.getOrElse(dbName, {
+    val graphDataService = OpenedDbMap.getOrElse(dbName, {
       val dbService = GraphDataBaseBuilder.newEmbeddedDatabase(s"$dataPath/$dbName", dbName)
-      dbMap.put(dbName, dbService)
+      OpenedDbMap.put(dbName, dbService)
       dbService
-    })
-    val listKey = dbMap.filter(kv=> kv._1!="system" && kv._1 != dbName && kv._1 != "default").map(_._1).toList
-    listKey.foreach(key => {
-      val f1 = Future{
-        dbMap.get(key).get.close()
-        dbMap.remove(key)
-      }
-      Await.result(f1, Duration.Inf)
     })
     graphDataService
   }
 
   def stopDBService(dbName: String) = {
-    dbMap(dbName).close()
-    dbMap.remove(dbName)
+    OpenedDbMap(dbName).close()
+    OpenedDbMap.remove(dbName)
   }
 
   def stopAllDBService() = {
-    dbMap.foreach{ case (dbName: String, dbService: GraphDatabaseService) => dbService.close() }
-    dbMap.clear()
+    OpenedDbMap.foreach{ case (dbName: String, dbService: GraphDatabaseService) => dbService.close() }
+    OpenedDbMap.clear()
   }
 
   def addPrivilege(userName: String, dbName: String, privilegeType: String): Unit = {
@@ -140,7 +141,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   }
 
   def getUserActiveDb(userName: String) = {
-    val dbName = listUserDBs.get(userName).getOrElse(throw new Exception(s"User $userName has no db.")).head
+    val dbName = listUserDBs().get(userName).getOrElse(throw new Exception(s"User $userName has no db.")).head
     getOrStartDBService(dbName)
   }
 
@@ -148,11 +149,11 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     listUserDBs().map(kv=>(kv._1, getOrStartDBService(kv._2.head))).toMap
   }
 
-  def initStatistic():  Iterable[(Long, Long, Long, Map[String, Long], Map[String, Long])] = synchronized {
+  def initStatistic():  Iterable[(Long, Long, Long, Map[String, Long], Map[String, Long])] = synchronized {//todo fix: can only count opened dbs
     val list = new ListBuffer[(Long, Long, Long, Map[String, Long], Map[String, Long])]
-    dbMap.filter(kv=>kv._1!="system").map(kv=>kv._2.asInstanceOf[GraphFacade].statisticsStoreAPI.newTransaction())
+    OpenedDbMap.filter(kv=>kv._1!="system").map(kv=>kv._2.asInstanceOf[GraphFacade].statisticsStoreAPI.newTransaction())
       .foreach(tx=>list.append((tx.nodeCount, tx.relationCount, tx.blobCount, tx.getNodeLabelNameCountMap, tx.getRelationTypeNameCountMap)))
-    val activeDbName = dbMap.filter(kv=>kv._1!="system").keys.toSeq
+    val activeDbName = OpenedDbMap.filter(kv=>kv._1!="system").keys.toSeq
     val currentDbNames = listUserDBs.toMap.values.map(_.head).toSet
     currentDbNames.filter(kv=>kv!="system").foreach(kv => {
       if(!activeDbName.contains(kv)){
@@ -322,19 +323,21 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     RocksDBStorageFactory.backupAllOpenedRocksDBs(backupPath, keepBackupsCount)
   }
 
-  def listBackups(backupPath: String = PandaInstanceContext.getBackupDataPath): Map[String, mutable.MutableList[(BackupInfo, String, String)]] = {
+  def listBackups(backupPath: String = PandaInstanceContext.getBackupDataPath): Map[String, Iterable[(BackupInfo, String, String)]] = {
     RocksDBStorageFactory.listBackupsOfAllOpenedRocksDBs(backupPath)
   }
 
   def restore(fromBackupPath: String = PandaInstanceContext.getBackupDataPath, version: String): Unit = {
     RocksDBStorageFactory.restoreAllEverOpenedRocksDBs(fromBackupPath, version)
+    close()
+    reloadSysDb()
   }
 
   override def close(): Unit = {
     if (status.get() == 1) return
     status.set(1)
     rawDB.close()
-    dbMap.foreach(p => {p._2.close()})
+    stopAllDBService()
     sysDb.close()
   }
 }

@@ -21,12 +21,12 @@ object SystemFacadeTest{
 //  def onStart(): Unit = {
 //    TestUtils.checkAndDeleteFolder(dbPath)
 //  }
-
-  @AfterClass
-  def after(): Unit = {
-    val dbFile: File = new File(dbPath)
-    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
-  }
+//
+//  @AfterClass
+//  def after(): Unit = {
+//    val dbFile: File = new File(dbPath)
+//    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
+//  }
 }
 
 class SystemFacadeTest extends Logging{
@@ -100,7 +100,7 @@ class SystemFacadeTest extends Logging{
     db.executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
     val version = facade.listBackups().head._1
     facade.restore(version = version)
-    db.close()
-    facade.getUserActiveDb("panda").executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
+    val db2 = facade.getUserActiveDb("panda")
+    db2.executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
   }
 }

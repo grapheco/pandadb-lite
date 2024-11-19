@@ -11,19 +11,25 @@ class RocksDBStorage(val rocksDB: RocksDB, cfOptions:ColumnFamilyOptions, column
   private val userColumnFamilyHandles = columnFamilyHandles.filter(x => !(x.getName.sameElements(defaultHandler.getName)))
   private val cfHandlers = new ConcurrentHashMap[Any, ColumnFamilyHandle]()
 
-  userColumnFamilyHandles.foreach(handler => cfHandlers.put(BaseSerializer.decodeAny(handler.getName), handler))
+  userColumnFamilyHandles.foreach(handler => cfHandlers.put(decodeShardKey(handler.getName), handler))
 
   def getShards(): Array[Array[Byte]] = cfHandlers.values().toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
 
-  def getCFHandler(cf: Array[Byte]): ColumnFamilyHandle = {
-    if (cf == null) return defaultHandler
-    val cfValue = BaseSerializer.decodeAny(cf)
-//    if (!cfValue.isInstanceOf[Int] && !cfValue.isInstanceOf[String]) throw new Exception("The name of ColumnFamily must be of int or string type")
+  private def decodeShardKey(cfName: Array[Byte]): Any = {
+    if (cfName.length == 4) return NodeSerializer.decodeShardKey2LabelId(cfName)
+    val cfValue = BaseSerializer.decodeAny(cfName)
+    if (!cfValue.isInstanceOf[String]) throw new Exception("The name of ColumnFamily must be of int or string type")
+    cfValue
+  }
+
+  def getCFHandler(cfName: Array[Byte]): ColumnFamilyHandle = {
+    if (cfName == null) return defaultHandler
+    val cfValue = decodeShardKey(cfName)
     val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
     if (handle != null) handle else synchronized {
       val handle: ColumnFamilyHandle = cfHandlers.getOrDefault(cfValue, null)
       if (handle != null) handle else {
-        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cf, cfOptions))
+        val newHandler: ColumnFamilyHandle = rocksDB.createColumnFamily(new ColumnFamilyDescriptor(cfName, cfOptions))
         cfHandlers.put(cfValue, newHandler)
         newHandler
       }

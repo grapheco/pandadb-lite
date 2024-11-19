@@ -7,17 +7,14 @@ import org.grapheco.pandadb.util.Logging
 import org.rocksdb._
 
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import scala.collection.JavaConverters._
-import scala.collection.mutable
+import scala.collection.concurrent.TrieMap
 
 object RocksDBStorageFactory extends Logging{
   RocksDB.loadLibrary()
-
-  private val restoreOptions = new RestoreOptions(false)
   private val restoringDir = s"${PandaInstanceContext.getDataPath}_restoring"
 
-  val allOpenedRocksDBs: mutable.MutableList[RocksDB] = mutable.MutableList.empty // db and db's namespace
+  val allEverOpenedRocksDBs: TrieMap[String, RocksDB] = new TrieMap[String, RocksDB]()
 
   def checkDir(path: String): Unit = {
     val dir = new File(path)
@@ -51,7 +48,7 @@ object RocksDBStorageFactory extends Logging{
     val columnFamilyHandles = new java.util.ArrayList[ColumnFamilyHandle]()
     try {
       val db = new RocksDBStorage(RocksDB.open(dbOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyOptions, columnFamilyHandles.asScala)
-      allOpenedRocksDBs += db.rocksDB
+      allEverOpenedRocksDBs.put(db.rocksDB.getName.split("/").takeRight(2).mkString("."), db.rocksDB)
       db
     } catch {
       case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
@@ -83,7 +80,7 @@ object RocksDBStorageFactory extends Logging{
     transactionDBOptions.setTransactionLockTimeout(30000)
     try {
       val db = new RocksDBStorageTX(TransactionDB.open(dbOptions, transactionDBOptions, path, columnFamilyDescriptors, columnFamilyHandles), columnFamilyOptions, columnFamilyHandles.asScala)
-      allOpenedRocksDBs += db.rocksDB
+      allEverOpenedRocksDBs.put(db.rocksDB.getName.split("/").takeRight(2).mkString("."), db.rocksDB)
       db
     } catch {
       case ex: Exception => throw new DBOpenException(s"$path, ${ex.getMessage}")
@@ -91,34 +88,33 @@ object RocksDBStorageFactory extends Logging{
 
   }
 
-  def backupAllOpenedRocksDBs(backupPath: String, keepBackupsCount: Int) = {
+  def backupAllOpenedRocksDBs(backupPath: String, keepBackupsCount: Int) = {//TODO per db backups!! also backup plugins!!
     val internalVersion = java.time.Instant.now().toEpochMilli
-    allOpenedRocksDBs.foreach{ db: RocksDB => {
+    allEverOpenedRocksDBs.values.foreach{ db: RocksDB => {
       val Array(nameSpace: String, dbName: String) = db.getName.split("/").takeRight(2)
       val targetPath = s"$backupPath/$nameSpace/$dbName"
       FileUtils.forceMkdir(new File(targetPath))
-      val backupEngine = BackupEngine.open(Env.getDefault, new BackupEngineOptions(targetPath))
-      backupEngine.createNewBackupWithMetadata(db, internalVersion.toString, true)
-      backupEngine.purgeOldBackups(keepBackupsCount)//TODO make it a param
-      backupEngine.close()
+      backupEnginePerform(targetPath, backupEngine => {
+        backupEngine.createNewBackupWithMetadata(db, internalVersion.toString, false)
+        backupEngine.purgeOldBackups(keepBackupsCount)//TODO make it a param
+      })
     }}
   }
 
-  def listBackupsOfAllOpenedRocksDBs(fromBackupPath: String): Map[String, mutable.MutableList[(BackupInfo, String, String)]] = { // Array[(backupInfo, dbName, nameSpace)]
-    val backupInfos = allOpenedRocksDBs.map(db => {
+  def listBackupsOfAllOpenedRocksDBs(fromBackupPath: String): Map[String, Iterable[(BackupInfo, String, String)]] = { // Array[(backupInfo, dbName, nameSpace)]
+    val backupInfos = allEverOpenedRocksDBs.values.map(db => {
       val Array(nameSpace: String, dbName: String) = db.getName.split("/").takeRight(2)
       val targetPath = s"$fromBackupPath/$nameSpace/$dbName"
-      val backupEngine = BackupEngine.open(Env.getDefault, new BackupEngineOptions(targetPath))
-      val bis = backupEngine.getBackupInfo().asScala.toArray.sortBy(_.appMetadata()).reverse.map((_, dbName, nameSpace))
-      backupEngine.close()
-      bis
+      backupEnginePerform(targetPath, backupEngine => {
+        backupEngine.getBackupInfo().asScala.toArray.sortBy(_.appMetadata()).reverse.map((_, dbName, nameSpace))
+      }).asInstanceOf[Array[(BackupInfo, String, String)]]
     })
-    val backups4firstRocksDB = backupInfos(0)
+    val backups4firstRocksDB = backupInfos.head
     val lengthOfBackups4firstRocksDB = backups4firstRocksDB.length
-    backupInfos.foreach { bi => {
-      if (bi.length != lengthOfBackups4firstRocksDB) throw new Exception("the number of backups across different rocksdbs are not consistency")
+    backupInfos.foreach { bis => {
+      if (bis.length != lengthOfBackups4firstRocksDB) throw new Exception("the number of backups across different rocksdbs are not consistent")
       collection.immutable.Range(0, lengthOfBackups4firstRocksDB).foreach(i =>
-        if (bi(i)._1.appMetadata() != backups4firstRocksDB(i)._1.appMetadata()) throw new Exception("the versions of backups across different rocksdbs are not consistency")
+        if (bis(i)._1.appMetadata() != backups4firstRocksDB(i)._1.appMetadata()) throw new Exception("the versions of backups across different rocksdbs are not consistent")
       )
     }
     }
@@ -126,16 +122,34 @@ object RocksDBStorageFactory extends Logging{
   }
 
   def restoreAllEverOpenedRocksDBs(fromBackupPath: String, version: String) = {
+    val restoreOptions = new RestoreOptions(true)
     val backups = listBackupsOfAllOpenedRocksDBs(fromBackupPath)
-//    allOpenedRocksDBs.foreach { db: RocksDB => if (!db.isClosed) throw new Exception(s"cannot perform restore operations as the rocksdb named ${db.getName} is opened.") }
-    backups.getOrElse(version, throw new Exception(s"Version $version not existed")).foreach { case (bi: BackupInfo, dbName: String, nameSpace: String) =>
-      val backupEngine = BackupEngine.open(Env.getDefault, new BackupEngineOptions(s"${fromBackupPath}/$nameSpace/${dbName}"))
-      val dbDir = s"$restoringDir/$nameSpace/${dbName}"
-      FileUtils.forceMkdir(new File(dbDir))
-      backupEngine.restoreDbFromBackup(bi.backupId(), dbDir, dbDir, restoreOptions)
-      backupEngine.close()
+    allEverOpenedRocksDBs.values.foreach { db: RocksDB => if (!db.isClosed) {db.close()}}//throw new Exception(s"cannot perform restore operations as the rocksdb named ${db.getName} is opened.") }
+    val bis = backups.getOrElse(version, throw new Exception(s"Version $version not existed"))
+//    allEverOpenedRocksDBs.values.foreach(rdb => {
+//      rdb.flush(new FlushOptions().setWaitForFlush(true))
+//      rdb.flushWal(true)
+//    })
+//    new File(PandaInstanceContext.getDataPath).renameTo(new File(PandaInstanceContext.getDataPath+s"_can_be_deleted_${System.currentTimeMillis()}"))
+    bis.foreach { case (bi: BackupInfo, dbName: String, nameSpace: String) =>
+      backupEnginePerform(s"$fromBackupPath/$nameSpace/$dbName", backupEngine => {
+        val dbDir = s"${PandaInstanceContext.getDataPath}/$nameSpace/${dbName}"
+        // FileUtils.forceMkdir(new File(dbDir))
+        backupEngine.restoreDbFromBackup(bi.backupId(), dbDir, dbDir, restoreOptions)
+      })
     }
-    FileUtils.moveDirectoryToDirectory(new File(PandaInstanceContext.getDataPath), new File(PandaInstanceContext.getDataPath+"_can_be_deleted"), true)
-    FileUtils.moveDirectoryToDirectory(new File(restoringDir), new File(PandaInstanceContext.getDataPath), true)
+//    new File(restoringDir).renameTo(new File(PandaInstanceContext.getDataPath))
+    restoreOptions.close()
+  }
+
+  private def backupEnginePerform(targetPath: String, func: BackupEngine => Any ): Any = {
+    val env = Env.getDefault
+    val beo = new BackupEngineOptions(targetPath).setBackupLogFiles(false)
+    val be = BackupEngine.open(env, beo)
+    val result = func(be)
+    be.close()
+    beo.close()
+    env.close()
+    result
   }
 }

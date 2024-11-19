@@ -48,6 +48,7 @@ class GraphFadeTest extends Logging{
       result.show()
       tx.commit()
     }catch {
+
       case e:Exception =>
         tx.rollback()
         throw e
