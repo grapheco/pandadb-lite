@@ -2,7 +2,6 @@
 *.log
 .idea/
 *.iml
-target/
 testoutput/
 *.plantuml
 *.DS_Store
