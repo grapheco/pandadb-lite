@@ -52,6 +52,8 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
 
   private var rawDB: RocksDBStorageTX = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
 
+  getOrStartDBService("default")
+
   if (isInit) {
     addDB("system")
     addUser("system", "admin")
@@ -319,16 +321,16 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     txDB.close()
   }
 
-  def backup(backupPath: String = PandaInstanceContext.getBackupDataPath, keepBackupsCount: Int = 10): Unit = {
-    RocksDBStorageFactory.backupAllOpenedRocksDBs(backupPath, keepBackupsCount)
+  def backup(dbName: String, backupPath: String = PandaInstanceContext.getBackupDataPath, keepBackupsCount: Int = 10): Unit = {
+    RocksDBStorageFactory.backupAllOpenedRocksDBs(dbName: String, backupPath, keepBackupsCount)
   }
 
-  def listBackups(backupPath: String = PandaInstanceContext.getBackupDataPath): Map[String, Iterable[(BackupInfo, String, String)]] = {
-    RocksDBStorageFactory.listBackupsOfAllOpenedRocksDBs(backupPath)
+  def listBackups(dbName: String, backupPath: String = PandaInstanceContext.getBackupDataPath): Map[String, Iterable[(BackupInfo, String, String)]] = {
+    RocksDBStorageFactory.listBackupsOfAllOpenedRocksDBs(dbName: String, backupPath)
   }
 
-  def restore(fromBackupPath: String = PandaInstanceContext.getBackupDataPath, version: String): Unit = {
-    RocksDBStorageFactory.restoreAllEverOpenedRocksDBs(fromBackupPath, version)
+  def restore(dbName: String, fromBackupPath: String = PandaInstanceContext.getBackupDataPath, version: String): Unit = {
+    RocksDBStorageFactory.restoreAllEverOpenedRocksDBs(dbName: String, fromBackupPath, version)
     close()
     reloadSysDb()
   }
