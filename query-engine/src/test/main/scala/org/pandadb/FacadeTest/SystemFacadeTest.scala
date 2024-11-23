@@ -91,8 +91,9 @@ class SystemFacadeTest extends Logging{
     assert(facade.listBackups("system").size == 1)
     val version = facade.listBackups("system").head._1
     facade.restore("system", version = version)
-//    facade.backup("system")//TODO Buggy
-//    assert(facade.listBackups("system").size == 2)
+    facade.addDB("test")
+    facade.backup("system", keepBackupsCount = 2)//TODO Buggy
+    assert(facade.listBackups("system").size == 2)
   }
 
   @Test

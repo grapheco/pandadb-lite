@@ -74,7 +74,7 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
     blockingStub = blockingStub.withCallCredentials(new BearerToken(token))
   }
 
-  def addUserDB(userName: String, passwd: String, defaultDBName: String) = {
+  def addUserDB(userName: String, passwd: String, defaultDBName: String) = {// todo move to server
     val salt = new SecureRandom().nextInt(1000)
     val messageDigest = java.security.MessageDigest.getInstance("MD5")
     val passwdMD = messageDigest.digest((passwd+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8))

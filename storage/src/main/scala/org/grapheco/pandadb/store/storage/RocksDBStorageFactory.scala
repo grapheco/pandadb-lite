@@ -15,7 +15,7 @@ object RocksDBStorageFactory extends Logging{
   RocksDB.loadLibrary()
   private val restoringDir = s"${PandaInstanceContext.getDataPath}_restoring"
 
-  val allEverOpenedRocksDBs: TrieMap[String, ListBuffer[(String, RocksDB)]] = new TrieMap[String, ListBuffer[(String, RocksDB)]]()
+  val allOpenedRocksDBs: TrieMap[String, TrieMap[String, RocksDB]] = new TrieMap[String, TrieMap[String, RocksDB]]()
 
   def checkDir(path: String): Unit = {
     val dir = new File(path)
@@ -91,7 +91,7 @@ object RocksDBStorageFactory extends Logging{
 
   def backupAllOpenedRocksDBs(dbName: String, backupPath: String, keepBackupsCount: Int) = {//TODO also backup plugins!!
     val internalVersion = java.time.Instant.now().toEpochMilli
-    allEverOpenedRocksDBs.getOrElse(dbName, throw new Exception(s"$dbName should be opened before this backup action" )).foreach{
+    allOpenedRocksDBs.getOrElse(dbName, throw new Exception(s"$dbName should be opened before this backup action" )).foreach{
       case(rocksDbName: String, rocksDb: RocksDB) => {
         val targetPath = s"$backupPath/$dbName/$rocksDbName"
         FileUtils.forceMkdir(new File(targetPath))
@@ -104,7 +104,7 @@ object RocksDBStorageFactory extends Logging{
   }
 
   def listBackupsOfAllOpenedRocksDBs(dbName: String, fromBackupPath: String): Map[String, Iterable[(BackupInfo, String, String)]] = { // Array[(backupInfo, dbName, nameSpace)]
-    val backupInfos = allEverOpenedRocksDBs.getOrElse(dbName, throw new Exception(s"$dbName should be opened before this backup action" )).map{
+    val backupInfos = allOpenedRocksDBs.getOrElse(dbName, throw new Exception(s"$dbName should be opened before this backup action" )).map{
       case (rocksDbName: String, rocksDb: RocksDB) => {
         val targetPath = s"$fromBackupPath/$dbName/$rocksDbName"
         backupEnginePerform(targetPath, backupEngine => {
@@ -126,9 +126,10 @@ object RocksDBStorageFactory extends Logging{
   def restoreAllEverOpenedRocksDBs(dbName: String, fromBackupPath: String, version: String) = {
     val backups = listBackupsOfAllOpenedRocksDBs(dbName, fromBackupPath)
     val restoreOptions = new RestoreOptions(true)
-    allEverOpenedRocksDBs.getOrElse(dbName, throw new Exception(s"$dbName should be opened before this backup action" )).foreach{
+    allOpenedRocksDBs.getOrElse(dbName, throw new Exception(s"$dbName should be opened before this backup action" )).foreach{
       case (_: String, rocksDb: RocksDB) => if (!rocksDb.isClosed) {rocksDb.close()}
     }//throw new Exception(s"cannot perform restore operations as the rocksdb named ${db.getName} is opened.") }
+    allOpenedRocksDBs.remove(dbName)
     val bis = backups.getOrElse(version, throw new Exception(s"Version $version not existed"))
 //    allEverOpenedRocksDBs.values.foreach(rdb => {
 //      rdb.flush(new FlushOptions().setWaitForFlush(true))
@@ -159,10 +160,10 @@ object RocksDBStorageFactory extends Logging{
 
   private def addRocksDB2allEverOpenedRocksDB(rocksDB: RocksDB) = {
     val Array(dbName: String, rocksDbName: String) = rocksDB.getName.split("/").takeRight(2)
-    allEverOpenedRocksDBs.getOrElse(dbName, {
-      val lb = new ListBuffer[(String, RocksDB)]
-      allEverOpenedRocksDBs.put(dbName, lb)
+    allOpenedRocksDBs.getOrElse(dbName, {
+      val lb = new TrieMap[String, RocksDB]()
+      allOpenedRocksDBs.put(dbName, lb)
       lb
-    }).append((rocksDbName, rocksDB))
+    }).put(rocksDbName, rocksDB)
   }
 }
