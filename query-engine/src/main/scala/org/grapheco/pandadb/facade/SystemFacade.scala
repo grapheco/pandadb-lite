@@ -111,19 +111,15 @@ object SystemFacade extends Closeable with Logging {
     true
   }
 
-  def authenticateUser(name: String, passwd: String, channelId: String):  Option[(String, Privilege.Value)] = {
-    val hasUser = listUsers().get(name).exists(userInfo => {
+  def authenticateUser(name: String, passwd: String, channelId: String): Boolean = {
+    listUsers().get(name).exists(userInfo => {
       userInfo._1 == encodeBase64String(messageDigest.digest((passwd + userInfo._2).getBytes(java.nio.charset.StandardCharsets.UTF_8)))
     })
-    if (hasUser) {
-      getUsingDb(name, None, channelId)
-    } else None
   }
 
   def listUserDBs(userName: String, dbName: Option[String] = None): List[(String, Privilege.Value)] = {
     val dbStr = dbName.map(n => s"{name: '$n'}").getOrElse("")
-    println("DDDDDDDDD")
-    sysDb.executeQuery(s"Match (u:USER)-[r]->(d:DB) Return u, d, r", ret => ret.show())
+    sysDb.executeQuery(s"Match (u:USER)-[r]->(d:DB) Return u, d, r")
     val ret = sysDb.executeQuery(s"Match (u:USER{name:'$userName'})-[r:privilege]->(d:DB$dbStr) Return u, d, r", ret => {
       ret.records().toList.map(r => {
         val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
@@ -135,12 +131,10 @@ object SystemFacade extends Closeable with Logging {
   }
 
   def useDB(userName: String, dbName: String, channelId: String): Option[(String, Privilege.Value)] = {// return allowed action
-    val allowedActionsMaybe = listUserDBs(userName, Some(dbName)).find(_._1 == dbName)
+    val allowedActionsMaybe = listUserDBs(userName, Some(dbName)).headOption
     if (allowedActionsMaybe.isEmpty) return None
     val tx = sysDb.beginTransaction()
-    println("dfdfdfdffffff")
-    val r = tx.executeQuery(s"Match (u:USER {name: '$userName'})-[r:USING]->(d:DB) Where r.id='$channelId' Delete r").records().toList
-    r.map(lr => println("dfdfdfdffffff", lr.get("r").get))
+    val r = tx.executeQuery(s"Match (u:USER {name: '$userName'})-[r:USING{id:'$channelId'}]->(d:DB) Delete r").records().toList
     if(r.length > 1) {
       tx.close()
       throw UseDBException(s"DB run in exception, as $userName had used multiple dbs concurrently")
@@ -350,9 +344,15 @@ object SystemFacade extends Closeable with Logging {
 
   def grantPrivilege(fromUserName: String, toUserName: String, dbName: String, privilegeType: Privilege.Value): Boolean = {// todo optional cascade auth
     if (! checkPrivilege(fromUserName, dbName, privilegeType)) return false
-    val resetStatus = sysDb.executeQuery(s"Merge (u:USER {name: '$toUserName'})-[p:privilege]->(d:DB{name:'$dbName'}) On Match Set p.type=min(${privilegeType.id}, p.type) On Create Set p.type=${privilegeType.id} Return p", ret => {
-      ret.records().toList.length
+    val existedPri = sysDb.executeQuery(s"Match (u:USER {name: '$toUserName'})-[p:privilege]->(d:DB{name:'$dbName'}) Return p.type as t", ret => {
+      ret.records().toList.map(_.get("t").get.value.asInstanceOf[Long])
     })
+    val resetStatus = if (existedPri.isEmpty) {
+      sysDb.executeQuery(s"Match (u:USER {name: '$toUserName'}), (d:DB{name:'$dbName'}) Create (u)-[p:privilege{type: ${privilegeType.id}}]->(d) Return p", ret => ret.records().toList.length)
+    } else {
+      val priType = if (existedPri.head.toInt < privilegeType.id) existedPri.head.toInt else privilegeType.id
+      sysDb.executeQuery(s"Match (u:USER {name: '$toUserName'})-[p:privilege]->(d:DB{name:'$dbName'}) Set p.type=$priType", ret => ret.records().toList.length)
+    }
     resetStatus == 1
   }
 
@@ -362,7 +362,7 @@ object SystemFacade extends Closeable with Logging {
     true
   }
 
-  private def checkPrivilege(userName: String, dbName: String, privilege: Privilege.Value): Boolean = {
+  def checkPrivilege(userName: String, dbName: String, privilege: Privilege.Value): Boolean = {
     listUserDBs(userName, Some(dbName)).exists(_._2.id<=privilege.id)
   }
 

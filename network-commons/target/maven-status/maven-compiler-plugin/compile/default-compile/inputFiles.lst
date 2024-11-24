@@ -1,2 +1,2 @@
-/home/renhao/projects/pandadb-0.5.0/network-commons/target/generated-sources/protobuf/java/org/grapheco/pandadb/network/Query.java
-/home/renhao/projects/pandadb-0.5.0/network-commons/target/generated-sources/protobuf/grpc-java/org/grapheco/pandadb/network/PandaQueryServiceGrpc.java
+/home/wanghuajin/IdeaProjects/pandadb-lite/network-commons/target/generated-sources/protobuf/grpc-java/org/grapheco/pandadb/network/PandaQueryServiceGrpc.java
+/home/wanghuajin/IdeaProjects/pandadb-lite/network-commons/target/generated-sources/protobuf/java/org/grapheco/pandadb/network/Query.java

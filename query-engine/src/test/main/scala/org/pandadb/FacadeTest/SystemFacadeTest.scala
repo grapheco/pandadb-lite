@@ -22,11 +22,11 @@ object SystemFacadeTest{
 //    TestUtils.checkAndDeleteFolder(dbPath)
 //  }
 //
-//  @AfterClass
-//  def after(): Unit = {
-//    val dbFile: File = new File(dbPath)
-//    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
-//  }
+  @AfterClass
+  def after(): Unit = {
+    val dbFile: File = new File(dbPath)
+    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
+  }
 }
 
 class SystemFacadeTest extends Logging{

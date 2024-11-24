@@ -86,6 +86,7 @@ class NetworkSession(blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlocki
     val request = Query.HeartbeatRequest.newBuilder().setChannelId(channelId).build()
     val transactionId: Query.TransactionId = blockingStub.beginTransaction(request)
     val txId = transactionId.getTxId
+    if(txId.isEmpty) throw new Exception("Transaction open failed!")
     new Transaction(txId, channelId, blockingStub)
   }
 

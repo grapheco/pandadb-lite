@@ -37,6 +37,16 @@ public final class Query {
      */
     com.google.protobuf.ByteString
         getPasswordBytes();
+
+    /**
+     * <code>optional string channelId = 3;</code>
+     */
+    java.lang.String getChannelId();
+    /**
+     * <code>optional string channelId = 3;</code>
+     */
+    com.google.protobuf.ByteString
+        getChannelIdBytes();
   }
   /**
    * Protobuf type {@code org.grapheco.pandadb.network.AuthRequest}
@@ -52,6 +62,7 @@ public final class Query {
     private AuthRequest() {
       userName_ = "";
       password_ = "";
+      channelId_ = "";
     }
 
     @java.lang.Override
@@ -89,6 +100,12 @@ public final class Query {
               java.lang.String s = input.readStringRequireUtf8();
 
               password_ = s;
+              break;
+            }
+            case 26: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              channelId_ = s;
               break;
             }
           }
@@ -182,6 +199,40 @@ public final class Query {
       }
     }
 
+    public static final int CHANNELID_FIELD_NUMBER = 3;
+    private volatile java.lang.Object channelId_;
+    /**
+     * <code>optional string channelId = 3;</code>
+     */
+    public java.lang.String getChannelId() {
+      java.lang.Object ref = channelId_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        channelId_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string channelId = 3;</code>
+     */
+    public com.google.protobuf.ByteString
+        getChannelIdBytes() {
+      java.lang.Object ref = channelId_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        channelId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private byte memoizedIsInitialized = -1;
     public final boolean isInitialized() {
       byte isInitialized = memoizedIsInitialized;
@@ -200,6 +251,9 @@ public final class Query {
       if (!getPasswordBytes().isEmpty()) {
         com.google.protobuf.GeneratedMessageV3.writeString(output, 2, password_);
       }
+      if (!getChannelIdBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 3, channelId_);
+      }
     }
 
     public int getSerializedSize() {
@@ -212,6 +266,9 @@ public final class Query {
       }
       if (!getPasswordBytes().isEmpty()) {
         size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, password_);
+      }
+      if (!getChannelIdBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, channelId_);
       }
       memoizedSize = size;
       return size;
@@ -233,6 +290,8 @@ public final class Query {
           .equals(other.getUserName());
       result = result && getPassword()
           .equals(other.getPassword());
+      result = result && getChannelId()
+          .equals(other.getChannelId());
       return result;
     }
 
@@ -247,6 +306,8 @@ public final class Query {
       hash = (53 * hash) + getUserName().hashCode();
       hash = (37 * hash) + PASSWORD_FIELD_NUMBER;
       hash = (53 * hash) + getPassword().hashCode();
+      hash = (37 * hash) + CHANNELID_FIELD_NUMBER;
+      hash = (53 * hash) + getChannelId().hashCode();
       hash = (29 * hash) + unknownFields.hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -369,6 +430,8 @@ public final class Query {
 
         password_ = "";
 
+        channelId_ = "";
+
         return this;
       }
 
@@ -393,6 +456,7 @@ public final class Query {
         org.grapheco.pandadb.network.Query.AuthRequest result = new org.grapheco.pandadb.network.Query.AuthRequest(this);
         result.userName_ = userName_;
         result.password_ = password_;
+        result.channelId_ = channelId_;
         onBuilt();
         return result;
       }
@@ -440,6 +504,10 @@ public final class Query {
         }
         if (!other.getPassword().isEmpty()) {
           password_ = other.password_;
+          onChanged();
+        }
+        if (!other.getChannelId().isEmpty()) {
+          channelId_ = other.channelId_;
           onChanged();
         }
         onChanged();
@@ -602,6 +670,75 @@ public final class Query {
   checkByteStringIsUtf8(value);
         
         password_ = value;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object channelId_ = "";
+      /**
+       * <code>optional string channelId = 3;</code>
+       */
+      public java.lang.String getChannelId() {
+        java.lang.Object ref = channelId_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          channelId_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string channelId = 3;</code>
+       */
+      public com.google.protobuf.ByteString
+          getChannelIdBytes() {
+        java.lang.Object ref = channelId_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          channelId_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string channelId = 3;</code>
+       */
+      public Builder setChannelId(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        channelId_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string channelId = 3;</code>
+       */
+      public Builder clearChannelId() {
+        
+        channelId_ = getDefaultInstance().getChannelId();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string channelId = 3;</code>
+       */
+      public Builder setChannelIdBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        channelId_ = value;
         onChanged();
         return this;
       }
@@ -1152,6 +1289,6466 @@ public final class Query {
     }
 
     public org.grapheco.pandadb.network.Query.AuthResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface createUserRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.createUserRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    java.lang.String getUserName();
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getUserNameBytes();
+
+    /**
+     * <code>optional string passwd = 2;</code>
+     */
+    java.lang.String getPasswd();
+    /**
+     * <code>optional string passwd = 2;</code>
+     */
+    com.google.protobuf.ByteString
+        getPasswdBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.createUserRequest}
+   */
+  public  static final class createUserRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.createUserRequest)
+      createUserRequestOrBuilder {
+    // Use createUserRequest.newBuilder() to construct.
+    private createUserRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private createUserRequest() {
+      userName_ = "";
+      passwd_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private createUserRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              userName_ = s;
+              break;
+            }
+            case 18: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              passwd_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.createUserRequest.class, org.grapheco.pandadb.network.Query.createUserRequest.Builder.class);
+    }
+
+    public static final int USERNAME_FIELD_NUMBER = 1;
+    private volatile java.lang.Object userName_;
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    public java.lang.String getUserName() {
+      java.lang.Object ref = userName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        userName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getUserNameBytes() {
+      java.lang.Object ref = userName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        userName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int PASSWD_FIELD_NUMBER = 2;
+    private volatile java.lang.Object passwd_;
+    /**
+     * <code>optional string passwd = 2;</code>
+     */
+    public java.lang.String getPasswd() {
+      java.lang.Object ref = passwd_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        passwd_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string passwd = 2;</code>
+     */
+    public com.google.protobuf.ByteString
+        getPasswdBytes() {
+      java.lang.Object ref = passwd_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        passwd_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getUserNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, userName_);
+      }
+      if (!getPasswdBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 2, passwd_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getUserNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, userName_);
+      }
+      if (!getPasswdBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, passwd_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.createUserRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.createUserRequest other = (org.grapheco.pandadb.network.Query.createUserRequest) obj;
+
+      boolean result = true;
+      result = result && getUserName()
+          .equals(other.getUserName());
+      result = result && getPasswd()
+          .equals(other.getPasswd());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + USERNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getUserName().hashCode();
+      hash = (37 * hash) + PASSWD_FIELD_NUMBER;
+      hash = (53 * hash) + getPasswd().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.createUserRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.createUserRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.createUserRequest)
+        org.grapheco.pandadb.network.Query.createUserRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.createUserRequest.class, org.grapheco.pandadb.network.Query.createUserRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.createUserRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        userName_ = "";
+
+        passwd_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.createUserRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.createUserRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.createUserRequest build() {
+        org.grapheco.pandadb.network.Query.createUserRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.createUserRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.createUserRequest result = new org.grapheco.pandadb.network.Query.createUserRequest(this);
+        result.userName_ = userName_;
+        result.passwd_ = passwd_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.createUserRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.createUserRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.createUserRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.createUserRequest.getDefaultInstance()) return this;
+        if (!other.getUserName().isEmpty()) {
+          userName_ = other.userName_;
+          onChanged();
+        }
+        if (!other.getPasswd().isEmpty()) {
+          passwd_ = other.passwd_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.createUserRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.createUserRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object userName_ = "";
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public java.lang.String getUserName() {
+        java.lang.Object ref = userName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          userName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getUserNameBytes() {
+        java.lang.Object ref = userName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          userName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder setUserName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        userName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder clearUserName() {
+        
+        userName_ = getDefaultInstance().getUserName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder setUserNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        userName_ = value;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object passwd_ = "";
+      /**
+       * <code>optional string passwd = 2;</code>
+       */
+      public java.lang.String getPasswd() {
+        java.lang.Object ref = passwd_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          passwd_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string passwd = 2;</code>
+       */
+      public com.google.protobuf.ByteString
+          getPasswdBytes() {
+        java.lang.Object ref = passwd_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          passwd_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string passwd = 2;</code>
+       */
+      public Builder setPasswd(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        passwd_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string passwd = 2;</code>
+       */
+      public Builder clearPasswd() {
+        
+        passwd_ = getDefaultInstance().getPasswd();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string passwd = 2;</code>
+       */
+      public Builder setPasswdBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        passwd_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.createUserRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.createUserRequest)
+    private static final org.grapheco.pandadb.network.Query.createUserRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.createUserRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.createUserRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<createUserRequest>
+        PARSER = new com.google.protobuf.AbstractParser<createUserRequest>() {
+      public createUserRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new createUserRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<createUserRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<createUserRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.createUserRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface createUserResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.createUserResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    boolean getSuccess();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.createUserResponse}
+   */
+  public  static final class createUserResponse extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.createUserResponse)
+      createUserResponseOrBuilder {
+    // Use createUserResponse.newBuilder() to construct.
+    private createUserResponse(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private createUserResponse() {
+      success_ = false;
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private createUserResponse(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 8: {
+
+              success_ = input.readBool();
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserResponse_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.createUserResponse.class, org.grapheco.pandadb.network.Query.createUserResponse.Builder.class);
+    }
+
+    public static final int SUCCESS_FIELD_NUMBER = 1;
+    private boolean success_;
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    public boolean getSuccess() {
+      return success_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (success_ != false) {
+        output.writeBool(1, success_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (success_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(1, success_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.createUserResponse)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.createUserResponse other = (org.grapheco.pandadb.network.Query.createUserResponse) obj;
+
+      boolean result = true;
+      result = result && (getSuccess()
+          == other.getSuccess());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSuccess());
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createUserResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.createUserResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.createUserResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.createUserResponse)
+        org.grapheco.pandadb.network.Query.createUserResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserResponse_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.createUserResponse.class, org.grapheco.pandadb.network.Query.createUserResponse.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.createUserResponse.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        success_ = false;
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createUserResponse_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.createUserResponse getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.createUserResponse.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.createUserResponse build() {
+        org.grapheco.pandadb.network.Query.createUserResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.createUserResponse buildPartial() {
+        org.grapheco.pandadb.network.Query.createUserResponse result = new org.grapheco.pandadb.network.Query.createUserResponse(this);
+        result.success_ = success_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.createUserResponse) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.createUserResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.createUserResponse other) {
+        if (other == org.grapheco.pandadb.network.Query.createUserResponse.getDefaultInstance()) return this;
+        if (other.getSuccess() != false) {
+          setSuccess(other.getSuccess());
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.createUserResponse parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.createUserResponse) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private boolean success_ ;
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public boolean getSuccess() {
+        return success_;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder setSuccess(boolean value) {
+        
+        success_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder clearSuccess() {
+        
+        success_ = false;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.createUserResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.createUserResponse)
+    private static final org.grapheco.pandadb.network.Query.createUserResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.createUserResponse();
+    }
+
+    public static org.grapheco.pandadb.network.Query.createUserResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<createUserResponse>
+        PARSER = new com.google.protobuf.AbstractParser<createUserResponse>() {
+      public createUserResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new createUserResponse(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<createUserResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<createUserResponse> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.createUserResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface createDBRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.createDBRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    java.lang.String getDbName();
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getDbNameBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.createDBRequest}
+   */
+  public  static final class createDBRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.createDBRequest)
+      createDBRequestOrBuilder {
+    // Use createDBRequest.newBuilder() to construct.
+    private createDBRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private createDBRequest() {
+      dbName_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private createDBRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              dbName_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.createDBRequest.class, org.grapheco.pandadb.network.Query.createDBRequest.Builder.class);
+    }
+
+    public static final int DBNAME_FIELD_NUMBER = 1;
+    private volatile java.lang.Object dbName_;
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    public java.lang.String getDbName() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        dbName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getDbNameBytes() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        dbName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getDbNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, dbName_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getDbNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, dbName_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.createDBRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.createDBRequest other = (org.grapheco.pandadb.network.Query.createDBRequest) obj;
+
+      boolean result = true;
+      result = result && getDbName()
+          .equals(other.getDbName());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + DBNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getDbName().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.createDBRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.createDBRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.createDBRequest)
+        org.grapheco.pandadb.network.Query.createDBRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.createDBRequest.class, org.grapheco.pandadb.network.Query.createDBRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.createDBRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        dbName_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.createDBRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.createDBRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.createDBRequest build() {
+        org.grapheco.pandadb.network.Query.createDBRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.createDBRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.createDBRequest result = new org.grapheco.pandadb.network.Query.createDBRequest(this);
+        result.dbName_ = dbName_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.createDBRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.createDBRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.createDBRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.createDBRequest.getDefaultInstance()) return this;
+        if (!other.getDbName().isEmpty()) {
+          dbName_ = other.dbName_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.createDBRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.createDBRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object dbName_ = "";
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public java.lang.String getDbName() {
+        java.lang.Object ref = dbName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          dbName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getDbNameBytes() {
+        java.lang.Object ref = dbName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          dbName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public Builder setDbName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public Builder clearDbName() {
+        
+        dbName_ = getDefaultInstance().getDbName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public Builder setDbNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.createDBRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.createDBRequest)
+    private static final org.grapheco.pandadb.network.Query.createDBRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.createDBRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.createDBRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<createDBRequest>
+        PARSER = new com.google.protobuf.AbstractParser<createDBRequest>() {
+      public createDBRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new createDBRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<createDBRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<createDBRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.createDBRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface createDBResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.createDBResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    boolean getSuccess();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.createDBResponse}
+   */
+  public  static final class createDBResponse extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.createDBResponse)
+      createDBResponseOrBuilder {
+    // Use createDBResponse.newBuilder() to construct.
+    private createDBResponse(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private createDBResponse() {
+      success_ = false;
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private createDBResponse(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 8: {
+
+              success_ = input.readBool();
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBResponse_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.createDBResponse.class, org.grapheco.pandadb.network.Query.createDBResponse.Builder.class);
+    }
+
+    public static final int SUCCESS_FIELD_NUMBER = 1;
+    private boolean success_;
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    public boolean getSuccess() {
+      return success_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (success_ != false) {
+        output.writeBool(1, success_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (success_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(1, success_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.createDBResponse)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.createDBResponse other = (org.grapheco.pandadb.network.Query.createDBResponse) obj;
+
+      boolean result = true;
+      result = result && (getSuccess()
+          == other.getSuccess());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSuccess());
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.createDBResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.createDBResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.createDBResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.createDBResponse)
+        org.grapheco.pandadb.network.Query.createDBResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBResponse_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.createDBResponse.class, org.grapheco.pandadb.network.Query.createDBResponse.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.createDBResponse.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        success_ = false;
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_createDBResponse_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.createDBResponse getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.createDBResponse.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.createDBResponse build() {
+        org.grapheco.pandadb.network.Query.createDBResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.createDBResponse buildPartial() {
+        org.grapheco.pandadb.network.Query.createDBResponse result = new org.grapheco.pandadb.network.Query.createDBResponse(this);
+        result.success_ = success_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.createDBResponse) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.createDBResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.createDBResponse other) {
+        if (other == org.grapheco.pandadb.network.Query.createDBResponse.getDefaultInstance()) return this;
+        if (other.getSuccess() != false) {
+          setSuccess(other.getSuccess());
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.createDBResponse parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.createDBResponse) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private boolean success_ ;
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public boolean getSuccess() {
+        return success_;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder setSuccess(boolean value) {
+        
+        success_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder clearSuccess() {
+        
+        success_ = false;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.createDBResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.createDBResponse)
+    private static final org.grapheco.pandadb.network.Query.createDBResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.createDBResponse();
+    }
+
+    public static org.grapheco.pandadb.network.Query.createDBResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<createDBResponse>
+        PARSER = new com.google.protobuf.AbstractParser<createDBResponse>() {
+      public createDBResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new createDBResponse(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<createDBResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<createDBResponse> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.createDBResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface listDBRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.listDBRequest)
+      com.google.protobuf.MessageOrBuilder {
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.listDBRequest}
+   */
+  public  static final class listDBRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.listDBRequest)
+      listDBRequestOrBuilder {
+    // Use listDBRequest.newBuilder() to construct.
+    private listDBRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private listDBRequest() {
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private listDBRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.listDBRequest.class, org.grapheco.pandadb.network.Query.listDBRequest.Builder.class);
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.listDBRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.listDBRequest other = (org.grapheco.pandadb.network.Query.listDBRequest) obj;
+
+      boolean result = true;
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.listDBRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.listDBRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.listDBRequest)
+        org.grapheco.pandadb.network.Query.listDBRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.listDBRequest.class, org.grapheco.pandadb.network.Query.listDBRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.listDBRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.listDBRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.listDBRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.listDBRequest build() {
+        org.grapheco.pandadb.network.Query.listDBRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.listDBRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.listDBRequest result = new org.grapheco.pandadb.network.Query.listDBRequest(this);
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.listDBRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.listDBRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.listDBRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.listDBRequest.getDefaultInstance()) return this;
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.listDBRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.listDBRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.listDBRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.listDBRequest)
+    private static final org.grapheco.pandadb.network.Query.listDBRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.listDBRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.listDBRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<listDBRequest>
+        PARSER = new com.google.protobuf.AbstractParser<listDBRequest>() {
+      public listDBRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new listDBRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<listDBRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<listDBRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.listDBRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface listDBResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.listDBResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+    int getListCount();
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+    boolean containsList(
+        java.lang.String key);
+    /**
+     * Use {@link #getListMap()} instead.
+     */
+    @java.lang.Deprecated
+    java.util.Map<java.lang.String, java.lang.String>
+    getList();
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+    java.util.Map<java.lang.String, java.lang.String>
+    getListMap();
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+
+    java.lang.String getListOrDefault(
+        java.lang.String key,
+        java.lang.String defaultValue);
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+
+    java.lang.String getListOrThrow(
+        java.lang.String key);
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.listDBResponse}
+   */
+  public  static final class listDBResponse extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.listDBResponse)
+      listDBResponseOrBuilder {
+    // Use listDBResponse.newBuilder() to construct.
+    private listDBResponse(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private listDBResponse() {
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private listDBResponse(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              if (!((mutable_bitField0_ & 0x00000001) == 0x00000001)) {
+                list_ = com.google.protobuf.MapField.newMapField(
+                    ListDefaultEntryHolder.defaultEntry);
+                mutable_bitField0_ |= 0x00000001;
+              }
+              com.google.protobuf.MapEntry<java.lang.String, java.lang.String>
+              list = input.readMessage(
+                  ListDefaultEntryHolder.defaultEntry.getParserForType(), extensionRegistry);
+              list_.getMutableMap().put(list.getKey(), list.getValue());
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor;
+    }
+
+    @SuppressWarnings({"rawtypes"})
+    protected com.google.protobuf.MapField internalGetMapField(
+        int number) {
+      switch (number) {
+        case 1:
+          return internalGetList();
+        default:
+          throw new RuntimeException(
+              "Invalid map field number: " + number);
+      }
+    }
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.listDBResponse.class, org.grapheco.pandadb.network.Query.listDBResponse.Builder.class);
+    }
+
+    public static final int LIST_FIELD_NUMBER = 1;
+    private static final class ListDefaultEntryHolder {
+      static final com.google.protobuf.MapEntry<
+          java.lang.String, java.lang.String> defaultEntry =
+              com.google.protobuf.MapEntry
+              .<java.lang.String, java.lang.String>newDefaultInstance(
+                  org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBResponse_ListEntry_descriptor, 
+                  com.google.protobuf.WireFormat.FieldType.STRING,
+                  "",
+                  com.google.protobuf.WireFormat.FieldType.STRING,
+                  "");
+    }
+    private com.google.protobuf.MapField<
+        java.lang.String, java.lang.String> list_;
+    private com.google.protobuf.MapField<java.lang.String, java.lang.String>
+    internalGetList() {
+      if (list_ == null) {
+        return com.google.protobuf.MapField.emptyMapField(
+            ListDefaultEntryHolder.defaultEntry);
+      }
+      return list_;
+    }
+
+    public int getListCount() {
+      return internalGetList().getMap().size();
+    }
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+
+    public boolean containsList(
+        java.lang.String key) {
+      if (key == null) { throw new java.lang.NullPointerException(); }
+      return internalGetList().getMap().containsKey(key);
+    }
+    /**
+     * Use {@link #getListMap()} instead.
+     */
+    @java.lang.Deprecated
+    public java.util.Map<java.lang.String, java.lang.String> getList() {
+      return getListMap();
+    }
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+
+    public java.util.Map<java.lang.String, java.lang.String> getListMap() {
+      return internalGetList().getMap();
+    }
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+
+    public java.lang.String getListOrDefault(
+        java.lang.String key,
+        java.lang.String defaultValue) {
+      if (key == null) { throw new java.lang.NullPointerException(); }
+      java.util.Map<java.lang.String, java.lang.String> map =
+          internalGetList().getMap();
+      return map.containsKey(key) ? map.get(key) : defaultValue;
+    }
+    /**
+     * <code>map&lt;string, string&gt; list = 1;</code>
+     */
+
+    public java.lang.String getListOrThrow(
+        java.lang.String key) {
+      if (key == null) { throw new java.lang.NullPointerException(); }
+      java.util.Map<java.lang.String, java.lang.String> map =
+          internalGetList().getMap();
+      if (!map.containsKey(key)) {
+        throw new java.lang.IllegalArgumentException();
+      }
+      return map.get(key);
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      for (java.util.Map.Entry<java.lang.String, java.lang.String> entry
+           : internalGetList().getMap().entrySet()) {
+        com.google.protobuf.MapEntry<java.lang.String, java.lang.String>
+        list = ListDefaultEntryHolder.defaultEntry.newBuilderForType()
+            .setKey(entry.getKey())
+            .setValue(entry.getValue())
+            .build();
+        output.writeMessage(1, list);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      for (java.util.Map.Entry<java.lang.String, java.lang.String> entry
+           : internalGetList().getMap().entrySet()) {
+        com.google.protobuf.MapEntry<java.lang.String, java.lang.String>
+        list = ListDefaultEntryHolder.defaultEntry.newBuilderForType()
+            .setKey(entry.getKey())
+            .setValue(entry.getValue())
+            .build();
+        size += com.google.protobuf.CodedOutputStream
+            .computeMessageSize(1, list);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.listDBResponse)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.listDBResponse other = (org.grapheco.pandadb.network.Query.listDBResponse) obj;
+
+      boolean result = true;
+      result = result && internalGetList().equals(
+          other.internalGetList());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      if (!internalGetList().getMap().isEmpty()) {
+        hash = (37 * hash) + LIST_FIELD_NUMBER;
+        hash = (53 * hash) + internalGetList().hashCode();
+      }
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.listDBResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.listDBResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.listDBResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.listDBResponse)
+        org.grapheco.pandadb.network.Query.listDBResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor;
+      }
+
+      @SuppressWarnings({"rawtypes"})
+      protected com.google.protobuf.MapField internalGetMapField(
+          int number) {
+        switch (number) {
+          case 1:
+            return internalGetList();
+          default:
+            throw new RuntimeException(
+                "Invalid map field number: " + number);
+        }
+      }
+      @SuppressWarnings({"rawtypes"})
+      protected com.google.protobuf.MapField internalGetMutableMapField(
+          int number) {
+        switch (number) {
+          case 1:
+            return internalGetMutableList();
+          default:
+            throw new RuntimeException(
+                "Invalid map field number: " + number);
+        }
+      }
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.listDBResponse.class, org.grapheco.pandadb.network.Query.listDBResponse.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.listDBResponse.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        internalGetMutableList().clear();
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.listDBResponse getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.listDBResponse.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.listDBResponse build() {
+        org.grapheco.pandadb.network.Query.listDBResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.listDBResponse buildPartial() {
+        org.grapheco.pandadb.network.Query.listDBResponse result = new org.grapheco.pandadb.network.Query.listDBResponse(this);
+        int from_bitField0_ = bitField0_;
+        result.list_ = internalGetList();
+        result.list_.makeImmutable();
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.listDBResponse) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.listDBResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.listDBResponse other) {
+        if (other == org.grapheco.pandadb.network.Query.listDBResponse.getDefaultInstance()) return this;
+        internalGetMutableList().mergeFrom(
+            other.internalGetList());
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.listDBResponse parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.listDBResponse) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+      private int bitField0_;
+
+      private com.google.protobuf.MapField<
+          java.lang.String, java.lang.String> list_;
+      private com.google.protobuf.MapField<java.lang.String, java.lang.String>
+      internalGetList() {
+        if (list_ == null) {
+          return com.google.protobuf.MapField.emptyMapField(
+              ListDefaultEntryHolder.defaultEntry);
+        }
+        return list_;
+      }
+      private com.google.protobuf.MapField<java.lang.String, java.lang.String>
+      internalGetMutableList() {
+        onChanged();;
+        if (list_ == null) {
+          list_ = com.google.protobuf.MapField.newMapField(
+              ListDefaultEntryHolder.defaultEntry);
+        }
+        if (!list_.isMutable()) {
+          list_ = list_.copy();
+        }
+        return list_;
+      }
+
+      public int getListCount() {
+        return internalGetList().getMap().size();
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+
+      public boolean containsList(
+          java.lang.String key) {
+        if (key == null) { throw new java.lang.NullPointerException(); }
+        return internalGetList().getMap().containsKey(key);
+      }
+      /**
+       * Use {@link #getListMap()} instead.
+       */
+      @java.lang.Deprecated
+      public java.util.Map<java.lang.String, java.lang.String> getList() {
+        return getListMap();
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+
+      public java.util.Map<java.lang.String, java.lang.String> getListMap() {
+        return internalGetList().getMap();
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+
+      public java.lang.String getListOrDefault(
+          java.lang.String key,
+          java.lang.String defaultValue) {
+        if (key == null) { throw new java.lang.NullPointerException(); }
+        java.util.Map<java.lang.String, java.lang.String> map =
+            internalGetList().getMap();
+        return map.containsKey(key) ? map.get(key) : defaultValue;
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+
+      public java.lang.String getListOrThrow(
+          java.lang.String key) {
+        if (key == null) { throw new java.lang.NullPointerException(); }
+        java.util.Map<java.lang.String, java.lang.String> map =
+            internalGetList().getMap();
+        if (!map.containsKey(key)) {
+          throw new java.lang.IllegalArgumentException();
+        }
+        return map.get(key);
+      }
+
+      public Builder clearList() {
+        getMutableList().clear();
+        return this;
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+
+      public Builder removeList(
+          java.lang.String key) {
+        if (key == null) { throw new java.lang.NullPointerException(); }
+        getMutableList().remove(key);
+        return this;
+      }
+      /**
+       * Use alternate mutation accessors instead.
+       */
+      @java.lang.Deprecated
+      public java.util.Map<java.lang.String, java.lang.String>
+      getMutableList() {
+        return internalGetMutableList().getMutableMap();
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+      public Builder putList(
+          java.lang.String key,
+          java.lang.String value) {
+        if (key == null) { throw new java.lang.NullPointerException(); }
+        if (value == null) { throw new java.lang.NullPointerException(); }
+        getMutableList().put(key, value);
+        return this;
+      }
+      /**
+       * <code>map&lt;string, string&gt; list = 1;</code>
+       */
+
+      public Builder putAllList(
+          java.util.Map<java.lang.String, java.lang.String> values) {
+        getMutableList().putAll(values);
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.listDBResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.listDBResponse)
+    private static final org.grapheco.pandadb.network.Query.listDBResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.listDBResponse();
+    }
+
+    public static org.grapheco.pandadb.network.Query.listDBResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<listDBResponse>
+        PARSER = new com.google.protobuf.AbstractParser<listDBResponse>() {
+      public listDBResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new listDBResponse(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<listDBResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<listDBResponse> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.listDBResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface grantPrivilegeRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.grantPrivilegeRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    java.lang.String getUserName();
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getUserNameBytes();
+
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    java.lang.String getDbName();
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    com.google.protobuf.ByteString
+        getDbNameBytes();
+
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    java.lang.String getPrivilege();
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    com.google.protobuf.ByteString
+        getPrivilegeBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.grantPrivilegeRequest}
+   */
+  public  static final class grantPrivilegeRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.grantPrivilegeRequest)
+      grantPrivilegeRequestOrBuilder {
+    // Use grantPrivilegeRequest.newBuilder() to construct.
+    private grantPrivilegeRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private grantPrivilegeRequest() {
+      userName_ = "";
+      dbName_ = "";
+      privilege_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private grantPrivilegeRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              userName_ = s;
+              break;
+            }
+            case 18: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              dbName_ = s;
+              break;
+            }
+            case 26: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              privilege_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.grantPrivilegeRequest.class, org.grapheco.pandadb.network.Query.grantPrivilegeRequest.Builder.class);
+    }
+
+    public static final int USERNAME_FIELD_NUMBER = 1;
+    private volatile java.lang.Object userName_;
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    public java.lang.String getUserName() {
+      java.lang.Object ref = userName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        userName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getUserNameBytes() {
+      java.lang.Object ref = userName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        userName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int DBNAME_FIELD_NUMBER = 2;
+    private volatile java.lang.Object dbName_;
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    public java.lang.String getDbName() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        dbName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    public com.google.protobuf.ByteString
+        getDbNameBytes() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        dbName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int PRIVILEGE_FIELD_NUMBER = 3;
+    private volatile java.lang.Object privilege_;
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    public java.lang.String getPrivilege() {
+      java.lang.Object ref = privilege_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        privilege_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    public com.google.protobuf.ByteString
+        getPrivilegeBytes() {
+      java.lang.Object ref = privilege_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        privilege_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getUserNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, userName_);
+      }
+      if (!getDbNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 2, dbName_);
+      }
+      if (!getPrivilegeBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 3, privilege_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getUserNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, userName_);
+      }
+      if (!getDbNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, dbName_);
+      }
+      if (!getPrivilegeBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, privilege_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.grantPrivilegeRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.grantPrivilegeRequest other = (org.grapheco.pandadb.network.Query.grantPrivilegeRequest) obj;
+
+      boolean result = true;
+      result = result && getUserName()
+          .equals(other.getUserName());
+      result = result && getDbName()
+          .equals(other.getDbName());
+      result = result && getPrivilege()
+          .equals(other.getPrivilege());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + USERNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getUserName().hashCode();
+      hash = (37 * hash) + DBNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getDbName().hashCode();
+      hash = (37 * hash) + PRIVILEGE_FIELD_NUMBER;
+      hash = (53 * hash) + getPrivilege().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.grantPrivilegeRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.grantPrivilegeRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.grantPrivilegeRequest)
+        org.grapheco.pandadb.network.Query.grantPrivilegeRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.grantPrivilegeRequest.class, org.grapheco.pandadb.network.Query.grantPrivilegeRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.grantPrivilegeRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        userName_ = "";
+
+        dbName_ = "";
+
+        privilege_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.grantPrivilegeRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.grantPrivilegeRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.grantPrivilegeRequest build() {
+        org.grapheco.pandadb.network.Query.grantPrivilegeRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.grantPrivilegeRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.grantPrivilegeRequest result = new org.grapheco.pandadb.network.Query.grantPrivilegeRequest(this);
+        result.userName_ = userName_;
+        result.dbName_ = dbName_;
+        result.privilege_ = privilege_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.grantPrivilegeRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.grantPrivilegeRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.grantPrivilegeRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.grantPrivilegeRequest.getDefaultInstance()) return this;
+        if (!other.getUserName().isEmpty()) {
+          userName_ = other.userName_;
+          onChanged();
+        }
+        if (!other.getDbName().isEmpty()) {
+          dbName_ = other.dbName_;
+          onChanged();
+        }
+        if (!other.getPrivilege().isEmpty()) {
+          privilege_ = other.privilege_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.grantPrivilegeRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.grantPrivilegeRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object userName_ = "";
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public java.lang.String getUserName() {
+        java.lang.Object ref = userName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          userName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getUserNameBytes() {
+        java.lang.Object ref = userName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          userName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder setUserName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        userName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder clearUserName() {
+        
+        userName_ = getDefaultInstance().getUserName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder setUserNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        userName_ = value;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object dbName_ = "";
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public java.lang.String getDbName() {
+        java.lang.Object ref = dbName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          dbName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public com.google.protobuf.ByteString
+          getDbNameBytes() {
+        java.lang.Object ref = dbName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          dbName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public Builder setDbName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public Builder clearDbName() {
+        
+        dbName_ = getDefaultInstance().getDbName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public Builder setDbNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object privilege_ = "";
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public java.lang.String getPrivilege() {
+        java.lang.Object ref = privilege_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          privilege_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public com.google.protobuf.ByteString
+          getPrivilegeBytes() {
+        java.lang.Object ref = privilege_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          privilege_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public Builder setPrivilege(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        privilege_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public Builder clearPrivilege() {
+        
+        privilege_ = getDefaultInstance().getPrivilege();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public Builder setPrivilegeBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        privilege_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.grantPrivilegeRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.grantPrivilegeRequest)
+    private static final org.grapheco.pandadb.network.Query.grantPrivilegeRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.grantPrivilegeRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<grantPrivilegeRequest>
+        PARSER = new com.google.protobuf.AbstractParser<grantPrivilegeRequest>() {
+      public grantPrivilegeRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new grantPrivilegeRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<grantPrivilegeRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<grantPrivilegeRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.grantPrivilegeRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface grantPrivilegeResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.grantPrivilegeResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    boolean getSuccess();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.grantPrivilegeResponse}
+   */
+  public  static final class grantPrivilegeResponse extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.grantPrivilegeResponse)
+      grantPrivilegeResponseOrBuilder {
+    // Use grantPrivilegeResponse.newBuilder() to construct.
+    private grantPrivilegeResponse(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private grantPrivilegeResponse() {
+      success_ = false;
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private grantPrivilegeResponse(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 8: {
+
+              success_ = input.readBool();
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.grantPrivilegeResponse.class, org.grapheco.pandadb.network.Query.grantPrivilegeResponse.Builder.class);
+    }
+
+    public static final int SUCCESS_FIELD_NUMBER = 1;
+    private boolean success_;
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    public boolean getSuccess() {
+      return success_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (success_ != false) {
+        output.writeBool(1, success_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (success_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(1, success_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.grantPrivilegeResponse)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.grantPrivilegeResponse other = (org.grapheco.pandadb.network.Query.grantPrivilegeResponse) obj;
+
+      boolean result = true;
+      result = result && (getSuccess()
+          == other.getSuccess());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSuccess());
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.grantPrivilegeResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.grantPrivilegeResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.grantPrivilegeResponse)
+        org.grapheco.pandadb.network.Query.grantPrivilegeResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.grantPrivilegeResponse.class, org.grapheco.pandadb.network.Query.grantPrivilegeResponse.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.grantPrivilegeResponse.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        success_ = false;
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.grantPrivilegeResponse getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.grantPrivilegeResponse.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.grantPrivilegeResponse build() {
+        org.grapheco.pandadb.network.Query.grantPrivilegeResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.grantPrivilegeResponse buildPartial() {
+        org.grapheco.pandadb.network.Query.grantPrivilegeResponse result = new org.grapheco.pandadb.network.Query.grantPrivilegeResponse(this);
+        result.success_ = success_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.grantPrivilegeResponse) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.grantPrivilegeResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.grantPrivilegeResponse other) {
+        if (other == org.grapheco.pandadb.network.Query.grantPrivilegeResponse.getDefaultInstance()) return this;
+        if (other.getSuccess() != false) {
+          setSuccess(other.getSuccess());
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.grantPrivilegeResponse parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.grantPrivilegeResponse) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private boolean success_ ;
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public boolean getSuccess() {
+        return success_;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder setSuccess(boolean value) {
+        
+        success_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder clearSuccess() {
+        
+        success_ = false;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.grantPrivilegeResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.grantPrivilegeResponse)
+    private static final org.grapheco.pandadb.network.Query.grantPrivilegeResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.grantPrivilegeResponse();
+    }
+
+    public static org.grapheco.pandadb.network.Query.grantPrivilegeResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<grantPrivilegeResponse>
+        PARSER = new com.google.protobuf.AbstractParser<grantPrivilegeResponse>() {
+      public grantPrivilegeResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new grantPrivilegeResponse(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<grantPrivilegeResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<grantPrivilegeResponse> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.grantPrivilegeResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface revokePrivilegeRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.revokePrivilegeRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    java.lang.String getUserName();
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getUserNameBytes();
+
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    java.lang.String getDbName();
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    com.google.protobuf.ByteString
+        getDbNameBytes();
+
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    java.lang.String getPrivilege();
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    com.google.protobuf.ByteString
+        getPrivilegeBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.revokePrivilegeRequest}
+   */
+  public  static final class revokePrivilegeRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.revokePrivilegeRequest)
+      revokePrivilegeRequestOrBuilder {
+    // Use revokePrivilegeRequest.newBuilder() to construct.
+    private revokePrivilegeRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private revokePrivilegeRequest() {
+      userName_ = "";
+      dbName_ = "";
+      privilege_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private revokePrivilegeRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              userName_ = s;
+              break;
+            }
+            case 18: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              dbName_ = s;
+              break;
+            }
+            case 26: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              privilege_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.revokePrivilegeRequest.class, org.grapheco.pandadb.network.Query.revokePrivilegeRequest.Builder.class);
+    }
+
+    public static final int USERNAME_FIELD_NUMBER = 1;
+    private volatile java.lang.Object userName_;
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    public java.lang.String getUserName() {
+      java.lang.Object ref = userName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        userName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string userName = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getUserNameBytes() {
+      java.lang.Object ref = userName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        userName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int DBNAME_FIELD_NUMBER = 2;
+    private volatile java.lang.Object dbName_;
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    public java.lang.String getDbName() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        dbName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string dbName = 2;</code>
+     */
+    public com.google.protobuf.ByteString
+        getDbNameBytes() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        dbName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int PRIVILEGE_FIELD_NUMBER = 3;
+    private volatile java.lang.Object privilege_;
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    public java.lang.String getPrivilege() {
+      java.lang.Object ref = privilege_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        privilege_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string privilege = 3;</code>
+     */
+    public com.google.protobuf.ByteString
+        getPrivilegeBytes() {
+      java.lang.Object ref = privilege_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        privilege_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getUserNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, userName_);
+      }
+      if (!getDbNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 2, dbName_);
+      }
+      if (!getPrivilegeBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 3, privilege_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getUserNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, userName_);
+      }
+      if (!getDbNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, dbName_);
+      }
+      if (!getPrivilegeBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, privilege_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.revokePrivilegeRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.revokePrivilegeRequest other = (org.grapheco.pandadb.network.Query.revokePrivilegeRequest) obj;
+
+      boolean result = true;
+      result = result && getUserName()
+          .equals(other.getUserName());
+      result = result && getDbName()
+          .equals(other.getDbName());
+      result = result && getPrivilege()
+          .equals(other.getPrivilege());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + USERNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getUserName().hashCode();
+      hash = (37 * hash) + DBNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getDbName().hashCode();
+      hash = (37 * hash) + PRIVILEGE_FIELD_NUMBER;
+      hash = (53 * hash) + getPrivilege().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.revokePrivilegeRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.revokePrivilegeRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.revokePrivilegeRequest)
+        org.grapheco.pandadb.network.Query.revokePrivilegeRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.revokePrivilegeRequest.class, org.grapheco.pandadb.network.Query.revokePrivilegeRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.revokePrivilegeRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        userName_ = "";
+
+        dbName_ = "";
+
+        privilege_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.revokePrivilegeRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.revokePrivilegeRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.revokePrivilegeRequest build() {
+        org.grapheco.pandadb.network.Query.revokePrivilegeRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.revokePrivilegeRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.revokePrivilegeRequest result = new org.grapheco.pandadb.network.Query.revokePrivilegeRequest(this);
+        result.userName_ = userName_;
+        result.dbName_ = dbName_;
+        result.privilege_ = privilege_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.revokePrivilegeRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.revokePrivilegeRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.revokePrivilegeRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.revokePrivilegeRequest.getDefaultInstance()) return this;
+        if (!other.getUserName().isEmpty()) {
+          userName_ = other.userName_;
+          onChanged();
+        }
+        if (!other.getDbName().isEmpty()) {
+          dbName_ = other.dbName_;
+          onChanged();
+        }
+        if (!other.getPrivilege().isEmpty()) {
+          privilege_ = other.privilege_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.revokePrivilegeRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.revokePrivilegeRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object userName_ = "";
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public java.lang.String getUserName() {
+        java.lang.Object ref = userName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          userName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getUserNameBytes() {
+        java.lang.Object ref = userName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          userName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder setUserName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        userName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder clearUserName() {
+        
+        userName_ = getDefaultInstance().getUserName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string userName = 1;</code>
+       */
+      public Builder setUserNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        userName_ = value;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object dbName_ = "";
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public java.lang.String getDbName() {
+        java.lang.Object ref = dbName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          dbName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public com.google.protobuf.ByteString
+          getDbNameBytes() {
+        java.lang.Object ref = dbName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          dbName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public Builder setDbName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public Builder clearDbName() {
+        
+        dbName_ = getDefaultInstance().getDbName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 2;</code>
+       */
+      public Builder setDbNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object privilege_ = "";
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public java.lang.String getPrivilege() {
+        java.lang.Object ref = privilege_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          privilege_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public com.google.protobuf.ByteString
+          getPrivilegeBytes() {
+        java.lang.Object ref = privilege_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          privilege_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public Builder setPrivilege(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        privilege_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public Builder clearPrivilege() {
+        
+        privilege_ = getDefaultInstance().getPrivilege();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string privilege = 3;</code>
+       */
+      public Builder setPrivilegeBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        privilege_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.revokePrivilegeRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.revokePrivilegeRequest)
+    private static final org.grapheco.pandadb.network.Query.revokePrivilegeRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.revokePrivilegeRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<revokePrivilegeRequest>
+        PARSER = new com.google.protobuf.AbstractParser<revokePrivilegeRequest>() {
+      public revokePrivilegeRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new revokePrivilegeRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<revokePrivilegeRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<revokePrivilegeRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.revokePrivilegeRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface revokePrivilegeResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.revokePrivilegeResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    boolean getSuccess();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.revokePrivilegeResponse}
+   */
+  public  static final class revokePrivilegeResponse extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.revokePrivilegeResponse)
+      revokePrivilegeResponseOrBuilder {
+    // Use revokePrivilegeResponse.newBuilder() to construct.
+    private revokePrivilegeResponse(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private revokePrivilegeResponse() {
+      success_ = false;
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private revokePrivilegeResponse(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 8: {
+
+              success_ = input.readBool();
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.revokePrivilegeResponse.class, org.grapheco.pandadb.network.Query.revokePrivilegeResponse.Builder.class);
+    }
+
+    public static final int SUCCESS_FIELD_NUMBER = 1;
+    private boolean success_;
+    /**
+     * <code>optional bool success = 1;</code>
+     */
+    public boolean getSuccess() {
+      return success_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (success_ != false) {
+        output.writeBool(1, success_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (success_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(1, success_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.revokePrivilegeResponse)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.revokePrivilegeResponse other = (org.grapheco.pandadb.network.Query.revokePrivilegeResponse) obj;
+
+      boolean result = true;
+      result = result && (getSuccess()
+          == other.getSuccess());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getSuccess());
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.revokePrivilegeResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.revokePrivilegeResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.revokePrivilegeResponse)
+        org.grapheco.pandadb.network.Query.revokePrivilegeResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.revokePrivilegeResponse.class, org.grapheco.pandadb.network.Query.revokePrivilegeResponse.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.revokePrivilegeResponse.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        success_ = false;
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.revokePrivilegeResponse getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.revokePrivilegeResponse.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.revokePrivilegeResponse build() {
+        org.grapheco.pandadb.network.Query.revokePrivilegeResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.revokePrivilegeResponse buildPartial() {
+        org.grapheco.pandadb.network.Query.revokePrivilegeResponse result = new org.grapheco.pandadb.network.Query.revokePrivilegeResponse(this);
+        result.success_ = success_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.revokePrivilegeResponse) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.revokePrivilegeResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.revokePrivilegeResponse other) {
+        if (other == org.grapheco.pandadb.network.Query.revokePrivilegeResponse.getDefaultInstance()) return this;
+        if (other.getSuccess() != false) {
+          setSuccess(other.getSuccess());
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.revokePrivilegeResponse parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.revokePrivilegeResponse) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private boolean success_ ;
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public boolean getSuccess() {
+        return success_;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder setSuccess(boolean value) {
+        
+        success_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional bool success = 1;</code>
+       */
+      public Builder clearSuccess() {
+        
+        success_ = false;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.revokePrivilegeResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.revokePrivilegeResponse)
+    private static final org.grapheco.pandadb.network.Query.revokePrivilegeResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.revokePrivilegeResponse();
+    }
+
+    public static org.grapheco.pandadb.network.Query.revokePrivilegeResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<revokePrivilegeResponse>
+        PARSER = new com.google.protobuf.AbstractParser<revokePrivilegeResponse>() {
+      public revokePrivilegeResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new revokePrivilegeResponse(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<revokePrivilegeResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<revokePrivilegeResponse> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.revokePrivilegeResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface UseDBRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.UseDBRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    java.lang.String getDbName();
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getDbNameBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.UseDBRequest}
+   */
+  public  static final class UseDBRequest extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.UseDBRequest)
+      UseDBRequestOrBuilder {
+    // Use UseDBRequest.newBuilder() to construct.
+    private UseDBRequest(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private UseDBRequest() {
+      dbName_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private UseDBRequest(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              dbName_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBRequest_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.UseDBRequest.class, org.grapheco.pandadb.network.Query.UseDBRequest.Builder.class);
+    }
+
+    public static final int DBNAME_FIELD_NUMBER = 1;
+    private volatile java.lang.Object dbName_;
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    public java.lang.String getDbName() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        dbName_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string dbName = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getDbNameBytes() {
+      java.lang.Object ref = dbName_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        dbName_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getDbNameBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, dbName_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getDbNameBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, dbName_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.UseDBRequest)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.UseDBRequest other = (org.grapheco.pandadb.network.Query.UseDBRequest) obj;
+
+      boolean result = true;
+      result = result && getDbName()
+          .equals(other.getDbName());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + DBNAME_FIELD_NUMBER;
+      hash = (53 * hash) + getDbName().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.UseDBRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.UseDBRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.UseDBRequest)
+        org.grapheco.pandadb.network.Query.UseDBRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBRequest_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.UseDBRequest.class, org.grapheco.pandadb.network.Query.UseDBRequest.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.UseDBRequest.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        dbName_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBRequest_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.UseDBRequest getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.UseDBRequest.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.UseDBRequest build() {
+        org.grapheco.pandadb.network.Query.UseDBRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.UseDBRequest buildPartial() {
+        org.grapheco.pandadb.network.Query.UseDBRequest result = new org.grapheco.pandadb.network.Query.UseDBRequest(this);
+        result.dbName_ = dbName_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.UseDBRequest) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.UseDBRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.UseDBRequest other) {
+        if (other == org.grapheco.pandadb.network.Query.UseDBRequest.getDefaultInstance()) return this;
+        if (!other.getDbName().isEmpty()) {
+          dbName_ = other.dbName_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.UseDBRequest parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.UseDBRequest) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object dbName_ = "";
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public java.lang.String getDbName() {
+        java.lang.Object ref = dbName_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          dbName_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getDbNameBytes() {
+        java.lang.Object ref = dbName_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          dbName_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public Builder setDbName(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public Builder clearDbName() {
+        
+        dbName_ = getDefaultInstance().getDbName();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string dbName = 1;</code>
+       */
+      public Builder setDbNameBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        dbName_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.UseDBRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.UseDBRequest)
+    private static final org.grapheco.pandadb.network.Query.UseDBRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.UseDBRequest();
+    }
+
+    public static org.grapheco.pandadb.network.Query.UseDBRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<UseDBRequest>
+        PARSER = new com.google.protobuf.AbstractParser<UseDBRequest>() {
+      public UseDBRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new UseDBRequest(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<UseDBRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<UseDBRequest> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.UseDBRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface UseDBResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:org.grapheco.pandadb.network.UseDBResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>optional string privilege = 1;</code>
+     */
+    java.lang.String getPrivilege();
+    /**
+     * <code>optional string privilege = 1;</code>
+     */
+    com.google.protobuf.ByteString
+        getPrivilegeBytes();
+  }
+  /**
+   * Protobuf type {@code org.grapheco.pandadb.network.UseDBResponse}
+   */
+  public  static final class UseDBResponse extends
+      com.google.protobuf.GeneratedMessageV3 implements
+      // @@protoc_insertion_point(message_implements:org.grapheco.pandadb.network.UseDBResponse)
+      UseDBResponseOrBuilder {
+    // Use UseDBResponse.newBuilder() to construct.
+    private UseDBResponse(com.google.protobuf.GeneratedMessageV3.Builder<?> builder) {
+      super(builder);
+    }
+    private UseDBResponse() {
+      privilege_ = "";
+    }
+
+    @java.lang.Override
+    public final com.google.protobuf.UnknownFieldSet
+    getUnknownFields() {
+      return com.google.protobuf.UnknownFieldSet.getDefaultInstance();
+    }
+    private UseDBResponse(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      this();
+      int mutable_bitField0_ = 0;
+      try {
+        boolean done = false;
+        while (!done) {
+          int tag = input.readTag();
+          switch (tag) {
+            case 0:
+              done = true;
+              break;
+            default: {
+              if (!input.skipField(tag)) {
+                done = true;
+              }
+              break;
+            }
+            case 10: {
+              java.lang.String s = input.readStringRequireUtf8();
+
+              privilege_ = s;
+              break;
+            }
+          }
+        }
+      } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+        throw e.setUnfinishedMessage(this);
+      } catch (java.io.IOException e) {
+        throw new com.google.protobuf.InvalidProtocolBufferException(
+            e).setUnfinishedMessage(this);
+      } finally {
+        makeExtensionsImmutable();
+      }
+    }
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBResponse_descriptor;
+    }
+
+    protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              org.grapheco.pandadb.network.Query.UseDBResponse.class, org.grapheco.pandadb.network.Query.UseDBResponse.Builder.class);
+    }
+
+    public static final int PRIVILEGE_FIELD_NUMBER = 1;
+    private volatile java.lang.Object privilege_;
+    /**
+     * <code>optional string privilege = 1;</code>
+     */
+    public java.lang.String getPrivilege() {
+      java.lang.Object ref = privilege_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        privilege_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>optional string privilege = 1;</code>
+     */
+    public com.google.protobuf.ByteString
+        getPrivilegeBytes() {
+      java.lang.Object ref = privilege_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        privilege_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!getPrivilegeBytes().isEmpty()) {
+        com.google.protobuf.GeneratedMessageV3.writeString(output, 1, privilege_);
+      }
+    }
+
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      if (!getPrivilegeBytes().isEmpty()) {
+        size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, privilege_);
+      }
+      memoizedSize = size;
+      return size;
+    }
+
+    private static final long serialVersionUID = 0L;
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof org.grapheco.pandadb.network.Query.UseDBResponse)) {
+        return super.equals(obj);
+      }
+      org.grapheco.pandadb.network.Query.UseDBResponse other = (org.grapheco.pandadb.network.Query.UseDBResponse) obj;
+
+      boolean result = true;
+      result = result && getPrivilege()
+          .equals(other.getPrivilege());
+      return result;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptorForType().hashCode();
+      hash = (37 * hash) + PRIVILEGE_FIELD_NUMBER;
+      hash = (53 * hash) + getPrivilege().hashCode();
+      hash = (29 * hash) + unknownFields.hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input);
+    }
+    public static org.grapheco.pandadb.network.Query.UseDBResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageV3
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(org.grapheco.pandadb.network.Query.UseDBResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code org.grapheco.pandadb.network.UseDBResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageV3.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:org.grapheco.pandadb.network.UseDBResponse)
+        org.grapheco.pandadb.network.Query.UseDBResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBResponse_descriptor;
+      }
+
+      protected com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                org.grapheco.pandadb.network.Query.UseDBResponse.class, org.grapheco.pandadb.network.Query.UseDBResponse.Builder.class);
+      }
+
+      // Construct using org.grapheco.pandadb.network.Query.UseDBResponse.newBuilder()
+      private Builder() {
+        maybeForceBuilderInitialization();
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
+        super(parent);
+        maybeForceBuilderInitialization();
+      }
+      private void maybeForceBuilderInitialization() {
+        if (com.google.protobuf.GeneratedMessageV3
+                .alwaysUseFieldBuilders) {
+        }
+      }
+      public Builder clear() {
+        super.clear();
+        privilege_ = "";
+
+        return this;
+      }
+
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return org.grapheco.pandadb.network.Query.internal_static_org_grapheco_pandadb_network_UseDBResponse_descriptor;
+      }
+
+      public org.grapheco.pandadb.network.Query.UseDBResponse getDefaultInstanceForType() {
+        return org.grapheco.pandadb.network.Query.UseDBResponse.getDefaultInstance();
+      }
+
+      public org.grapheco.pandadb.network.Query.UseDBResponse build() {
+        org.grapheco.pandadb.network.Query.UseDBResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      public org.grapheco.pandadb.network.Query.UseDBResponse buildPartial() {
+        org.grapheco.pandadb.network.Query.UseDBResponse result = new org.grapheco.pandadb.network.Query.UseDBResponse(this);
+        result.privilege_ = privilege_;
+        onBuilt();
+        return result;
+      }
+
+      public Builder clone() {
+        return (Builder) super.clone();
+      }
+      public Builder setField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.setField(field, value);
+      }
+      public Builder clearField(
+          com.google.protobuf.Descriptors.FieldDescriptor field) {
+        return (Builder) super.clearField(field);
+      }
+      public Builder clearOneof(
+          com.google.protobuf.Descriptors.OneofDescriptor oneof) {
+        return (Builder) super.clearOneof(oneof);
+      }
+      public Builder setRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          int index, Object value) {
+        return (Builder) super.setRepeatedField(field, index, value);
+      }
+      public Builder addRepeatedField(
+          com.google.protobuf.Descriptors.FieldDescriptor field,
+          Object value) {
+        return (Builder) super.addRepeatedField(field, value);
+      }
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof org.grapheco.pandadb.network.Query.UseDBResponse) {
+          return mergeFrom((org.grapheco.pandadb.network.Query.UseDBResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(org.grapheco.pandadb.network.Query.UseDBResponse other) {
+        if (other == org.grapheco.pandadb.network.Query.UseDBResponse.getDefaultInstance()) return this;
+        if (!other.getPrivilege().isEmpty()) {
+          privilege_ = other.privilege_;
+          onChanged();
+        }
+        onChanged();
+        return this;
+      }
+
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        org.grapheco.pandadb.network.Query.UseDBResponse parsedMessage = null;
+        try {
+          parsedMessage = PARSER.parsePartialFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          parsedMessage = (org.grapheco.pandadb.network.Query.UseDBResponse) e.getUnfinishedMessage();
+          throw e.unwrapIOException();
+        } finally {
+          if (parsedMessage != null) {
+            mergeFrom(parsedMessage);
+          }
+        }
+        return this;
+      }
+
+      private java.lang.Object privilege_ = "";
+      /**
+       * <code>optional string privilege = 1;</code>
+       */
+      public java.lang.String getPrivilege() {
+        java.lang.Object ref = privilege_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          privilege_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>optional string privilege = 1;</code>
+       */
+      public com.google.protobuf.ByteString
+          getPrivilegeBytes() {
+        java.lang.Object ref = privilege_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          privilege_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>optional string privilege = 1;</code>
+       */
+      public Builder setPrivilege(
+          java.lang.String value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  
+        privilege_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string privilege = 1;</code>
+       */
+      public Builder clearPrivilege() {
+        
+        privilege_ = getDefaultInstance().getPrivilege();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>optional string privilege = 1;</code>
+       */
+      public Builder setPrivilegeBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) {
+    throw new NullPointerException();
+  }
+  checkByteStringIsUtf8(value);
+        
+        privilege_ = value;
+        onChanged();
+        return this;
+      }
+      public final Builder setUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+      public final Builder mergeUnknownFields(
+          final com.google.protobuf.UnknownFieldSet unknownFields) {
+        return this;
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:org.grapheco.pandadb.network.UseDBResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:org.grapheco.pandadb.network.UseDBResponse)
+    private static final org.grapheco.pandadb.network.Query.UseDBResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new org.grapheco.pandadb.network.Query.UseDBResponse();
+    }
+
+    public static org.grapheco.pandadb.network.Query.UseDBResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<UseDBResponse>
+        PARSER = new com.google.protobuf.AbstractParser<UseDBResponse>() {
+      public UseDBResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+          return new UseDBResponse(input, extensionRegistry);
+      }
+    };
+
+    public static com.google.protobuf.Parser<UseDBResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<UseDBResponse> getParserForType() {
+      return PARSER;
+    }
+
+    public org.grapheco.pandadb.network.Query.UseDBResponse getDefaultInstanceForType() {
       return DEFAULT_INSTANCE;
     }
 
@@ -7116,6 +13713,71 @@ public final class Query {
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_org_grapheco_pandadb_network_AuthResponse_fieldAccessorTable;
   private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_createUserRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_createUserRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_createUserResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_createUserResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_createDBRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_createDBRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_createDBResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_createDBResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_listDBRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_listDBRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_listDBResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_listDBResponse_ListEntry_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_listDBResponse_ListEntry_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_UseDBRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_UseDBRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_org_grapheco_pandadb_network_UseDBResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_org_grapheco_pandadb_network_UseDBResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_org_grapheco_pandadb_network_HeartbeatRequest_descriptor;
   private static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
@@ -7190,55 +13852,89 @@ public final class Query {
   static {
     java.lang.String[] descriptorData = {
       "\n\013query.proto\022\034org.grapheco.pandadb.netw" +
-      "ork\032\031google/protobuf/any.proto\"1\n\013AuthRe" +
+      "ork\032\031google/protobuf/any.proto\"D\n\013AuthRe" +
       "quest\022\020\n\010userName\030\001 \001(\t\022\020\n\010password\030\002 \001(" +
-      "\t\"\035\n\014AuthResponse\022\r\n\005token\030\001 \001(\t\"%\n\020Hear" +
-      "tbeatRequest\022\021\n\tchannelId\030\001 \001(\t\"$\n\021Heart" +
-      "beatResponse\022\017\n\007message\030\001 \001(\005\"\244\001\n\014QueryR" +
-      "equest\022\021\n\tstatement\030\001 \001(\t\022N\n\nparameters\030" +
-      "\002 \003(\0132:.org.grapheco.pandadb.network.Que" +
-      "ryRequest.ParametersEntry\0321\n\017ParametersE" +
-      "ntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\014:\0028\001\"&\n\r",
-      "QueryResponse\022\025\n\rresultInBytes\030\001 \001(\014\"\276\001\n" +
-      "\016JSQueryRequest\022\021\n\tstatement\030\001 \001(\t\022P\n\npa" +
-      "rameters\030\002 \003(\0132<.org.grapheco.pandadb.ne" +
-      "twork.JSQueryRequest.ParametersEntry\032G\n\017" +
-      "ParametersEntry\022\013\n\003key\030\001 \001(\t\022#\n\005value\030\002 " +
-      "\001(\0132\024.google.protobuf.Any:\0028\001\")\n\021QueryJs" +
-      "onResponse\022\024\n\014resultInJson\030\001 \001(\t\"\007\n\005Empt" +
-      "y\"\035\n\rTransactionId\022\014\n\004txId\030\001 \001(\t\":\n\027Tran" +
-      "sactionCloseRequest\022\014\n\004txId\030\001 \001(\t\022\021\n\tcha" +
-      "nnelId\030\002 \001(\t\"\276\001\n\022QueryRequestWithId\022\014\n\004t",
-      "xId\030\001 \001(\t\022\021\n\tstatement\030\002 \001(\t\022T\n\nparamete" +
-      "rs\030\003 \003(\0132@.org.grapheco.pandadb.network." +
-      "QueryRequestWithId.ParametersEntry\0321\n\017Pa" +
-      "rametersEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(" +
-      "\014:\0028\0012\327\007\n\021PandaQueryService\022_\n\004auth\022).or" +
-      "g.grapheco.pandadb.network.AuthRequest\032*" +
-      ".org.grapheco.pandadb.network.AuthRespon" +
-      "se\"\000\022d\n\005Query\022*.org.grapheco.pandadb.net" +
-      "work.QueryRequest\032+.org.grapheco.pandadb" +
-      ".network.QueryResponse\"\0000\001\022r\n\rQueryWithJ",
-      "son\022,.org.grapheco.pandadb.network.JSQue" +
-      "ryRequest\032/.org.grapheco.pandadb.network" +
-      ".QueryJsonResponse\"\0000\001\022q\n\020beginTransacti" +
-      "on\022..org.grapheco.pandadb.network.Heartb" +
-      "eatRequest\032+.org.grapheco.pandadb.networ" +
-      "k.TransactionId\"\000\022{\n\026QueryWithTransactio" +
-      "nId\0220.org.grapheco.pandadb.network.Query" +
-      "RequestWithId\032+.org.grapheco.pandadb.net" +
-      "work.QueryResponse\"\0000\001\022\\\n\006commit\022+.org.g" +
-      "rapheco.pandadb.network.TransactionId\032#.",
-      "org.grapheco.pandadb.network.Empty\"\000\022^\n\010" +
-      "rollback\022+.org.grapheco.pandadb.network." +
-      "TransactionId\032#.org.grapheco.pandadb.net" +
-      "work.Empty\"\000\022e\n\005close\0225.org.grapheco.pan" +
-      "dadb.network.TransactionCloseRequest\032#.o" +
-      "rg.grapheco.pandadb.network.Empty\"\000\022r\n\rS" +
-      "endHeartbeat\022..org.grapheco.pandadb.netw" +
-      "ork.HeartbeatRequest\032/.org.grapheco.pand" +
-      "adb.network.HeartbeatResponse\"\000B\036\n\034org.g" +
-      "rapheco.pandadb.networkb\006proto3"
+      "\t\022\021\n\tchannelId\030\003 \001(\t\"\035\n\014AuthResponse\022\r\n\005" +
+      "token\030\001 \001(\t\"5\n\021createUserRequest\022\020\n\010user" +
+      "Name\030\001 \001(\t\022\016\n\006passwd\030\002 \001(\t\"%\n\022createUser" +
+      "Response\022\017\n\007success\030\001 \001(\010\"!\n\017createDBReq" +
+      "uest\022\016\n\006dbName\030\001 \001(\t\"#\n\020createDBResponse" +
+      "\022\017\n\007success\030\001 \001(\010\"\017\n\rlistDBRequest\"\203\001\n\016l" +
+      "istDBResponse\022D\n\004list\030\001 \003(\01326.org.graphe",
+      "co.pandadb.network.listDBResponse.ListEn" +
+      "try\032+\n\tListEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002" +
+      " \001(\t:\0028\001\"L\n\025grantPrivilegeRequest\022\020\n\010use" +
+      "rName\030\001 \001(\t\022\016\n\006dbName\030\002 \001(\t\022\021\n\tprivilege" +
+      "\030\003 \001(\t\")\n\026grantPrivilegeResponse\022\017\n\007succ" +
+      "ess\030\001 \001(\010\"M\n\026revokePrivilegeRequest\022\020\n\010u" +
+      "serName\030\001 \001(\t\022\016\n\006dbName\030\002 \001(\t\022\021\n\tprivile" +
+      "ge\030\003 \001(\t\"*\n\027revokePrivilegeResponse\022\017\n\007s" +
+      "uccess\030\001 \001(\010\"\036\n\014UseDBRequest\022\016\n\006dbName\030\001" +
+      " \001(\t\"\"\n\rUseDBResponse\022\021\n\tprivilege\030\001 \001(\t",
+      "\"%\n\020HeartbeatRequest\022\021\n\tchannelId\030\001 \001(\t\"" +
+      "$\n\021HeartbeatResponse\022\017\n\007message\030\001 \001(\005\"\244\001" +
+      "\n\014QueryRequest\022\021\n\tstatement\030\001 \001(\t\022N\n\npar" +
+      "ameters\030\002 \003(\0132:.org.grapheco.pandadb.net" +
+      "work.QueryRequest.ParametersEntry\0321\n\017Par" +
+      "ametersEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005value\030\002 \001(\014" +
+      ":\0028\001\"&\n\rQueryResponse\022\025\n\rresultInBytes\030\001" +
+      " \001(\014\"\276\001\n\016JSQueryRequest\022\021\n\tstatement\030\001 \001" +
+      "(\t\022P\n\nparameters\030\002 \003(\0132<.org.grapheco.pa" +
+      "ndadb.network.JSQueryRequest.ParametersE",
+      "ntry\032G\n\017ParametersEntry\022\013\n\003key\030\001 \001(\t\022#\n\005" +
+      "value\030\002 \001(\0132\024.google.protobuf.Any:\0028\001\")\n" +
+      "\021QueryJsonResponse\022\024\n\014resultInJson\030\001 \001(\t" +
+      "\"\007\n\005Empty\"\035\n\rTransactionId\022\014\n\004txId\030\001 \001(\t" +
+      "\":\n\027TransactionCloseRequest\022\014\n\004txId\030\001 \001(" +
+      "\t\022\021\n\tchannelId\030\002 \001(\t\"\276\001\n\022QueryRequestWit" +
+      "hId\022\014\n\004txId\030\001 \001(\t\022\021\n\tstatement\030\002 \001(\t\022T\n\n" +
+      "parameters\030\003 \003(\0132@.org.grapheco.pandadb." +
+      "network.QueryRequestWithId.ParametersEnt" +
+      "ry\0321\n\017ParametersEntry\022\013\n\003key\030\001 \001(\t\022\r\n\005va",
+      "lue\030\002 \001(\014:\0028\0012\204\r\n\021PandaQueryService\022_\n\004a" +
+      "uth\022).org.grapheco.pandadb.network.AuthR" +
+      "equest\032*.org.grapheco.pandadb.network.Au" +
+      "thResponse\"\000\022q\n\ncreateUser\022/.org.graphec" +
+      "o.pandadb.network.createUserRequest\0320.or" +
+      "g.grapheco.pandadb.network.createUserRes" +
+      "ponse\"\000\022k\n\010createDB\022-.org.grapheco.panda" +
+      "db.network.createDBRequest\032..org.graphec" +
+      "o.pandadb.network.createDBResponse\"\000\022e\n\006" +
+      "listDB\022+.org.grapheco.pandadb.network.li",
+      "stDBRequest\032,.org.grapheco.pandadb.netwo" +
+      "rk.listDBResponse\"\000\022}\n\016grantPrivilege\0223." +
+      "org.grapheco.pandadb.network.grantPrivil" +
+      "egeRequest\0324.org.grapheco.pandadb.networ" +
+      "k.grantPrivilegeResponse\"\000\022\200\001\n\017revokePri" +
+      "vilege\0224.org.grapheco.pandadb.network.re" +
+      "vokePrivilegeRequest\0325.org.grapheco.pand" +
+      "adb.network.revokePrivilegeResponse\"\000\022b\n" +
+      "\005useDB\022*.org.grapheco.pandadb.network.Us" +
+      "eDBRequest\032+.org.grapheco.pandadb.networ",
+      "k.UseDBResponse\"\000\022d\n\005Query\022*.org.graphec" +
+      "o.pandadb.network.QueryRequest\032+.org.gra" +
+      "pheco.pandadb.network.QueryResponse\"\0000\001\022" +
+      "r\n\rQueryWithJson\022,.org.grapheco.pandadb." +
+      "network.JSQueryRequest\032/.org.grapheco.pa" +
+      "ndadb.network.QueryJsonResponse\"\0000\001\022q\n\020b" +
+      "eginTransaction\022..org.grapheco.pandadb.n" +
+      "etwork.HeartbeatRequest\032+.org.grapheco.p" +
+      "andadb.network.TransactionId\"\000\022{\n\026QueryW" +
+      "ithTransactionId\0220.org.grapheco.pandadb.",
+      "network.QueryRequestWithId\032+.org.graphec" +
+      "o.pandadb.network.QueryResponse\"\0000\001\022\\\n\006c" +
+      "ommit\022+.org.grapheco.pandadb.network.Tra" +
+      "nsactionId\032#.org.grapheco.pandadb.networ" +
+      "k.Empty\"\000\022^\n\010rollback\022+.org.grapheco.pan" +
+      "dadb.network.TransactionId\032#.org.graphec" +
+      "o.pandadb.network.Empty\"\000\022e\n\005close\0225.org" +
+      ".grapheco.pandadb.network.TransactionClo" +
+      "seRequest\032#.org.grapheco.pandadb.network" +
+      ".Empty\"\000\022r\n\rSendHeartbeat\022..org.grapheco",
+      ".pandadb.network.HeartbeatRequest\032/.org." +
+      "grapheco.pandadb.network.HeartbeatRespon" +
+      "se\"\000B\036\n\034org.grapheco.pandadb.networkb\006pr" +
+      "oto3"
     };
     com.google.protobuf.Descriptors.FileDescriptor.InternalDescriptorAssigner assigner =
         new com.google.protobuf.Descriptors.FileDescriptor.    InternalDescriptorAssigner() {
@@ -7258,27 +13954,105 @@ public final class Query {
     internal_static_org_grapheco_pandadb_network_AuthRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_AuthRequest_descriptor,
-        new java.lang.String[] { "UserName", "Password", });
+        new java.lang.String[] { "UserName", "Password", "ChannelId", });
     internal_static_org_grapheco_pandadb_network_AuthResponse_descriptor =
       getDescriptor().getMessageTypes().get(1);
     internal_static_org_grapheco_pandadb_network_AuthResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_AuthResponse_descriptor,
         new java.lang.String[] { "Token", });
-    internal_static_org_grapheco_pandadb_network_HeartbeatRequest_descriptor =
+    internal_static_org_grapheco_pandadb_network_createUserRequest_descriptor =
       getDescriptor().getMessageTypes().get(2);
+    internal_static_org_grapheco_pandadb_network_createUserRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_createUserRequest_descriptor,
+        new java.lang.String[] { "UserName", "Passwd", });
+    internal_static_org_grapheco_pandadb_network_createUserResponse_descriptor =
+      getDescriptor().getMessageTypes().get(3);
+    internal_static_org_grapheco_pandadb_network_createUserResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_createUserResponse_descriptor,
+        new java.lang.String[] { "Success", });
+    internal_static_org_grapheco_pandadb_network_createDBRequest_descriptor =
+      getDescriptor().getMessageTypes().get(4);
+    internal_static_org_grapheco_pandadb_network_createDBRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_createDBRequest_descriptor,
+        new java.lang.String[] { "DbName", });
+    internal_static_org_grapheco_pandadb_network_createDBResponse_descriptor =
+      getDescriptor().getMessageTypes().get(5);
+    internal_static_org_grapheco_pandadb_network_createDBResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_createDBResponse_descriptor,
+        new java.lang.String[] { "Success", });
+    internal_static_org_grapheco_pandadb_network_listDBRequest_descriptor =
+      getDescriptor().getMessageTypes().get(6);
+    internal_static_org_grapheco_pandadb_network_listDBRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_listDBRequest_descriptor,
+        new java.lang.String[] { });
+    internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor =
+      getDescriptor().getMessageTypes().get(7);
+    internal_static_org_grapheco_pandadb_network_listDBResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor,
+        new java.lang.String[] { "List", });
+    internal_static_org_grapheco_pandadb_network_listDBResponse_ListEntry_descriptor =
+      internal_static_org_grapheco_pandadb_network_listDBResponse_descriptor.getNestedTypes().get(0);
+    internal_static_org_grapheco_pandadb_network_listDBResponse_ListEntry_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_listDBResponse_ListEntry_descriptor,
+        new java.lang.String[] { "Key", "Value", });
+    internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_descriptor =
+      getDescriptor().getMessageTypes().get(8);
+    internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_grantPrivilegeRequest_descriptor,
+        new java.lang.String[] { "UserName", "DbName", "Privilege", });
+    internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_descriptor =
+      getDescriptor().getMessageTypes().get(9);
+    internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_grantPrivilegeResponse_descriptor,
+        new java.lang.String[] { "Success", });
+    internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_descriptor =
+      getDescriptor().getMessageTypes().get(10);
+    internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_revokePrivilegeRequest_descriptor,
+        new java.lang.String[] { "UserName", "DbName", "Privilege", });
+    internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_descriptor =
+      getDescriptor().getMessageTypes().get(11);
+    internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_revokePrivilegeResponse_descriptor,
+        new java.lang.String[] { "Success", });
+    internal_static_org_grapheco_pandadb_network_UseDBRequest_descriptor =
+      getDescriptor().getMessageTypes().get(12);
+    internal_static_org_grapheco_pandadb_network_UseDBRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_UseDBRequest_descriptor,
+        new java.lang.String[] { "DbName", });
+    internal_static_org_grapheco_pandadb_network_UseDBResponse_descriptor =
+      getDescriptor().getMessageTypes().get(13);
+    internal_static_org_grapheco_pandadb_network_UseDBResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_org_grapheco_pandadb_network_UseDBResponse_descriptor,
+        new java.lang.String[] { "Privilege", });
+    internal_static_org_grapheco_pandadb_network_HeartbeatRequest_descriptor =
+      getDescriptor().getMessageTypes().get(14);
     internal_static_org_grapheco_pandadb_network_HeartbeatRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_HeartbeatRequest_descriptor,
         new java.lang.String[] { "ChannelId", });
     internal_static_org_grapheco_pandadb_network_HeartbeatResponse_descriptor =
-      getDescriptor().getMessageTypes().get(3);
+      getDescriptor().getMessageTypes().get(15);
     internal_static_org_grapheco_pandadb_network_HeartbeatResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_HeartbeatResponse_descriptor,
         new java.lang.String[] { "Message", });
     internal_static_org_grapheco_pandadb_network_QueryRequest_descriptor =
-      getDescriptor().getMessageTypes().get(4);
+      getDescriptor().getMessageTypes().get(16);
     internal_static_org_grapheco_pandadb_network_QueryRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_QueryRequest_descriptor,
@@ -7290,13 +14064,13 @@ public final class Query {
         internal_static_org_grapheco_pandadb_network_QueryRequest_ParametersEntry_descriptor,
         new java.lang.String[] { "Key", "Value", });
     internal_static_org_grapheco_pandadb_network_QueryResponse_descriptor =
-      getDescriptor().getMessageTypes().get(5);
+      getDescriptor().getMessageTypes().get(17);
     internal_static_org_grapheco_pandadb_network_QueryResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_QueryResponse_descriptor,
         new java.lang.String[] { "ResultInBytes", });
     internal_static_org_grapheco_pandadb_network_JSQueryRequest_descriptor =
-      getDescriptor().getMessageTypes().get(6);
+      getDescriptor().getMessageTypes().get(18);
     internal_static_org_grapheco_pandadb_network_JSQueryRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_JSQueryRequest_descriptor,
@@ -7308,31 +14082,31 @@ public final class Query {
         internal_static_org_grapheco_pandadb_network_JSQueryRequest_ParametersEntry_descriptor,
         new java.lang.String[] { "Key", "Value", });
     internal_static_org_grapheco_pandadb_network_QueryJsonResponse_descriptor =
-      getDescriptor().getMessageTypes().get(7);
+      getDescriptor().getMessageTypes().get(19);
     internal_static_org_grapheco_pandadb_network_QueryJsonResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_QueryJsonResponse_descriptor,
         new java.lang.String[] { "ResultInJson", });
     internal_static_org_grapheco_pandadb_network_Empty_descriptor =
-      getDescriptor().getMessageTypes().get(8);
+      getDescriptor().getMessageTypes().get(20);
     internal_static_org_grapheco_pandadb_network_Empty_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_Empty_descriptor,
         new java.lang.String[] { });
     internal_static_org_grapheco_pandadb_network_TransactionId_descriptor =
-      getDescriptor().getMessageTypes().get(9);
+      getDescriptor().getMessageTypes().get(21);
     internal_static_org_grapheco_pandadb_network_TransactionId_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_TransactionId_descriptor,
         new java.lang.String[] { "TxId", });
     internal_static_org_grapheco_pandadb_network_TransactionCloseRequest_descriptor =
-      getDescriptor().getMessageTypes().get(10);
+      getDescriptor().getMessageTypes().get(22);
     internal_static_org_grapheco_pandadb_network_TransactionCloseRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_TransactionCloseRequest_descriptor,
         new java.lang.String[] { "TxId", "ChannelId", });
     internal_static_org_grapheco_pandadb_network_QueryRequestWithId_descriptor =
-      getDescriptor().getMessageTypes().get(11);
+      getDescriptor().getMessageTypes().get(23);
     internal_static_org_grapheco_pandadb_network_QueryRequestWithId_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_org_grapheco_pandadb_network_QueryRequestWithId_descriptor,

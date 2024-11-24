@@ -122,8 +122,8 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     val password = request.getPassword
     val channelId = request.getChannelId
     logger.info(s"Auth request for user $name")
-    val connInfo = SystemFacade.authenticateUser(name, password, channelId)
-    val token: String = if (connInfo.nonEmpty) {
+    val isPass = SystemFacade.authenticateUser(name, password, channelId)
+    val token: String = if (isPass) {
       Jwts.builder.setSubject(s"$channelId,$name").signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
     } else {
       ""
@@ -178,11 +178,20 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def query(request: Query.QueryRequest,
                      responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
-    val queryStat: String = request.getStatement
-    val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
-    val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
-    logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    getCurrentDb().executeQuery[Unit](queryStat, l => buildQueryResponseObserver(l, responseObserver), params)
+    try {
+      val dbPri = getCurrentDBPrivilege
+      if(dbPri.isEmpty) throw new Exception("no db can be used")
+      val queryStat: String = request.getStatement
+      if(isWrite(queryStat) && dbPri.get._2 > Privilege.RW) throw new Exception("operation need higher privilege")
+      val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
+      val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
+      logger.debug(s"Execute Cypher $queryStat, input parameters $params")
+      SystemFacade.getOrStartDBService(dbPri.get._1).executeQuery[Unit](queryStat, l => buildQueryResponseObserver(l, responseObserver), params)
+    }catch {
+      case e: Exception =>
+        logger.error("Error occurred ", e)
+        buildErrorQueryTXResponseObserver(e, responseObserver)
+    }
   }
 
   override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
@@ -197,30 +206,39 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def beginTransaction(request: Query.HeartbeatRequest, responseObserver: StreamObserver[Query.TransactionId]): Unit = {
     val channelId = request.getChannelId
-    val tx = getCurrentDb.beginTransaction()
+    val db = getCurrentDb
+    if (db.isEmpty) {
+      responseObserver.onNext(TransactionId.newBuilder().setTxId("").build())
+      responseObserver.onCompleted()
+      return
+    }
+    val tx = getCurrentDb.get.beginTransaction()
     val uuid = UUID.randomUUID().toString
     txMap.put(uuid, tx)
     clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction]).put(uuid, tx)
-    val resp: TransactionId = TransactionId.newBuilder().setTxId(uuid).build()
-    responseObserver.onNext(resp)
+    responseObserver.onNext(TransactionId.newBuilder().setTxId(uuid).build())
     responseObserver.onCompleted()
   }
 
   override def queryWithTransactionId(request: Query.QueryRequestWithId, responseObserver: StreamObserver[QueryResponse]): Unit = {
     val txId = request.getTxId
+    val dbPri = getCurrentDBPrivilege
     val thread = new Thread(() => {
       try {
-        val queryStat = request.getStatement
-        val paramsMap = request.getParametersMap
+        if(dbPri.isEmpty) throw new Exception("no db can be used")
+        val queryStat: String = request.getStatement
+        if(isWrite(queryStat) && dbPri.get._2 > Privilege.RW) throw new Exception("operation need higher privilege")
+        val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
         val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
         val pandaTransaction = txMap.getOrElse(txId, throw new Exception("this transaction failed to initialize or has already been closed"))
         logger.debug(s"Execute Cypher $queryStat, input parameters $params")
         val queryResult = pandaTransaction.executeQuery(queryStat, params)
         buildQueryResponseObserver(queryResult, responseObserver)
-      }catch {
+        }
+      catch {
         case e: Exception =>
           logger.error("Error occurred ", e)
-          buildErrorQueryResponseObserver(e, responseObserver)
+          buildErrorQueryTXResponseObserver(e, responseObserver)
       }
     })
     val threadId = thread.getId
@@ -262,7 +280,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     responseObserver.onCompleted()
   }
 
-  private def buildErrorQueryResponseObserver(e: Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+  private def buildErrorQueryTXResponseObserver(e: Exception, responseObserver: StreamObserver[QueryResponse]): Unit = {
     val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
     val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(Map.empty[String, LynxValue])))
     val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
@@ -303,13 +321,21 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     AuthConstants.USER_CONTEXT_KEY.get()
   }
 
-
   private def getChannelId() = {
     AuthConstants.CHANNEL_CONTEXT_KEY.get()
   }
 
+  private def getCurrentDBPrivilege() = {
+    val un = getUserName
+    val cid = getChannelId
+    SystemFacade.getUsingDb(un, None, cid)//todo use mem cache
+  }
+
   private def getCurrentDb() = {
-    SystemFacade.getUsingDb(getUserName, None, getChannelId)//todo use mem cache
-      .map(dbInfo => SystemFacade.getOrStartDBService(dbInfo._1)).get//todo must have using db
+    getCurrentDBPrivilege.map(dbInfo => SystemFacade.getOrStartDBService(dbInfo._1))
+  }
+
+  private def isWrite(queryString: String): Boolean ={//TODO fastfood to formal
+    Array("Create", "Delete", "Set", "Merge").exists(c => queryString.toUpperCase.contains(c.toUpperCase))
   }
 }

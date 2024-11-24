@@ -7,6 +7,12 @@ import "google/protobuf/any.proto";
 
 service PandaQueryService {
   rpc auth (AuthRequest) returns (AuthResponse){}
+  rpc createUser(createUserRequest) returns (createUserResponse){}
+  rpc createDB(createDBRequest) returns (createDBResponse){}
+  rpc listDB(listDBRequest) returns (listDBResponse){}
+  rpc grantPrivilege(grantPrivilegeRequest) returns (grantPrivilegeResponse){}
+  rpc revokePrivilege(revokePrivilegeRequest) returns (revokePrivilegeResponse){}
+  rpc useDB(UseDBRequest) returns (UseDBResponse){}
   rpc Query (QueryRequest) returns (stream QueryResponse) {}
   rpc QueryWithJson(JSQueryRequest) returns (stream QueryJsonResponse) {}
   rpc beginTransaction(HeartbeatRequest) returns(TransactionId){}
@@ -20,15 +26,69 @@ service PandaQueryService {
 message AuthRequest {
   string userName = 1;
   string password = 2;
+  string channelId = 3;
 }
 
 message AuthResponse {
   string token = 1;
 }
 
+message createUserRequest {
+  string userName = 1;
+  string passwd = 2;
+}
+
+message createUserResponse {
+  bool success = 1;
+}
+
+message createDBRequest {
+  string dbName = 1;
+}
+
+message createDBResponse {
+  bool success = 1;
+}
+
+message listDBRequest {
+}
+
+message listDBResponse {
+  map<string, string> list = 1;
+}
+
+message grantPrivilegeRequest {
+  string userName = 1;
+  string dbName = 2;
+  string privilege = 3;
+}
+
+message grantPrivilegeResponse {
+  bool success = 1;
+}
+
+message revokePrivilegeRequest {
+  string userName = 1;
+  string dbName = 2;
+  string privilege = 3;
+}
+
+message revokePrivilegeResponse {
+  bool success = 1;
+}
+
+message UseDBRequest {
+  string dbName = 1;
+}
+
+message UseDBResponse {
+  string privilege = 1;
+}
+
 message HeartbeatRequest{
   string channelId = 1;
 }
+
 message HeartbeatResponse {
   int32 message = 1;
 }
