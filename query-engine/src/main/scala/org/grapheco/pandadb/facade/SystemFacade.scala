@@ -1,7 +1,6 @@
 package org.grapheco.pandadb.facade
 
-import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxPropertyKey}
-import org.grapheco.lynx.types.property.LynxString
+import org.grapheco.lynx.types.structural.{LynxNode, LynxPropertyKey, LynxRelationship}
 import org.grapheco.pandadb.util.Logging
 import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 
@@ -11,19 +10,15 @@ import java.io.{Closeable, File}
 import java.security.SecureRandom
 import org.apache.commons.codec.binary.Base64.encodeBase64String
 
-import scala.concurrent._
-import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.duration.Duration
 import java.time.Instant
 import org.grapheco.pandadb.serializer.BaseSerializer
-import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, encodeString, encodeStringMap}
+import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, encodeString}
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageFactory, RocksDBStorageTX}
-import org.rocksdb.{BackupEngine, BackupEngineOptions, BackupInfo, ColumnFamilyDescriptor, ColumnFamilyHandle, Env}
+import org.rocksdb.BackupInfo
 
 import java.util.concurrent.atomic.AtomicInteger
-import scala.collection.mutable
 
-object SystemFacade extends Closeable with Logging{//TODO support add / del db.
+object SystemFacade extends Closeable with Logging {
 
   private val status: AtomicInteger = new AtomicInteger(0) // o is running, 1 is closing
   private val OpenedDbMap: TrieMap[String, GraphDatabaseService] = new TrieMap[String, GraphDatabaseService]()
@@ -55,67 +50,10 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
   getOrStartDBService("default")
 
   if (isInit) {
-    addDB("system")
-    addUser("system", "admin")
-    addPrivilege("system", "system", "OWN")
-    addDB("default")
-    addUser("panda", "panda")
-    addPrivilege("panda", "default", "OWN")
+    assert(addUser("system", "admin"))// super admin user
+    assert(addUser("panda", "panda"))// default user
+    assert(addDB("panda", "default"))
     logger.info(s"system database initialized!")
-  }
-
-  def reloadSysDb(): Unit = {
-    status.set(0)
-    rawDB = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
-    sysDb = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
-  }
-
-  def authenticateUser(name: String, passwd: String): Boolean = {
-    sysDb.executeQuery(s"Match (u:USER {name: '$name'}) Return u", ret => {
-      val userList = ret.records().map(_.get("u").get).toList
-      userList collect { case u: LynxNode =>
-        val pwd = u.property(LynxPropertyKey("password")).get
-        val salt = u.property(LynxPropertyKey("salt")).get
-        (pwd, salt)
-      }
-    }).collect { case (passwdEncrypted: LynxString, salt: LynxString) =>
-      passwdEncrypted.v == encodeBase64String(messageDigest.digest((passwd + salt.v).getBytes(java.nio.charset.StandardCharsets.UTF_8
-      )))
-    }.headOption.getOrElse(false)
-  }
-
-  def addUser(name: String, passwd: String): Unit = { //TODO check duplicated user
-    val salt = new SecureRandom().nextInt(1000)
-    val passwdMD = messageDigest.digest((passwd+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8))
-    sysDb.executeQuery(s"Create (panda:USER {name: '$name', password: '${encodeBase64String(passwdMD)}', salt: '$salt'})")
-  }
-
-  def addDB(name: String): Unit = {
-    sysDb.executeQuery(s"Create (d:DB{name: '$name'})")
-  }
-
-  def listUserDBs() = {
-    val userDbMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]() //todo keep the first db active
-    sysDb.executeQuery("Match (u:USER)-[:OWN]->(d:DB) Return u, d", ret => {
-      ret.records()
-        .foreach{r => {
-      val userName = r.get("u").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
-      val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
-      userDbMap.getOrElse(userName,{userDbMap.put(userName, new ListBuffer[String])})
-      userDbMap(userName).append(dbName)
-    }}})
-    userDbMap
-  }
-
-  def listDBUsers() = {
-    val dbUserMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]()
-    sysDb.executeQuery("Match (u:USER)-[:OWN]->(d:DB) Return u, d", ret => {ret.records().foreach{r => {
-      val userName = r.get("u").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
-      val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
-      dbUserMap.getOrElse(dbName,{dbUserMap.put(dbName, new ListBuffer[String])})
-      dbUserMap(dbName).append(userName)
-    }}})
-    dbUserMap
   }
 
   def getOrStartDBService(dbName: String): GraphDatabaseService = {
@@ -128,27 +66,97 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     graphDataService
   }
 
-  def stopDBService(dbName: String) = {
-    OpenedDbMap(dbName).close()
-    OpenedDbMap.remove(dbName)
+  def addUser(name: String, passwd: String): Boolean = {
+    val tx = sysDb.beginTransaction()
+    val resetStatus = tx.executeQuery(s"Match (u:USER {name: '$name'}) Return u").records().toList.length
+    if(resetStatus!=0) {
+      tx.close()
+      return false
+    }
+    val salt = new SecureRandom().nextInt(1000)
+    val passwdMD = messageDigest.digest((passwd+salt).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+    tx.executeQuery(s"Create (u:USER {name: '$name', password: '${encodeBase64String(passwdMD)}', salt: '$salt'})")
+    tx.commit()
+    tx.close()
+    true
   }
 
-  def stopAllDBService() = {
-    OpenedDbMap.foreach{ case (dbName: String, dbService: GraphDatabaseService) => dbService.close() }
-    OpenedDbMap.clear()
+  def addDB(userName: String, dbName: String): Boolean = {
+    val tx = sysDb.beginTransaction()
+    val resetStatus = tx.executeQuery(s"Match (d:DB{name: '$dbName'}) Return d").records().length
+    if(resetStatus!=0) {
+      tx.close()
+      return false
+    }
+    val resetStatus4 = tx.executeQuery(s"Create (d:DB {name: '$dbName'}) Return d").records().length
+    if(resetStatus4!=1) {
+      tx.rollback()
+      tx.close()
+      return false
+    }
+    val resetStatus2 = tx.executeQuery(s"Match (u:USER {name: '$userName'}), (d:DB{name: '$dbName'}) Create (u)-[r:privilege]->(d) set r.type = ${Privilege.OWN.id} Return d").records().toList.length
+    if(resetStatus2!=1) {
+      tx.rollback()
+      tx.close()
+      return false
+    }
+    val resetStatus3 = tx.executeQuery(s"Match (u:USER {name: 'system'}), (d:DB{name: '$dbName'}) Create (u)-[r:privilege]->(d) set r.type = ${Privilege.GOVERN.id} Return d").records().toList.length
+    if(resetStatus3!=1) {
+      tx.rollback()
+      tx.close()
+      return false
+    }
+    tx.commit()
+    tx.close()
+    true
   }
 
-  def addPrivilege(userName: String, dbName: String, privilegeType: String): Unit = {
-    sysDb.executeQuery(s"Match (u:USER {name: '$userName'}), (d:DB{name:'$dbName'}) Create (u)-[:${privilegeType.toUpperCase}]->(d)")
+  def authenticateUser(name: String, passwd: String, channelId: String):  Option[(String, Privilege.Value)] = {
+    val hasUser = listUsers().get(name).exists(userInfo => {
+      userInfo._1 == encodeBase64String(messageDigest.digest((passwd + userInfo._2).getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+    })
+    if (hasUser) {
+      getUsingDb(name, None, channelId)
+    } else None
   }
 
-  def getUserActiveDb(userName: String) = {
-    val dbName = listUserDBs().get(userName).getOrElse(throw new Exception(s"User $userName has no db.")).head
-    getOrStartDBService(dbName)
+  def listUserDBs(userName: String, dbName: Option[String] = None): List[(String, Privilege.Value)] = {
+    val dbStr = dbName.map(n => s"{name: '$n'}").getOrElse("")
+    println("DDDDDDDDD")
+    sysDb.executeQuery(s"Match (u:USER)-[r]->(d:DB) Return u, d, r", ret => ret.show())
+    val ret = sysDb.executeQuery(s"Match (u:USER{name:'$userName'})-[r:privilege]->(d:DB$dbStr) Return u, d, r", ret => {
+      ret.records().toList.map(r => {
+        val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
+        val rel = r.get("r").get.value.asInstanceOf[LynxRelationship].property(LynxPropertyKey("type")).get.value.asInstanceOf[Long]
+        (dbName, Privilege(rel.toInt))
+      })
+    })
+    ret
   }
 
-  def getExistsUserMapDb(): Map[String, GraphDatabaseService] = {
-    listUserDBs().map(kv=>(kv._1, getOrStartDBService(kv._2.head))).toMap
+  def useDB(userName: String, dbName: String, channelId: String): Option[(String, Privilege.Value)] = {// return allowed action
+    val allowedActionsMaybe = listUserDBs(userName, Some(dbName)).find(_._1 == dbName)
+    if (allowedActionsMaybe.isEmpty) return None
+    val tx = sysDb.beginTransaction()
+    println("dfdfdfdffffff")
+    val r = tx.executeQuery(s"Match (u:USER {name: '$userName'})-[r:USING]->(d:DB) Where r.id='$channelId' Delete r").records().toList
+    r.map(lr => println("dfdfdfdffffff", lr.get("r").get))
+    if(r.length > 1) {
+      tx.close()
+      throw UseDBException(s"DB run in exception, as $userName had used multiple dbs concurrently")
+    }
+    tx.executeQuery(s"Match (u:USER {name: '$userName'}), (d:DB {name: '$dbName'}) Create (u)-[r:USING{id: '$channelId'}]->(d)")
+    tx.commit()
+    tx.close()
+    allowedActionsMaybe.map(p => (dbName, p._2))
+  }
+
+  def getUsingDb(userName: String, defaultDB: Option[String], channelId: String): Option[(String, Privilege.Value)] = {
+    val dbStr = defaultDB.map(n => s"{name:'$n'}").getOrElse("")
+    val dbMaybe = sysDb.executeQuery(s"Match (u:USER {name: '$userName'})-[r:USING{id: '$channelId'}]->(d:DB$dbStr) Return d", ret => {
+      ret.records().toList.map(r => r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String])
+    }).headOption
+    listUserDBs(userName, dbMaybe).headOption
   }
 
   def initStatistic():  Iterable[(Long, Long, Long, Map[String, Long], Map[String, Long])] = synchronized {//todo fix: can only count opened dbs
@@ -156,8 +164,7 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     OpenedDbMap.filter(kv=>kv._1!="system").map(kv=>kv._2.asInstanceOf[GraphFacade].statisticsStoreAPI.newTransaction())
       .foreach(tx=>list.append((tx.nodeCount, tx.relationCount, tx.blobCount, tx.getNodeLabelNameCountMap, tx.getRelationTypeNameCountMap)))
     val activeDbName = OpenedDbMap.filter(kv=>kv._1!="system").keys.toSeq
-    val currentDbNames = listUserDBs.toMap.values.map(_.head).toSet
-    currentDbNames.filter(kv=>kv!="system").foreach(kv => {
+    listDBs().filter(kv=>kv!="system").foreach(kv => {
       if(!activeDbName.contains(kv)){
         try{
           val tempDb = GraphDataBaseBuilder.newEmbeddedDatabase(s"$dataPath/${kv}", kv).asInstanceOf[GraphFacade]
@@ -335,6 +342,66 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     reloadSysDb()
   }
 
+  private def reloadSysDb(): Unit = {
+    status.set(0)
+    rawDB = RocksDBStorageFactory.getTXDB(s"$sysDbDataPath/rawData")
+    sysDb = GraphDataBaseBuilder.newEmbeddedDatabase(sysDbDataPath, "system").asInstanceOf[GraphFacade]
+  }
+
+  def grantPrivilege(fromUserName: String, toUserName: String, dbName: String, privilegeType: Privilege.Value): Boolean = {// todo optional cascade auth
+    if (! checkPrivilege(fromUserName, dbName, privilegeType)) return false
+    val resetStatus = sysDb.executeQuery(s"Merge (u:USER {name: '$toUserName'})-[p:privilege]->(d:DB{name:'$dbName'}) On Match Set p.type=min(${privilegeType.id}, p.type) On Create Set p.type=${privilegeType.id} Return p", ret => {
+      ret.records().toList.length
+    })
+    resetStatus == 1
+  }
+
+  def revokePrivilege(fromUserName: String, toUserName: String, dbName: String,  privilegeType: Privilege.Value): Boolean = {// todo owner cannot revoke himself
+    if (! checkPrivilege(fromUserName, dbName, Privilege.OWN)) return false
+    sysDb.executeQuery(s"Match (u:USER {name: '$toUserName'})-[p:privilege{type: ${privilegeType.id}}]->(d:DB{name:'$dbName'}) Delete p")
+    true
+  }
+
+  private def checkPrivilege(userName: String, dbName: String, privilege: Privilege.Value): Boolean = {
+    listUserDBs(userName, Some(dbName)).exists(_._2.id<=privilege.id)
+  }
+
+  private def listUsers(): Map[String, (String, String)] = {
+    sysDb.executeQuery(s"Match (u:USER) Return u", ret => ret.records().toList.map(_.get("u").get.asInstanceOf[LynxNode]).map(un => {//TODO .toList why??
+      val name = un.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
+      val pwd = un.property(LynxPropertyKey("password")).get.value.asInstanceOf[String]
+      val salt = un.property(LynxPropertyKey("salt")).get.value.asInstanceOf[String]
+      name -> (pwd, salt)
+    })).toMap
+  }
+
+  private def listDBs(): List[String] = {
+    sysDb.executeQuery(s"Match (d:DB) Return d", ret => { ret.records().toList.map(_.get("d").get.asInstanceOf[LynxNode]) }).map(un => {
+      un.property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
+    })
+  }
+
+  //  private def listDBUsers() = {
+  //    val dbUserMap: TrieMap[String, ListBuffer[String]] = new TrieMap[String, ListBuffer[String]]()
+  //    sysDb.executeQuery("Match (u:USER)-[:OWN]->(d:DB) Return u, d", ret => {ret.records().foreach{r => {
+  //      val userName = r.get("u").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
+  //      val dbName = r.get("d").get.asInstanceOf[LynxNode].property(LynxPropertyKey("name")).get.value.asInstanceOf[String]
+  //      dbUserMap.getOrElse(dbName,{dbUserMap.put(dbName, new ListBuffer[String])})
+  //      dbUserMap(dbName).append(userName)
+  //    }}})
+  //    dbUserMap
+  //  }
+
+  private def stopDBService(dbName: String) = {
+    OpenedDbMap(dbName).close()
+    OpenedDbMap.remove(dbName)
+  }
+
+  private def stopAllDBService() = {
+    OpenedDbMap.foreach{ case (dbName: String, dbService: GraphDatabaseService) => dbService.close() }
+    OpenedDbMap.clear()
+  }
+
   override def close(): Unit = {
     if (status.get() == 1) return
     status.set(1)
@@ -342,4 +409,9 @@ object SystemFacade extends Closeable with Logging{//TODO support add / del db.
     stopAllDBService()
     sysDb.close()
   }
+
 }
+
+case class UseDBException(str: String) extends Exception
+
+object Privilege extends Enumeration {val GOVERN, OWN, RW, R = Value}

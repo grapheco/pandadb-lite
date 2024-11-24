@@ -25,7 +25,7 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
                            , staticsStore: StatisticsTransaction) extends PandaTransaction with Logging {
 
   private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
-  private val graphModel: GraphModelImpl = new GraphModelImpl(databaseName, nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{})
+  private val graphModel: GraphModelImpl = new GraphModelImpl(databaseName, nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{}) //TODO! share across queries
   private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
 
   override def getState: TransactionState = {

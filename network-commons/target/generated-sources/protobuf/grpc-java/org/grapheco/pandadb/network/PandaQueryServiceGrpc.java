@@ -37,6 +37,60 @@ public class PandaQueryServiceGrpc {
           io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.AuthRequest.getDefaultInstance()),
           io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.AuthResponse.getDefaultInstance()));
   @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
+  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.createUserRequest,
+      org.grapheco.pandadb.network.Query.createUserResponse> METHOD_CREATE_USER =
+      io.grpc.MethodDescriptor.create(
+          io.grpc.MethodDescriptor.MethodType.UNARY,
+          generateFullMethodName(
+              "org.grapheco.pandadb.network.PandaQueryService", "createUser"),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.createUserRequest.getDefaultInstance()),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.createUserResponse.getDefaultInstance()));
+  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
+  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.createDBRequest,
+      org.grapheco.pandadb.network.Query.createDBResponse> METHOD_CREATE_DB =
+      io.grpc.MethodDescriptor.create(
+          io.grpc.MethodDescriptor.MethodType.UNARY,
+          generateFullMethodName(
+              "org.grapheco.pandadb.network.PandaQueryService", "createDB"),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.createDBRequest.getDefaultInstance()),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.createDBResponse.getDefaultInstance()));
+  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
+  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.listDBRequest,
+      org.grapheco.pandadb.network.Query.listDBResponse> METHOD_LIST_DB =
+      io.grpc.MethodDescriptor.create(
+          io.grpc.MethodDescriptor.MethodType.UNARY,
+          generateFullMethodName(
+              "org.grapheco.pandadb.network.PandaQueryService", "listDB"),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.listDBRequest.getDefaultInstance()),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.listDBResponse.getDefaultInstance()));
+  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
+  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.grantPrivilegeRequest,
+      org.grapheco.pandadb.network.Query.grantPrivilegeResponse> METHOD_GRANT_PRIVILEGE =
+      io.grpc.MethodDescriptor.create(
+          io.grpc.MethodDescriptor.MethodType.UNARY,
+          generateFullMethodName(
+              "org.grapheco.pandadb.network.PandaQueryService", "grantPrivilege"),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.grantPrivilegeRequest.getDefaultInstance()),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.grantPrivilegeResponse.getDefaultInstance()));
+  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
+  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.revokePrivilegeRequest,
+      org.grapheco.pandadb.network.Query.revokePrivilegeResponse> METHOD_REVOKE_PRIVILEGE =
+      io.grpc.MethodDescriptor.create(
+          io.grpc.MethodDescriptor.MethodType.UNARY,
+          generateFullMethodName(
+              "org.grapheco.pandadb.network.PandaQueryService", "revokePrivilege"),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.revokePrivilegeRequest.getDefaultInstance()),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.revokePrivilegeResponse.getDefaultInstance()));
+  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
+  public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.UseDBRequest,
+      org.grapheco.pandadb.network.Query.UseDBResponse> METHOD_USE_DB =
+      io.grpc.MethodDescriptor.create(
+          io.grpc.MethodDescriptor.MethodType.UNARY,
+          generateFullMethodName(
+              "org.grapheco.pandadb.network.PandaQueryService", "useDB"),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.UseDBRequest.getDefaultInstance()),
+          io.grpc.protobuf.ProtoUtils.marshaller(org.grapheco.pandadb.network.Query.UseDBResponse.getDefaultInstance()));
+  @io.grpc.ExperimentalApi("https://github.com/grpc/grpc-java/issues/1901")
   public static final io.grpc.MethodDescriptor<org.grapheco.pandadb.network.Query.QueryRequest,
       org.grapheco.pandadb.network.Query.QueryResponse> METHOD_QUERY =
       io.grpc.MethodDescriptor.create(
@@ -145,6 +199,48 @@ public class PandaQueryServiceGrpc {
 
     /**
      */
+    public void createUser(org.grapheco.pandadb.network.Query.createUserRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.createUserResponse> responseObserver) {
+      asyncUnimplementedUnaryCall(METHOD_CREATE_USER, responseObserver);
+    }
+
+    /**
+     */
+    public void createDB(org.grapheco.pandadb.network.Query.createDBRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.createDBResponse> responseObserver) {
+      asyncUnimplementedUnaryCall(METHOD_CREATE_DB, responseObserver);
+    }
+
+    /**
+     */
+    public void listDB(org.grapheco.pandadb.network.Query.listDBRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.listDBResponse> responseObserver) {
+      asyncUnimplementedUnaryCall(METHOD_LIST_DB, responseObserver);
+    }
+
+    /**
+     */
+    public void grantPrivilege(org.grapheco.pandadb.network.Query.grantPrivilegeRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.grantPrivilegeResponse> responseObserver) {
+      asyncUnimplementedUnaryCall(METHOD_GRANT_PRIVILEGE, responseObserver);
+    }
+
+    /**
+     */
+    public void revokePrivilege(org.grapheco.pandadb.network.Query.revokePrivilegeRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.revokePrivilegeResponse> responseObserver) {
+      asyncUnimplementedUnaryCall(METHOD_REVOKE_PRIVILEGE, responseObserver);
+    }
+
+    /**
+     */
+    public void useDB(org.grapheco.pandadb.network.Query.UseDBRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.UseDBResponse> responseObserver) {
+      asyncUnimplementedUnaryCall(METHOD_USE_DB, responseObserver);
+    }
+
+    /**
+     */
     public void query(org.grapheco.pandadb.network.Query.QueryRequest request,
         io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.QueryResponse> responseObserver) {
       asyncUnimplementedUnaryCall(METHOD_QUERY, responseObserver);
@@ -208,6 +304,48 @@ public class PandaQueryServiceGrpc {
                 org.grapheco.pandadb.network.Query.AuthRequest,
                 org.grapheco.pandadb.network.Query.AuthResponse>(
                   this, METHODID_AUTH)))
+          .addMethod(
+            METHOD_CREATE_USER,
+            asyncUnaryCall(
+              new MethodHandlers<
+                org.grapheco.pandadb.network.Query.createUserRequest,
+                org.grapheco.pandadb.network.Query.createUserResponse>(
+                  this, METHODID_CREATE_USER)))
+          .addMethod(
+            METHOD_CREATE_DB,
+            asyncUnaryCall(
+              new MethodHandlers<
+                org.grapheco.pandadb.network.Query.createDBRequest,
+                org.grapheco.pandadb.network.Query.createDBResponse>(
+                  this, METHODID_CREATE_DB)))
+          .addMethod(
+            METHOD_LIST_DB,
+            asyncUnaryCall(
+              new MethodHandlers<
+                org.grapheco.pandadb.network.Query.listDBRequest,
+                org.grapheco.pandadb.network.Query.listDBResponse>(
+                  this, METHODID_LIST_DB)))
+          .addMethod(
+            METHOD_GRANT_PRIVILEGE,
+            asyncUnaryCall(
+              new MethodHandlers<
+                org.grapheco.pandadb.network.Query.grantPrivilegeRequest,
+                org.grapheco.pandadb.network.Query.grantPrivilegeResponse>(
+                  this, METHODID_GRANT_PRIVILEGE)))
+          .addMethod(
+            METHOD_REVOKE_PRIVILEGE,
+            asyncUnaryCall(
+              new MethodHandlers<
+                org.grapheco.pandadb.network.Query.revokePrivilegeRequest,
+                org.grapheco.pandadb.network.Query.revokePrivilegeResponse>(
+                  this, METHODID_REVOKE_PRIVILEGE)))
+          .addMethod(
+            METHOD_USE_DB,
+            asyncUnaryCall(
+              new MethodHandlers<
+                org.grapheco.pandadb.network.Query.UseDBRequest,
+                org.grapheco.pandadb.network.Query.UseDBResponse>(
+                  this, METHODID_USE_DB)))
           .addMethod(
             METHOD_QUERY,
             asyncServerStreamingCall(
@@ -292,6 +430,54 @@ public class PandaQueryServiceGrpc {
         io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.AuthResponse> responseObserver) {
       asyncUnaryCall(
           getChannel().newCall(METHOD_AUTH, getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     */
+    public void createUser(org.grapheco.pandadb.network.Query.createUserRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.createUserResponse> responseObserver) {
+      asyncUnaryCall(
+          getChannel().newCall(METHOD_CREATE_USER, getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     */
+    public void createDB(org.grapheco.pandadb.network.Query.createDBRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.createDBResponse> responseObserver) {
+      asyncUnaryCall(
+          getChannel().newCall(METHOD_CREATE_DB, getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     */
+    public void listDB(org.grapheco.pandadb.network.Query.listDBRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.listDBResponse> responseObserver) {
+      asyncUnaryCall(
+          getChannel().newCall(METHOD_LIST_DB, getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     */
+    public void grantPrivilege(org.grapheco.pandadb.network.Query.grantPrivilegeRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.grantPrivilegeResponse> responseObserver) {
+      asyncUnaryCall(
+          getChannel().newCall(METHOD_GRANT_PRIVILEGE, getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     */
+    public void revokePrivilege(org.grapheco.pandadb.network.Query.revokePrivilegeRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.revokePrivilegeResponse> responseObserver) {
+      asyncUnaryCall(
+          getChannel().newCall(METHOD_REVOKE_PRIVILEGE, getCallOptions()), request, responseObserver);
+    }
+
+    /**
+     */
+    public void useDB(org.grapheco.pandadb.network.Query.UseDBRequest request,
+        io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.UseDBResponse> responseObserver) {
+      asyncUnaryCall(
+          getChannel().newCall(METHOD_USE_DB, getCallOptions()), request, responseObserver);
     }
 
     /**
@@ -386,6 +572,48 @@ public class PandaQueryServiceGrpc {
 
     /**
      */
+    public org.grapheco.pandadb.network.Query.createUserResponse createUser(org.grapheco.pandadb.network.Query.createUserRequest request) {
+      return blockingUnaryCall(
+          getChannel(), METHOD_CREATE_USER, getCallOptions(), request);
+    }
+
+    /**
+     */
+    public org.grapheco.pandadb.network.Query.createDBResponse createDB(org.grapheco.pandadb.network.Query.createDBRequest request) {
+      return blockingUnaryCall(
+          getChannel(), METHOD_CREATE_DB, getCallOptions(), request);
+    }
+
+    /**
+     */
+    public org.grapheco.pandadb.network.Query.listDBResponse listDB(org.grapheco.pandadb.network.Query.listDBRequest request) {
+      return blockingUnaryCall(
+          getChannel(), METHOD_LIST_DB, getCallOptions(), request);
+    }
+
+    /**
+     */
+    public org.grapheco.pandadb.network.Query.grantPrivilegeResponse grantPrivilege(org.grapheco.pandadb.network.Query.grantPrivilegeRequest request) {
+      return blockingUnaryCall(
+          getChannel(), METHOD_GRANT_PRIVILEGE, getCallOptions(), request);
+    }
+
+    /**
+     */
+    public org.grapheco.pandadb.network.Query.revokePrivilegeResponse revokePrivilege(org.grapheco.pandadb.network.Query.revokePrivilegeRequest request) {
+      return blockingUnaryCall(
+          getChannel(), METHOD_REVOKE_PRIVILEGE, getCallOptions(), request);
+    }
+
+    /**
+     */
+    public org.grapheco.pandadb.network.Query.UseDBResponse useDB(org.grapheco.pandadb.network.Query.UseDBRequest request) {
+      return blockingUnaryCall(
+          getChannel(), METHOD_USE_DB, getCallOptions(), request);
+    }
+
+    /**
+     */
     public java.util.Iterator<org.grapheco.pandadb.network.Query.QueryResponse> query(
         org.grapheco.pandadb.network.Query.QueryRequest request) {
       return blockingServerStreamingCall(
@@ -472,6 +700,54 @@ public class PandaQueryServiceGrpc {
 
     /**
      */
+    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.createUserResponse> createUser(
+        org.grapheco.pandadb.network.Query.createUserRequest request) {
+      return futureUnaryCall(
+          getChannel().newCall(METHOD_CREATE_USER, getCallOptions()), request);
+    }
+
+    /**
+     */
+    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.createDBResponse> createDB(
+        org.grapheco.pandadb.network.Query.createDBRequest request) {
+      return futureUnaryCall(
+          getChannel().newCall(METHOD_CREATE_DB, getCallOptions()), request);
+    }
+
+    /**
+     */
+    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.listDBResponse> listDB(
+        org.grapheco.pandadb.network.Query.listDBRequest request) {
+      return futureUnaryCall(
+          getChannel().newCall(METHOD_LIST_DB, getCallOptions()), request);
+    }
+
+    /**
+     */
+    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.grantPrivilegeResponse> grantPrivilege(
+        org.grapheco.pandadb.network.Query.grantPrivilegeRequest request) {
+      return futureUnaryCall(
+          getChannel().newCall(METHOD_GRANT_PRIVILEGE, getCallOptions()), request);
+    }
+
+    /**
+     */
+    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.revokePrivilegeResponse> revokePrivilege(
+        org.grapheco.pandadb.network.Query.revokePrivilegeRequest request) {
+      return futureUnaryCall(
+          getChannel().newCall(METHOD_REVOKE_PRIVILEGE, getCallOptions()), request);
+    }
+
+    /**
+     */
+    public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.UseDBResponse> useDB(
+        org.grapheco.pandadb.network.Query.UseDBRequest request) {
+      return futureUnaryCall(
+          getChannel().newCall(METHOD_USE_DB, getCallOptions()), request);
+    }
+
+    /**
+     */
     public com.google.common.util.concurrent.ListenableFuture<org.grapheco.pandadb.network.Query.TransactionId> beginTransaction(
         org.grapheco.pandadb.network.Query.HeartbeatRequest request) {
       return futureUnaryCall(
@@ -512,14 +788,20 @@ public class PandaQueryServiceGrpc {
   }
 
   private static final int METHODID_AUTH = 0;
-  private static final int METHODID_QUERY = 1;
-  private static final int METHODID_QUERY_WITH_JSON = 2;
-  private static final int METHODID_BEGIN_TRANSACTION = 3;
-  private static final int METHODID_QUERY_WITH_TRANSACTION_ID = 4;
-  private static final int METHODID_COMMIT = 5;
-  private static final int METHODID_ROLLBACK = 6;
-  private static final int METHODID_CLOSE = 7;
-  private static final int METHODID_SEND_HEARTBEAT = 8;
+  private static final int METHODID_CREATE_USER = 1;
+  private static final int METHODID_CREATE_DB = 2;
+  private static final int METHODID_LIST_DB = 3;
+  private static final int METHODID_GRANT_PRIVILEGE = 4;
+  private static final int METHODID_REVOKE_PRIVILEGE = 5;
+  private static final int METHODID_USE_DB = 6;
+  private static final int METHODID_QUERY = 7;
+  private static final int METHODID_QUERY_WITH_JSON = 8;
+  private static final int METHODID_BEGIN_TRANSACTION = 9;
+  private static final int METHODID_QUERY_WITH_TRANSACTION_ID = 10;
+  private static final int METHODID_COMMIT = 11;
+  private static final int METHODID_ROLLBACK = 12;
+  private static final int METHODID_CLOSE = 13;
+  private static final int METHODID_SEND_HEARTBEAT = 14;
 
   private static class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -541,6 +823,30 @@ public class PandaQueryServiceGrpc {
         case METHODID_AUTH:
           serviceImpl.auth((org.grapheco.pandadb.network.Query.AuthRequest) request,
               (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.AuthResponse>) responseObserver);
+          break;
+        case METHODID_CREATE_USER:
+          serviceImpl.createUser((org.grapheco.pandadb.network.Query.createUserRequest) request,
+              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.createUserResponse>) responseObserver);
+          break;
+        case METHODID_CREATE_DB:
+          serviceImpl.createDB((org.grapheco.pandadb.network.Query.createDBRequest) request,
+              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.createDBResponse>) responseObserver);
+          break;
+        case METHODID_LIST_DB:
+          serviceImpl.listDB((org.grapheco.pandadb.network.Query.listDBRequest) request,
+              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.listDBResponse>) responseObserver);
+          break;
+        case METHODID_GRANT_PRIVILEGE:
+          serviceImpl.grantPrivilege((org.grapheco.pandadb.network.Query.grantPrivilegeRequest) request,
+              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.grantPrivilegeResponse>) responseObserver);
+          break;
+        case METHODID_REVOKE_PRIVILEGE:
+          serviceImpl.revokePrivilege((org.grapheco.pandadb.network.Query.revokePrivilegeRequest) request,
+              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.revokePrivilegeResponse>) responseObserver);
+          break;
+        case METHODID_USE_DB:
+          serviceImpl.useDB((org.grapheco.pandadb.network.Query.UseDBRequest) request,
+              (io.grpc.stub.StreamObserver<org.grapheco.pandadb.network.Query.UseDBResponse>) responseObserver);
           break;
         case METHODID_QUERY:
           serviceImpl.query((org.grapheco.pandadb.network.Query.QueryRequest) request,
@@ -593,6 +899,12 @@ public class PandaQueryServiceGrpc {
   public static io.grpc.ServiceDescriptor getServiceDescriptor() {
     return new io.grpc.ServiceDescriptor(SERVICE_NAME,
         METHOD_AUTH,
+        METHOD_CREATE_USER,
+        METHOD_CREATE_DB,
+        METHOD_LIST_DB,
+        METHOD_GRANT_PRIVILEGE,
+        METHOD_REVOKE_PRIVILEGE,
+        METHOD_USE_DB,
         METHOD_QUERY,
         METHOD_QUERY_WITH_JSON,
         METHOD_BEGIN_TRANSACTION,

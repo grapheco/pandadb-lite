@@ -9,9 +9,9 @@ import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.lynxrpc.{LynxByteBufFactory, LynxValueDeserializer, LynxValueSerializer}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
-import org.grapheco.pandadb.facade.{PandaTransaction, SystemFacade}
+import org.grapheco.pandadb.facade.{PandaTransaction, Privilege, SystemFacade}
 import org.grapheco.pandadb.auth.AuthConstants
-import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId}
+import org.grapheco.pandadb.network.Query.{AuthResponse, HeartbeatResponse, QueryResponse, TransactionId, UseDBResponse}
 import org.grapheco.pandadb.network.{PandaQueryServiceGrpc, Query}
 import org.grapheco.pandadb.util.{Logging, ThreadPoolProvider}
 
@@ -97,70 +97,8 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   private val checkInterval = 5.seconds.toMillis
   private val timeout = 30.seconds.toMillis
 
-  private def buildErrorQueryResponseObserver(e: Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
-    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
-    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(Map.empty[String, LynxValue])))
-    val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
-    responseObserver.onNext(resp)
-    val errorMessage = if(e.getMessage!=null) e.getMessage else e.getCause.getMessage
-    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(errorMessage)))
-    responseObserver.onNext(QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(errorBytes)).build())
-    responseObserver.onCompleted()
-  }
-
-  private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
-    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
-    val columns = lynxResult.columns().zipWithIndex.toMap
-    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv => (kv._1, LynxValue(kv._2))))))
-    byteBuf.clear()
-    val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
-    val queryResultIter = lynxResult.records()
-    if (!queryResultIter.hasNext) {
-      // Have to mkString here, or the query would not be executed.
-      logger.debug(s"Query result data is empty ${queryResultIter.mkString}")
-    }
-    responseObserver.onNext(resp)
-    while (queryResultIter.hasNext) {
-      //ToDo LynxRecord toMap() Confused key value correspondence
-      val record = queryResultIter.next()
-      val list = LynxList(record.values.toList)
-      val rowInBytes: Array[Byte] =
-        LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, list))
-      val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(rowInBytes)).build()
-      responseObserver.onNext(resp)
-      byteBuf.clear()
-    }
-    byteBuf.release()
-    responseObserver.onCompleted()
-  }
-
-  override def auth(request: Query.AuthRequest, responseObserver: StreamObserver[Query.AuthResponse]): Unit = {
-    val name = request.getUserName
-    val password = request.getPassword
-    logger.info(s"Auth request for user $name")
-    val token: String = if (SystemFacade.authenticateUser(name, password)) {
-      Jwts.builder.setSubject(name).signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
-    } else {
-      ""
-    }
-    val response = AuthResponse.newBuilder().setToken(token).build()
-    responseObserver.onNext(response);
-    responseObserver.onCompleted();
-  }
-
-  override def query(request: Query.QueryRequest,
-                     responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
-    val queryStat: String = request.getStatement
-    val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
-    val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
-    logger.debug(s"Execute Cypher $queryStat, input parameters $params")
-    getUserDb.executeQuery[Unit](queryStat, l => buildQueryResponseObserver(l, responseObserver), params)
-  }
-
-  override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
-
   private val scheduler: ScheduledExecutorService = Executors.newScheduledThreadPool(1)
-  scheduler.scheduleAtFixedRate(new Runnable {
+  scheduler.scheduleAtFixedRate(new Runnable { //TODO move to client
     override def run(): Unit = {
       val now = System.currentTimeMillis()
       activeClients.forEach((channelId, lastActive) => {
@@ -179,6 +117,76 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     }
   }, checkInterval, checkInterval, TimeUnit.MILLISECONDS)
 
+  override def auth(request: Query.AuthRequest, responseObserver: StreamObserver[Query.AuthResponse]): Unit = {
+    val name = request.getUserName
+    val password = request.getPassword
+    val channelId = request.getChannelId
+    logger.info(s"Auth request for user $name")
+    val connInfo = SystemFacade.authenticateUser(name, password, channelId)
+    val token: String = if (connInfo.nonEmpty) {
+      Jwts.builder.setSubject(s"$channelId,$name").signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
+    } else {
+      ""
+    }
+    val response = AuthResponse.newBuilder().setToken(token).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def createDB(request: Query.createDBRequest, responseObserver: StreamObserver[Query.createDBResponse]): Unit = {
+    val isSuccessful = SystemFacade.addDB(getUserName(), request.getDbName)
+    val response = Query.createDBResponse.newBuilder().setSuccess(isSuccessful).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def createUser(request: Query.createUserRequest, responseObserver: StreamObserver[Query.createUserResponse]): Unit = {
+    val isSuccessful = getUserName() == "system" && SystemFacade.addUser(request.getUserName, request.getPasswd)
+    val response = Query.createUserResponse.newBuilder().setSuccess(isSuccessful).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def listDB(request: Query.listDBRequest, responseObserver: StreamObserver[Query.listDBResponse]): Unit = {
+   val result =  SystemFacade.listUserDBs(getUserName()).map(p => p._1 -> p._2.toString).toMap.asJava
+    val response = Query.listDBResponse.newBuilder().putAllList(result).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+
+  }
+
+  override def useDB(request: Query.UseDBRequest, responseObserver: StreamObserver[Query.UseDBResponse]): Unit = {
+    val info = SystemFacade.useDB(getUserName(), request.getDbName, getChannelId())
+    val response = UseDBResponse.newBuilder().setPrivilege(info.map(_._2.toString).getOrElse("")).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def grantPrivilege(request: Query.grantPrivilegeRequest, responseObserver: StreamObserver[Query.grantPrivilegeResponse]): Unit = {
+    val isSuccessful = SystemFacade.grantPrivilege(getUserName(), request.getUserName, request.getDbName, Privilege.withName(request.getPrivilege.toUpperCase))
+    val response = Query.grantPrivilegeResponse.newBuilder().setSuccess(isSuccessful).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def revokePrivilege(request: Query.revokePrivilegeRequest, responseObserver: StreamObserver[Query.revokePrivilegeResponse]): Unit = {
+    val isSuccessful = SystemFacade.revokePrivilege(getUserName(), request.getUserName, request.getDbName, Privilege.withName(request.getPrivilege.toUpperCase))
+    val response = Query.revokePrivilegeResponse.newBuilder().setSuccess(isSuccessful).build()
+    responseObserver.onNext(response)
+    responseObserver.onCompleted()
+  }
+
+  override def query(request: Query.QueryRequest,
+                     responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    val queryStat: String = request.getStatement
+    val paramsMap: java.util.Map[String, ByteString] = request.getParametersMap
+    val params = paramsMap.asScala.map(x => (x._1, lynxValueDerializer.decodeAny(x._2.toByteArray))).toMap
+    logger.debug(s"Execute Cypher $queryStat, input parameters $params")
+    getCurrentDb().executeQuery[Unit](queryStat, l => buildQueryResponseObserver(l, responseObserver), params)
+  }
+
+  override def queryWithJson(request: Query.JSQueryRequest, responseObserver: StreamObserver[Query.QueryJsonResponse]): Unit = ???
+
   override def sendHeartbeat(request: Query.HeartbeatRequest, responseObserver: StreamObserver[Query.HeartbeatResponse]): Unit = {
     val channelId = request.getChannelId
     activeClients.put(channelId, System.currentTimeMillis())
@@ -189,7 +197,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def beginTransaction(request: Query.HeartbeatRequest, responseObserver: StreamObserver[Query.TransactionId]): Unit = {
     val channelId = request.getChannelId
-    val tx = getUserDb.beginTransaction()
+    val tx = getCurrentDb.beginTransaction()
     val uuid = UUID.randomUUID().toString
     txMap.put(uuid, tx)
     clientTxMap.getOrElseUpdate(channelId, TrieMap.empty[String, PandaTransaction]).put(uuid, tx)
@@ -254,8 +262,54 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     responseObserver.onCompleted()
   }
 
-  private def getUserDb = {
-    val userName = AuthConstants.USER_NAME_CONTEXT_KEY.get()
-    SystemFacade.getUserActiveDb(userName)
+  private def buildErrorQueryResponseObserver(e: Exception, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
+    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(Map.empty[String, LynxValue])))
+    val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
+    responseObserver.onNext(resp)
+    val errorMessage = if(e.getMessage!=null) e.getMessage else e.getCause.getMessage
+    val errorBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxValue(errorMessage)))
+    responseObserver.onNext(QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(errorBytes)).build())
+    responseObserver.onCompleted()
+  }
+
+  private def buildQueryResponseObserver(lynxResult: LynxResult, responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    val byteBuf: ByteBuf = LynxByteBufFactory.getByteBuf
+    val columns = lynxResult.columns().zipWithIndex.toMap
+    val columnsBytes = LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, LynxMap(columns.map(kv => (kv._1, LynxValue(kv._2))))))
+    byteBuf.clear()
+    val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(columnsBytes)).build()
+    val queryResultIter = lynxResult.records()
+    if (!queryResultIter.hasNext) {
+      // Have to mkString here, or the query would not be executed.
+      logger.debug(s"Query result data is empty ${queryResultIter.mkString}")
+    }
+    responseObserver.onNext(resp)
+    while (queryResultIter.hasNext) {
+      //ToDo LynxRecord toMap() Confused key value correspondence
+      val record = queryResultIter.next()
+      val list = LynxList(record.values.toList)
+      val rowInBytes: Array[Byte] =
+        LynxByteBufFactory.exportBuf(lynxValueSerializer.encodeLynxValue(byteBuf, list))
+      val resp: QueryResponse = QueryResponse.newBuilder().setResultInBytes(ByteString.copyFrom(rowInBytes)).build()
+      responseObserver.onNext(resp)
+      byteBuf.clear()
+    }
+    byteBuf.release()
+    responseObserver.onCompleted()
+  }
+
+  private def getUserName() = {
+    AuthConstants.USER_CONTEXT_KEY.get()
+  }
+
+
+  private def getChannelId() = {
+    AuthConstants.CHANNEL_CONTEXT_KEY.get()
+  }
+
+  private def getCurrentDb() = {
+    SystemFacade.getUsingDb(getUserName, None, getChannelId)//todo use mem cache
+      .map(dbInfo => SystemFacade.getOrStartDBService(dbInfo._1)).get//todo must have using db
   }
 }

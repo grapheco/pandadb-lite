@@ -18,8 +18,8 @@ class AuthorizationServerInterceptor extends ServerInterceptor with Logging {
       val authValue = headers.get(AuthConstants.AUTHORIZATION_METADATA_KEY)
       if (authValue == null) status = Status.UNAUTHENTICATED.withDescription("Authorization token is missing") else if (!authValue.startsWith(AuthConstants.BEARER_TYPE)) status = Status.UNAUTHENTICATED.withDescription("Unknown authorization type") else try {
         val token = authValue.substring(AuthConstants.BEARER_TYPE.length()).trim()
-        val userName = jwtParser.parseClaimsJws(token).getBody.getSubject
-        val ctx = Context.current().withValue(AuthConstants.USER_NAME_CONTEXT_KEY, userName)
+        val connInfo = jwtParser.parseClaimsJws(token).getBody.getSubject.split(",", 2)
+        val ctx = Context.current().withValue(AuthConstants.USER_CONTEXT_KEY, connInfo(1)).withValue(AuthConstants.CHANNEL_CONTEXT_KEY, connInfo(0))
         return Contexts.interceptCall(ctx, call, headers, next)
       } catch {
         case e: Exception => status = Status.UNAUTHENTICATED.withDescription(e.getMessage).withCause(e);

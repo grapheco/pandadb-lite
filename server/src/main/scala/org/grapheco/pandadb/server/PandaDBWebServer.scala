@@ -29,7 +29,6 @@ import scala.collection.concurrent.TrieMap
  */
 class PandaDBWebServer(port: Int, webPath: String) extends Logging{
 
-  private val db = SystemFacade.getUserActiveDb("panda") // TODO remove
   private var bossGroup: EventLoopGroup = _
   private var workerGroup: EventLoopGroup = _
   private val queryMap = new TrieMap[String,PandaTransaction]()
@@ -51,6 +50,7 @@ class PandaDBWebServer(port: Int, webPath: String) extends Logging{
             ch.pipeline().addLast(new ChunkedWriteHandler())
             ch.pipeline().addLast(new SimpleChannelInboundHandler[FullHttpRequest] {
               override def channelRead0(ctx: io.netty.channel.ChannelHandlerContext, req: FullHttpRequest): Unit = {
+                val db: GraphDatabaseService = SystemFacade.getOrStartDBService("default")
                 val uri = req.uri()
                 if(uri=="/query"){
 

@@ -19,7 +19,7 @@ import scala.concurrent.Future
 
 object ClientTest {
   PandaInstanceContext.setClientIPWhiteList(Some("127.0.0.1/32"))
-  val testConnectionPort = 7898
+  val testConnectionPort = 7997
   val confPath: String = s"${TestUtils.getModuleRootPath}/testSpace/pandadb.conf"
   val pandaHomePath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
   PandaInstanceContext.initialize(confPath, pandaHomePath)
@@ -71,7 +71,7 @@ class ClientTest {
   }
 
   @Test
-  def testDBCreate(): Unit = {
+  def testDBCreateShortcuts(): Unit = {
     val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin")
     sysClient.addUserDB("panda1", "panda", "panda1")
     sysClient.close()
@@ -83,6 +83,34 @@ class ClientTest {
     result.show()
     tx.commit()
     tx.close()
+    session.close()
+    client.shutdown()
+  }
+
+  @Test
+  def testDBList(): Unit = {
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
+    val ld = client.listDBs()
+    assert(ld.size() == 1)
+    assert(ld.get("default") == "OWN")
+    client.addDB("panda2")
+    val ld2 = client.listDBs()
+    assert(ld2.size() == 2)
+    assert(ld2.get("panda2") == "OWN")
+  }
+
+  @Test
+  def testDBCreate(): Unit = {
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
+    client.useDB("default")
+    client.useDB("default")
+    val session = client.session()
+    assert(session.run("match (a:test{id:1}) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
+    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:test);")
+    assert(session.run("match (a:test{id:1}) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
+//    client.addDB("panda2")
+//    client.useDB("panda2")
+//    assert(session.run("match (a:test{id:1}) return count(a) as cnt").records().toList.head.get("cnt").get.asInstanceOf[Long] == 0)
     session.close()
     client.shutdown()
   }

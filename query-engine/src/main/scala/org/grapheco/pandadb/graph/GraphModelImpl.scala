@@ -28,14 +28,16 @@ import scala.collection.concurrent.TrieMap
  * @Date 2022/3/24
  * @Version 0.1
  */
-class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
-                     relationStore: RelationStoreSPI,
-                     pandaDBindexManager: PandaDBIndexManager,
-                     statisticsStore: StatisticsTransaction,
+class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
+                     val relationStore: RelationStoreSPI,
+                     val pandaDBindexManager: PandaDBIndexManager,
+                     val statisticsStore: StatisticsTransaction,
                      onClose: => Unit
                  ) extends Logging with GraphModel{
 
   override val indexManager = pandaDBindexManager
+
+  private val runner: CypherRunner = new CypherRunner(this)
 
   private def nodeLabelNameToId(name: String): Option[Int] = {
     val nodeLabelId: Option[Int] = nodeStore.getLabelId(name)
@@ -274,14 +276,17 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
                      direction: SemanticDirection,
                      upperLimit: Int,
                      lowerLimit: Int): Iterator[LynxPath] = {
+    var relTypeIdMaybe: Option[Int] = None
+    if(relationshipFilter.types.nonEmpty){
+      relTypeIdMaybe = relationStore.getRelationTypeId(relationshipFilter.types.head.value)
+      if (relTypeIdMaybe.isEmpty) return None.iterator // non-exsiting rel type
+    }
     if(startNodeFilter.properties.isEmpty){
-      if(relationshipFilter.types.isEmpty){
+      if(relTypeIdMaybe.isEmpty){
         relationStore.allRelations(true).map(s=> PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
           .map(_.toLynxPath).filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
       }else{
-        val relTypeId = relationStore.getRelationTypeId(relationshipFilter.types.head.value)
-        if (relTypeId.isEmpty) return None.iterator
-        relationStore.getRelationsByRelationType(relTypeId.get)// TODO as relations can only own one type, use relationshipFilter.type instead
+        relationStore.getRelationsByRelationType(relTypeIdMaybe.get)// TODO as relations can only own one type, use relationshipFilter.type instead
           .map(s => PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
           .map(_.toLynxPath)
           .filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
@@ -295,7 +300,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
         }
         val leftPaths = originStations.flatMap(originStation => expandNonStop(originStation, relationshipFilter, direction, lowerLimit)).toList
         val leftSteps = Math.min(upperLimit, 100) - lowerLimit
-        return extendPathByStop(leftPaths, relationshipFilter, endNodeFilter, direction, leftSteps)
+        extendPathByStop(leftPaths, relationshipFilter, endNodeFilter, direction, leftSteps)
       }
       val result = originStations.toParArray.flatMap { originStation =>
         val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
@@ -374,7 +379,7 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       if(filter.types.isEmpty){
         None
       }else{
-        relationStore.getRelationTypeId(filter.types.head.value)
+        Some(relationStore.getRelationTypeId(filter.types.head.value).getOrElse(return None.iterator))
       }
     }
     direction match {
@@ -694,7 +699,6 @@ class GraphModelImpl(databaseName: String, nodeStore: NodeStoreSPI,
       relationStore.getRelationById(lynxId.toLynxInteger.value).map(mapRelation)
     }
   }
-  private val runner: CypherRunner = new CypherRunner(this)
   getFunctionsClass.foreach(runner.registerAnnotatedClass(_))
   if (! databaseName.eq("system")) {
     runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])

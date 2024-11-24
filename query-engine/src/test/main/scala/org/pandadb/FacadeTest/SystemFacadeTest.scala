@@ -91,20 +91,19 @@ class SystemFacadeTest extends Logging{
     assert(facade.listBackups("system").size == 1)
     val version = facade.listBackups("system").head._1
     facade.restore("system", version = version)
-    facade.addDB("test")
     facade.backup("system", keepBackupsCount = 2)//TODO Buggy
     assert(facade.listBackups("system").size == 2)
   }
 
   @Test
   def backupUserDbTest(): Unit = {
-    val db = facade.getUserActiveDb("panda")
+    val db = facade.getOrStartDBService("default")
     facade.backup("default")
     db.executeQuery(s"Create (test: node {name: 'test'})")
     db.executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
     val version = facade.listBackups("default").head._1
     facade.restore("default", version = version)
-    val db2 = facade.getUserActiveDb("panda")
+    val db2 = facade.getOrStartDBService("default")
     db2.executeQuery(s"Match (test: node {name: 'test'}) return count(test)", result => result.show())
   }
 }
