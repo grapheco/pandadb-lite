@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.server
 
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.facade.SystemFacade
+import org.grapheco.pandadb.server.web.PandaDBWebServer
 import org.grapheco.pandadb.util.Logging
 
 import java.io.{File, FileReader}

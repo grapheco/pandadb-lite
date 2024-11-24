@@ -1,8 +1,7 @@
 import ClientTest.testConnectionPort
 import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.client.PandaDBDriver
-import org.grapheco.pandadb.server.PandaDBServer
+import org.grapheco.pandadb.client.PandaDBDrive
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
 
@@ -24,10 +23,12 @@ object ClientTest {
   val pandaHomePath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
   PandaInstanceContext.initialize(confPath, pandaHomePath)
   val server: PandaDBServer = new PandaDBServer(testConnectionPort)
+  val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
   @BeforeClass
   def init(): Unit = {
     //start the server
     Future{server.start()}
+    Future{webServer.start()}
   }
 
   @AfterClass
