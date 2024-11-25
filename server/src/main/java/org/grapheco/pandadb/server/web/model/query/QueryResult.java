@@ -1,7 +1,9 @@
 package org.grapheco.pandadb.server.web.model.query;
 
 import lombok.Data;
-import org.json.JSONArray;
+
+import java.util.List;
+import java.util.HashMap;
 
 /**
  * @author tmf
@@ -13,7 +15,7 @@ public class QueryResult {
     private String query;
     private String queryId;
 
-    private JSONArray response;
+    private List<HashMap<String, Object>> response;
 
     private String error;
 }

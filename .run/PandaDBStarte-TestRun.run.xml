@@ -1,0 +1,17 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="PandaDBStarte-TestRun" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="org.grapheco.pandadb.server.PandaDBStarter" />
+    <module name="server" />
+    <option name="PROGRAM_PARAMETERS" value="$PROJECT_DIR$/packaging/src/main/distribution/conf/pandadb.conf $USER_HOME$/panda-dev-test" />
+    <option name="WORKING_DIRECTORY" value="$USER_HOME$/panda-dev-test" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="org.grapheco.pandadb.server.*" />
+        <option name="ENABLED" value="true" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

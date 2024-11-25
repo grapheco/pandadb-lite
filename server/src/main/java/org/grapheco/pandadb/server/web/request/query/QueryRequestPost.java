@@ -6,16 +6,19 @@ import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.http.*;
 import org.apache.log4j.Logger;
+import org.grapheco.pandadb.server.PandaDBServerUtil;
 import org.grapheco.pandadb.server.web.core.db.DBService;
 import org.grapheco.pandadb.server.web.core.request.*;
 import org.grapheco.lynx.LynxResult;
 import org.grapheco.pandadb.server.web.core.request.*;
-import org.grapheco.pandadb.server.web.core.request.*;
 import org.grapheco.pandadb.server.web.model.query.QueryDTO;
 import org.grapheco.pandadb.server.web.model.query.QueryResult;
 import org.grapheco.pandadb.facade.PandaTransaction;
+import org.grapheco.pandadb.store.transaction.TransactionConfig;
+import org.json.JSONObject;
 import org.json.JSONArray;
 import scala.collection.immutable.HashMap;
+import scala.collection.Iterator;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -52,7 +55,7 @@ public class QueryRequestPost extends AbstractRequest<QueryDTO, QueryResult> {
 
 
         // TODO 更新仓库后不知道这个是什么
-        PandaTransaction tx = DB.beginTransaction(null);
+        PandaTransaction tx = DB.beginTransaction(TransactionConfig.builder().build());
 
         QUERY_MAP.put(queryId, tx);
 
@@ -62,19 +65,16 @@ public class QueryRequestPost extends AbstractRequest<QueryDTO, QueryResult> {
 
         try {
             LynxResult lynxResult = null;
-            for (String c : cypher.split(";")) {
+            for (String c : cypher.split(";")) {//todo buggy
                 lynxResult = tx.executeQuery(c, new HashMap<>());
             }
-            //Iterator<JSONObject> jsonIter = PandaDBServerUtil.lynxResultToJson(lynxResult);
-            JSONArray jsonArray = new JSONArray();
-            //jsonIter.forEachRemaining(jsonArray::put);
-            result.setResponse(jsonArray);
+            result.setResponse(PandaDBServerUtil.lynxResultToJson(lynxResult));
             tx.commit();
         }catch (Exception e) {
             String message = e.getMessage() == null ? e.getCause().getMessage() : e.getMessage();
             result.setError(message);
             tx.rollback();
-            throw new RuntimeException(e);
+            throw e;
         }finally {
             tx.close();
             QUERY_MAP.remove(queryId);

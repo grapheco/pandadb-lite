@@ -136,8 +136,12 @@ class StatisticsTransaction(db: RocksDBStorage,_allNodesCount: AtomicLong, _allR
   private val _relPropCountByIdLocal: TrieMap[Int, AtomicLong] = _relPropCountById.clone()
 
   def getNodeLabelCountMap: Map[Int, Long] = _nodeCountByLabelLocal.map(kv=>(kv._1, kv._2.get())).toMap
-  def getNodeLabelNameCountMap: Map[String, Long] =
-    getNodeLabelCountMap.map(x => (nodeStore.getLabelName(x._1).get, x._2)).filter(x=>x._2!=0L)
+  def getNodeLabelNameCountMap: Map[String, Long] = {
+    getNodeLabelCountMap.map(x => {
+      val labelName = nodeStore.getLabelName(x._1).get
+      (labelName, x._2)
+    }).filter(x=>x._2!=0L)
+  }
 
   def getRelationTypeCountMap: Map[Int, Long] = _relationCountByTypeLocal.map(kv=>(kv._1, kv._2.get())).toMap
   def getRelationTypeNameCountMap: Map[String, Long] =

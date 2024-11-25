@@ -181,11 +181,11 @@ public abstract class AbstractRequest<T, R> {
         if(resultData == null){
             resultData = ResultData.success();
         }
-
+        String ret = JSONUtil.toJsonStr(resultData);
         FullHttpResponse response = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1,
                 status,
-                Unpooled.copiedBuffer(JSONUtil.toJsonStr(resultData), StandardCharsets.UTF_8)
+                Unpooled.copiedBuffer(ret, StandardCharsets.UTF_8)
         );
         response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/plain; charset=UTF-8");
         response.headers().set(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes());
