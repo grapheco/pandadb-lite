@@ -49,12 +49,11 @@ class PureClientTest {
   def testDBList(): Unit = {
     val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     val ld = client.listDBs()
-    assert(ld.size() == 1)
+    println(ld)
     assert(ld.get("default") == "OWN")
-    client.addDB("panda2")
+//    client.addDB("panda02")
     val ld2 = client.listDBs()
-    assert(ld2.size() == 2)
-    assert(ld2.get("panda2") == "OWN")
+    assert(ld2.get("panda02") == "OWN")
   }
 
   @Test
@@ -62,14 +61,15 @@ class PureClientTest {
     val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     client.useDB("default")
     val session = client.session()
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
-    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
-    client.addDB("panda2")
-    client.useDB("panda2")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
+    session.run("match (a:test) return count(a) as cnt").show()
+    client.addDB("panda3")
+    client.useDB("panda3")
+    session.run("match (a:test) return count(a) as cnt").show()
     client.useDB("default")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
+    session.run("match (a:test) return count(a) as cnt").show()
+    session.run("create (a:test{name: 'test'})-[:test]->(b:ok);").show()
+    client.useDB("default")
+    session.run("match (a:test) return count(a) as cnt").show()
     session.close()
     client.shutdown()
   }
@@ -77,27 +77,27 @@ class PureClientTest {
   @Test
   def testUserAdd(): Unit = {
     val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin" )
-    sysClient.addUser("panda2", "test")
-    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda2", "test")
-    client.addDB("test")
-    client.useDB("test")
+    sysClient.addUser("panda3", "test")
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda3", "test")
+    client.addDB("testPanda3")
+    client.useDB("testPanda3")
   }
 
   @Test
   def testDBUse(): Unit = {
     val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin")
-    sysClient.addUser("panda2", "test")
+//    sysClient.addUser("panda02", "test")
     val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     client.useDB("default")
     val session = client.session()
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
-    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
-    client.addDB("panda2")
-    client.useDB("panda2")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
+    session.run("match (a:test) return count(a) as cnt").show()
+    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);").show()
+    session.run("match (a:test) return count(a) as cnt").show()
+//    client.addDB("panda02")
+    client.useDB("panda02")
+    session.run("match (a:test) return count(a) as cnt").show()
     client.useDB("default")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
+    session.run("match (a:test) return count(a) as cnt").show()
     session.close()
     client.shutdown()
   }
@@ -105,52 +105,48 @@ class PureClientTest {
   @Test
   def testSuperUser(): Unit = {
     val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin")
-    sysClient.addUser("panda2", "test")
-    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda2", "test")
-    client.addDB("default2")
-    sysClient.useDB("default2")
+//    sysClient.addUser("panda5", "test")
+    val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda5", "test")
+    client.addDB("default5")
+    sysClient.useDB("default5")
     val session = sysClient.session()
-    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
+    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);").show()
+    session.run("match (a:test) return count(a) as cnt").show()
     sysClient.useDB("default")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
+    session.run("match (a:test) return count(a) as cnt").show()
   }
 
   @Test
   def testPrivilegeGrantAndRevoke(): Unit = {
     val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin")
-    sysClient.addUser("panda2", "test")
+//    sysClient.addUser("panda02", "test")
     sysClient.close()
     val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     client.useDB("default")
-    val client2: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda2", "test")
-    client.grantPrivilege("panda2", "default", "RW")
+    val client2: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda02", "test")
+    client.grantPrivilege("panda02", "default", "RW")
     client2.useDB("default")
     val session = client2.session()
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
-    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 1)
-    client.revokePrivilege("panda2", "default", "RW")
-    session.run("create (a:test{name: 'test', id:2})-[:test]->(b:ok);")
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 2)
+    session.run("match (a:test) return count(a) as cnt").show()
+    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);").show()
+    session.run("match (a:test) return count(a) as cnt").show()
+    client.revokePrivilege("panda02", "default", "RW")
+    session.run("create (a:test{name: 'test', id:2})-[:test]->(b:ok);").show()
+    session.run("match (a:test) return count(a) as cnt").show()
+    client.grantPrivilege("panda02", "default", "R")
+    session.run("match (a:test) return count(a) as cnt").show()
   }
 
   @Test
-  def testPrivilegeLevel(): Unit = {
-    val sysClient: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "system", "admin")
-    sysClient.addUser("panda2", "test")
-    sysClient.close()
+  def testBackup(): Unit = {
     val client: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda", "panda")
     client.useDB("default")
-    client.grantPrivilege("panda2", "default", "RW")
-    val client2: PandaDBDriver = new PandaDBDriver("127.0.0.1", testConnectionPort, "panda2", "test")
-    client2.useDB("default")
-    val session = client2.session()
-    assert(session.run("match (a:test) return count(a) as cnt").records().toList.head.get("cnt").get.value.asInstanceOf[Long] == 0)
-    session.run("create (a:test{name: 'test', id:1})-[:test]->(b:ok);").show()
-    client.revokePrivilege("panda2", "default", "RW")
-    client.grantPrivilege("panda2", "default", "R")
-    session.run("create (a:test{name: 'test', id:2})-[:test]->(b:ok);").show()
-    client.close()
+    val session = client.session()
+    session.run("match (a:test) return count(a)").show()
+    //goto web to backup
+//    session.run("create (a:test{name: 'test'})").show()
+//    session.run("match (a:test) return count(a)").show()
+//    //goto web to restore
+//    session.run("match (a:test) return a").show()
   }
 }

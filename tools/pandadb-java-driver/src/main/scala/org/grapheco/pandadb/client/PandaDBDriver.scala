@@ -69,7 +69,7 @@ class PandaDBDriver(host: String, port: Int, userName: String, password: String)
 
   def addDB(dbName: String) = {
     val isSuccessful = blockingStub.createDB(createDBRequest.newBuilder().setDbName(dbName).build()).getSuccess
-    if(! isSuccessful) throw new Exception(s"database $dbName has been created!")
+    if(! isSuccessful) throw new Exception(s"database $dbName has already existed!")
     logger.info(s"database $dbName has be created!")
   }
 
