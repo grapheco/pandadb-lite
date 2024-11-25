@@ -16,7 +16,10 @@ import org.grapheco.pandadb.serializer.BaseSerializer.{encodeAny, encodeArray, e
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageFactory, RocksDBStorageTX}
 import org.rocksdb.BackupInfo
 
+import java.net.InetAddress
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import scala.collection.JavaConverters._
 
 object SystemFacade extends Closeable with Logging {
 
@@ -322,6 +325,18 @@ object SystemFacade extends Closeable with Logging {
     txDB.close()
   }
 
+  def logOperation(user: String, ip: InetAddress, operationType: String, action: String) = {
+    val time = java.time.Instant.now()
+    val key = UUID.randomUUID().toString
+    val content = new org.json.JSONObject(Map("key" -> key,
+      "operationTime" -> time.toEpochMilli,
+      "userName" -> user,
+      "operationType" -> operationType,
+      "operationContent" -> action,
+      "ipAddress" -> ip).asJava).toString
+    SystemFacade.saveTimeSerialData(s"operationLog_$operationType", key, Array((time, content)))
+  }
+
   def backup(dbName: String, backupPath: String = PandaInstanceContext.getBackupDataPath, keepBackupsCount: Int = 10): Unit = {
     RocksDBStorageFactory.backupAllOpenedRocksDBs(dbName: String, backupPath, keepBackupsCount)
   }
@@ -401,6 +416,7 @@ object SystemFacade extends Closeable with Logging {
     OpenedDbMap.foreach{ case (dbName: String, dbService: GraphDatabaseService) => dbService.close() }
     OpenedDbMap.clear()
   }
+
 
   override def close(): Unit = {
     if (status.get() == 1) return

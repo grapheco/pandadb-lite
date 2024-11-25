@@ -1,7 +1,8 @@
 import ClientTest.testConnectionPort
 import org.grapheco.lynx.LynxResult
 import org.grapheco.pandadb.PandaInstanceContext
-import org.grapheco.pandadb.client.PandaDBDrive
+import org.grapheco.pandadb.client.PandaDBDriver
+import org.grapheco.pandadb.server.PandaDBServer
 import org.grapheco.pandadb.test.TestUtils
 import org.junit._
 
@@ -17,18 +18,16 @@ import scala.concurrent.Future
  */
 
 object ClientTest {
-  PandaInstanceContext.setClientIPWhiteList(Some("127.0.0.1/32"))
-  val testConnectionPort = 7997
+  PandaInstanceContext.setClientIPWhiteList(Some("127.0.0.1/32, 159.226.226.16/32"))
+  val testConnectionPort = 7698
   val confPath: String = s"${TestUtils.getModuleRootPath}/testSpace/pandadb.conf"
   val pandaHomePath: String = s"${TestUtils.getModuleRootPath}/testSpace/testBase"
   PandaInstanceContext.initialize(confPath, pandaHomePath)
   val server: PandaDBServer = new PandaDBServer(testConnectionPort)
-  val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
   @BeforeClass
   def init(): Unit = {
     //start the server
     Future{server.start()}
-    Future{webServer.start()}
   }
 
   @AfterClass

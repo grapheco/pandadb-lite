@@ -230,7 +230,7 @@ public class DBServiceImpl implements DBService {
 
     @Override
     public boolean validateUser(String userName, String password) {
-        String channelId = java.util.UUID.randomUUID().toString();
+        String channelId = java.util.UUID.randomUUID().toString();//todo move to client
         return SystemFacade.authenticateUser(userName, password, channelId);
     }
 
@@ -244,7 +244,7 @@ public class DBServiceImpl implements DBService {
         TaskResult result = new TaskResult();
         try {
             // 在全局备份目录进行备份
-            String overallPath = backupPath + DEFAULT_DATA_BACKUP_OVERALL_SITUATION;
+            String overallPath = backupPath + DEFAULT_DATA_BACKUP_OVERALL_SITUATION;//todo buggy
             File overallFolder = new File(overallPath);
             if(overallFolder.exists()) {
                 // 如果存在，由于全量备份，所有需要删除原有文件后进行备份
@@ -287,7 +287,7 @@ public class DBServiceImpl implements DBService {
         try {
             // 在全局备份目录进行备份
             String overallPath = backupPath + DEFAULT_DATA_BACKUP_OVERALL_SITUATION;
-            File overallFolder = new File(overallPath);
+            File overallFolder = new File(overallPath);//todo buggy
             if(!overallFolder.exists()) {
                 overallFolder.mkdirs();
             }
@@ -350,12 +350,12 @@ public class DBServiceImpl implements DBService {
 
     private void restorePandaDB(String backupPath, String version) {
         //TODO 调用数据恢复, 数据恢复接口调用有问题
-        //SystemFacade.restore(backupPath, version);
+        SystemFacade.restore("default", backupPath, version);
     }
 
     private void backupPandaDB(String backupPath) {
         // TODO 添加dbName参数
-        SystemFacade.backup("default", backupPath, 3);
+        SystemFacade.backup("default", backupPath, 10);
     }
 
     private scala.collection.immutable.Map<String, scala.collection.Iterable<Tuple3<BackupInfo, String, String>>> backupListPandaDB(String backupPath) {

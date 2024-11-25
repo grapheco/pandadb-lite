@@ -123,6 +123,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
     val channelId = request.getChannelId
     logger.info(s"Auth request for user $name")
     val isPass = SystemFacade.authenticateUser(name, password, channelId)
+    logOperation("other", s"login ${if(isPass) "successfully" else "failed"} ")
     val token: String = if (isPass) {
       Jwts.builder.setSubject(s"$channelId,$name").signWith(SignatureAlgorithm.HS256, AuthConstants.JWT_SIGNING_KEY).compact
     } else {
@@ -135,6 +136,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def createDB(request: Query.createDBRequest, responseObserver: StreamObserver[Query.createDBResponse]): Unit = {
     val isSuccessful = SystemFacade.addDB(getUserName(), request.getDbName)
+    logOperation("other", s"create db ${request.getDbName} ${if(isSuccessful) "successfully" else "failed"} ")
     val response = Query.createDBResponse.newBuilder().setSuccess(isSuccessful).build()
     responseObserver.onNext(response)
     responseObserver.onCompleted()
@@ -142,6 +144,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def createUser(request: Query.createUserRequest, responseObserver: StreamObserver[Query.createUserResponse]): Unit = {
     val isSuccessful = getUserName() == "system" && SystemFacade.addUser(request.getUserName, request.getPasswd)
+    logOperation("other", s"create user ${request.getUserName} ${if(isSuccessful) "successfully" else "failed"} ")
     val response = Query.createUserResponse.newBuilder().setSuccess(isSuccessful).build()
     responseObserver.onNext(response)
     responseObserver.onCompleted()
@@ -157,20 +160,26 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def useDB(request: Query.UseDBRequest, responseObserver: StreamObserver[Query.UseDBResponse]): Unit = {
     val info = SystemFacade.useDB(getUserName(), request.getDbName, getChannelId())
-    val response = UseDBResponse.newBuilder().setPrivilege(info.map(_._2.toString).getOrElse("")).build()
+    val pri =info.map(_._2.toString).getOrElse("")
+    val response = UseDBResponse.newBuilder().setPrivilege(pri).build()
+    logOperation("other", s"use db ${request.getDbName} ${if(pri.nonEmpty) "successfully" else "failed"} ")
     responseObserver.onNext(response)
     responseObserver.onCompleted()
   }
 
   override def grantPrivilege(request: Query.grantPrivilegeRequest, responseObserver: StreamObserver[Query.grantPrivilegeResponse]): Unit = {
+    val pri = Privilege.withName(request.getPrivilege.toUpperCase)
     val isSuccessful = SystemFacade.grantPrivilege(getUserName(), request.getUserName, request.getDbName, Privilege.withName(request.getPrivilege.toUpperCase))
+    logOperation("other", s"grant privilege $pri to ${request.getUserName} on db ${request.getDbName} ${if(isSuccessful) "successfully" else "failed"} ")
     val response = Query.grantPrivilegeResponse.newBuilder().setSuccess(isSuccessful).build()
     responseObserver.onNext(response)
     responseObserver.onCompleted()
   }
 
   override def revokePrivilege(request: Query.revokePrivilegeRequest, responseObserver: StreamObserver[Query.revokePrivilegeResponse]): Unit = {
-    val isSuccessful = SystemFacade.revokePrivilege(getUserName(), request.getUserName, request.getDbName, Privilege.withName(request.getPrivilege.toUpperCase))
+    val pri = Privilege.withName(request.getPrivilege.toUpperCase)
+    val isSuccessful = SystemFacade.revokePrivilege(getUserName(), request.getUserName, request.getDbName, pri)
+    logOperation("other", s"revoke privilege $pri from ${request.getUserName} on db ${request.getDbName} ${if(isSuccessful) "successfully" else "failed"} ")
     val response = Query.revokePrivilegeResponse.newBuilder().setSuccess(isSuccessful).build()
     responseObserver.onNext(response)
     responseObserver.onCompleted()
@@ -178,6 +187,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   override def query(request: Query.QueryRequest,
                      responseObserver: StreamObserver[Query.QueryResponse]): Unit = {
+    logOperation("query", request.getStatement)
     try {
       val dbPri = getCurrentDBPrivilege
       if(dbPri.isEmpty) throw new Exception("no db can be used")
@@ -221,6 +231,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   }
 
   override def queryWithTransactionId(request: Query.QueryRequestWithId, responseObserver: StreamObserver[QueryResponse]): Unit = {
+    logOperation("query", request.getStatement)
     val txId = request.getTxId
     val dbPri = getCurrentDBPrivilege
     val thread = new Thread(() => {
@@ -268,6 +279,7 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
   }
 
   override def close(request: Query.TransactionCloseRequest, responseObserver: StreamObserver[Query.Empty]): Unit = {
+    logOperation("other", "java driver logout")
     val txId = request.getTxId
     txThread.getOrElse(txId, TrieMap.empty[Long, Thread]).foreach(kv => kv._2.interrupt())
     val channelId = request.getChannelId
@@ -333,6 +345,10 @@ object QueryServiceImpl extends PandaQueryServiceGrpc.PandaQueryServiceImplBase 
 
   private def getCurrentDb() = {
     getCurrentDBPrivilege.map(dbInfo => SystemFacade.getOrStartDBService(dbInfo._1))
+  }
+
+  private def logOperation(opType: String, action: String) = {
+    SystemFacade.logOperation(getUserName(), AuthConstants.USER_IP_KEY.get(), opType, action)
   }
 
   private def isWrite(queryString: String): Boolean ={//TODO fastfood to formal

@@ -32,6 +32,8 @@ public class SystemDetailTask implements TaskService {
     private static final long DELAY = 2;
 
     private static final TimeUnit UNIT = TimeUnit.MINUTES;
+    private static oshi.SystemInfo sysInfo = new oshi.SystemInfo();
+//    private static long mem = sysInfo.getHardware().getMemory().getTotal();
 
     @Override
     public ScheduledFuture<?> start(DBService db) {
@@ -84,9 +86,7 @@ public class SystemDetailTask implements TaskService {
 
     private void handleCPU(DBService db, String key) {
         try {
-            // 计算
-            CpuInfo cpuInfo = OshiUtil.getCpuInfo();
-            String usedPercent = String.format("%.2f", 100.0 - cpuInfo.getFree());
+            String usedPercent = String.format("%.2f", sysInfo.getHardware().getProcessor().getSystemCpuLoad(100) * 100);
 
             //存储
             db.saveWithTimeSerial(SYSTEM_CPU_CATALOG, key, usedPercent, Instant.now());
@@ -99,11 +99,7 @@ public class SystemDetailTask implements TaskService {
         try {
             // 计算
             // 原始数据单位是byte, 1KB = 1024byte 1MB = 1024KB
-            oshi.hardware.GlobalMemory memory = OshiUtil.getMemory();
-            double total = memory.getTotal() * 1.0 / 1024 / 1024;
-            double available = memory.getAvailable() * 1.0 / 1024 / 1024;
-
-            String usedPercent = String.format("%.2f", (total - available) * 100.0 / total);
+            String usedPercent = "0";// String.format("%.2f", sysInfo.getHardware().getMemory().getAvailable() / 100.0);
 
             //存储
             db.saveWithTimeSerial(SYSTEM_MEMORY_CATALOG, key, usedPercent, Instant.now());

@@ -7,6 +7,7 @@ import io.grpc.Metadata.ASCII_STRING_MARSHALLER
 import io.jsonwebtoken.SignatureAlgorithm
 import io.jsonwebtoken.security.Keys.secretKeyFor
 
+import java.net.InetAddress
 import javax.crypto.SecretKey
 
 object AuthConstants {
@@ -16,4 +17,5 @@ object AuthConstants {
   val AUTHORIZATION_METADATA_KEY: Metadata.Key[String] = Metadata.Key.of("Authorization", ASCII_STRING_MARSHALLER)
   val USER_CONTEXT_KEY: Key[String] = Context.key("userName")
   val CHANNEL_CONTEXT_KEY: Key[String] = Context.key("channelId")
+  val USER_IP_KEY: Key[InetAddress] = Context.key("userIp")
 }
