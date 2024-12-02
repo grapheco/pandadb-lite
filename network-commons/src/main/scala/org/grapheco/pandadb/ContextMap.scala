@@ -25,7 +25,7 @@ class ContextMap {
     try {
       _map(key).asInstanceOf[T]
     } catch {
-      case e: Exception => throw new Exception(s"Error to get ${key}")
+      case e: Exception => throw new ContextMapException(s"Error to get ${key}")
     }
 
   }

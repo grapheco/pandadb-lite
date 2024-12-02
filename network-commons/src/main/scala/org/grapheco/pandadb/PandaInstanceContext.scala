@@ -34,7 +34,12 @@ object PandaInstanceContext extends ContextMap {
   }
 
   def getPandaHome: String = {
-    super.get[String]("pandaHome")
+    try{
+      super.get[String]("pandaHome")
+    }catch {
+      case e: ContextMapException => System.getProperty("user.dir")
+      case e: Exception => throw e
+    }
   }
 
   def setDataPath(path: Option[String]): Unit = {
@@ -49,7 +54,12 @@ object PandaInstanceContext extends ContextMap {
   }
 
   def getDataPath: String = {
-    super.get[String]("dataPath")
+    try{
+      super.get[String]("dataPath")
+    }catch {
+      case e: ContextMapException => System.getProperty("user.dir") + "/data/graph.db"
+      case e: Exception => throw e
+    }
   }
 
   def setBackupDataPath(path: Option[String]): Unit = {
