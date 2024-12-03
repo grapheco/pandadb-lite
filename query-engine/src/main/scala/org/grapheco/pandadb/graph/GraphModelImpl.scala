@@ -667,7 +667,7 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
     override def removeNodesProperties(nodeIds: Iterator[LynxId], data: Array[LynxPropertyKey]): Iterator[Option[LynxNode]] = nodeIds.map {
       id =>
         data.foreach { key =>
-          nodeStore.nodeRemoveProperty(id.toLynxInteger.value, nodeLabelNameToId(key.value).get)
+          nodeStore.nodeRemoveProperty(id.toLynxInteger.value, nodePropNameToId(key.value).get)
         }
         nodeStore.getNodeById(id.toLynxInteger.v).map(mapNode)
     }

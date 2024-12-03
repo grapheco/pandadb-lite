@@ -53,17 +53,6 @@ class GraphBulkOperatorTest {
     tx1.close()
   }
 
-  @Test
-  def deleteRelationsByTypeTest(): Unit = {
-    val tx = embedded.beginTransaction()
-    tx.executeQuery(
-      """
-        |
-        |""".stripMargin)
-    tx.commit()
-    tx.close()
-  }
-
   @After
   def onStop(): Unit = {
     GraphBulkOperatorTest.db.close()

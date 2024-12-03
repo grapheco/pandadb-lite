@@ -13,8 +13,6 @@ object GraphFadeTest{
   var db: GraphDatabaseService = _
   var dbPath = TestUtils.getModuleRootPath+"/src/main/resources/testData/test.db"
 
-  PandaInstanceContext.initialize(confPath, dbPath)
-
   @BeforeClass
   def onStart(): Unit = {
     TestUtils.checkAndDeleteFolder(dbPath)
