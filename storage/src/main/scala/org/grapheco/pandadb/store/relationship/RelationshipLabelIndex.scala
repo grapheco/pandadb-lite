@@ -5,6 +5,7 @@ import org.grapheco.pandadb.store.meta.IdGenerator
 import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
+import org.rocksdb.WriteBatch
 
 /**
  * @Author: Airzihao
@@ -15,7 +16,7 @@ import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTran
 class RelationshipLabelIndex(rocksDB: RocksDBStorageTX) extends InternalTransactionalStore {
   def beginTransaction(transactionConfig: TransactionConfig): RelationshipLabelStoreTX = {
     val relLabelDb = rocksDB.beginTransaction(transactionConfig)
-    RelationshipLabelStoreTX(relLabelDb, new RelationshipLabelIndexTX(relLabelDb), new IdGenerator(relLabelDb, 200))
+    RelationshipLabelStoreTX(relLabelDb, new RelationshipLabelIndexTX(rocksDB, relLabelDb), new IdGenerator(relLabelDb, 200))
   }
   def close(): Unit = rocksDB.close()
 }
@@ -30,10 +31,28 @@ case class  RelationshipLabelStoreTX(relLabelDb: KeyValueDBTransaction,relations
   override def close(): Unit = relLabelDb.close()
 }
 
-class RelationshipLabelIndexTX(db:KeyValueDBTransaction){
+class RelationshipLabelIndexTX(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction){
   def set(labelId: TypeId, relId: RelationshipId): Unit = db.put(BaseSerializer.encodeLong(relId), BaseSerializer.encodeInt(labelId))
 
   def delete(relId: RelationshipId): Unit = db.delete(BaseSerializer.encodeLong(relId))
+
+  def delete(relIds: Seq[RelationshipId]): Unit = {
+    var index = 0
+    val writeBatch = new WriteBatch()
+    relIds.foreach(relId => {
+      writeBatch.delete(BaseSerializer.encodeLong(relId))
+      index += 1
+//      TODO Batch size can be configured
+      if(index == 800){
+        db.write(writeBatch)
+        writeBatch.clear()
+        index = 0
+      }
+    })
+    if(index > 0) db.write(writeBatch)
+    writeBatch.close()
+    rocksDB.compactRange(null, null)
+  }
 
   def getTypeId(relId: RelationshipId): Option[TypeId] = {
     val value = db.get(BaseSerializer.encodeLong(relId))

@@ -6,6 +6,7 @@ import org.grapheco.pandadb.store.storage.{KeyValueDBTransaction, RocksDBStorage
 import org.grapheco.pandadb.serializer.SpecialID._
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
 import org.grapheco.pandadb.util.LoanPattern
+import org.rocksdb.WriteBatch
 
 /**
  * @Author: Airzihao
@@ -66,6 +67,42 @@ class RelationshipPropertyTX(rocksDB: RocksDBStorageTX, db: KeyValueDBTransactio
     val endId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, Int.MaxValue)
     db.deleteRange(startId, endId, NodeSerializer.encodeShardKeyByLabel(typeId))
   }
+
+  def delete(idTypes: Seq[(RelationshipId, TypeId)]): Unit = {
+    val writeBatch = new WriteBatch()
+    val typeIdSet: scala.collection.mutable.Set[Int] = scala.collection.mutable.Set.empty[Int]
+    var index = 0
+
+    idTypes.foreach(idType => {
+      typeIdSet.add(idType._2)
+      val cfArray = NodeSerializer.encodeShardKeyByLabel(idType._2)
+
+      LoanPattern.withResource(db.newIterator(cfArray)){
+        iter => {
+          val prefix = BaseSerializer.encodeLong(idType._1)
+          iter.seek(prefix)
+          while (iter.isValid && iter.key().startsWith(prefix)){
+            writeBatch.delete(rocksDB.getCFHandler(cfArray), iter.key())
+            index += 1
+            iter.next()
+          }
+        }
+      }
+//      TODO Batch size can be configured
+      if(index == 800){
+        db.write(writeBatch)
+        writeBatch.clear()
+        index = 0
+      }
+    })
+    if(index > 0){
+      db.write(writeBatch)
+    }
+    writeBatch.close()
+    typeIdSet.foreach(typeId => rocksDB.compactRange(null, null, NodeSerializer.encodeShardKeyByLabel(typeId)))
+  }
+
+  def deleteRelationsByTypeId(typeId: TypeId): Unit = db.deleteByShard(NodeSerializer.encodeShardKeyByLabel(typeId))
 
   def deleteProperties(relationshipId: RelationshipId, typeId: TypeId): Unit = {
     val startId = RelationshipSerializer.encodeRelationshipPropKey(relationshipId, 1)

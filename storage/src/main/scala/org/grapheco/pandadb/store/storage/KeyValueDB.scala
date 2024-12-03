@@ -24,7 +24,7 @@ trait KeyValueDBTransaction{
   def get(key: Array[Byte], shardKey: Array[Byte]=null): Array[Byte]
   def put(key: Array[Byte], value: Array[Byte], shardKey: Array[Byte]=null):Unit
   def delete(key: Array[Byte], shardKey: Array[Byte]=null):Unit
-  def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]=null)
+  def deleteRange(startKey: Array[Byte], endKey: Array[Byte], shardKey: Array[Byte]=null)
   def newIterator(shardKey: Array[Byte] = null, keepAlive: Boolean = false):KeyValueIterator
 
   def isOpen: Boolean

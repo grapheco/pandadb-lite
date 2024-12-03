@@ -1,5 +1,7 @@
 package org.grapheco.pandadb.store.relationship
 
+import org.grapheco.pandadb.store.meta.TypeManager.TypeId
+
 /**
  * @Author: Airzihao
  * @Description:
@@ -51,6 +53,12 @@ trait RelationStoreSPI {
   def relationRemoveAllProperties(relationId: Long): Any;
 
   def deleteRelation(relationId: Long): Unit;
+
+  def deleteRelations(relationId: Seq[Long]): Unit
+
+  def deleteRelationType(relationId: Seq[Long]): Unit
+
+  def deleteRelationByTypeId(typeId: TypeId): Unit
 
   def findToNodeIds(fromNodeId: Long): Iterator[Long];
 

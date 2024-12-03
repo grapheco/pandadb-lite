@@ -4,6 +4,7 @@ import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, PathTriple}
 import org.grapheco.pandadb.facade.Direction.Direction
+import org.grapheco.pandadb.functions.GraphBulkOperator
 import org.grapheco.pandadb.graph.{GraphModelImpl, LazyPandaRelationship, PandaNode}
 import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsTransaction
@@ -27,6 +28,8 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
   private val pandaDBIndexManager: PandaDBIndexManager = new PandaDBIndexManager(indexTX, nodeStoreTX)
   private val graphModel: GraphModelImpl = new GraphModelImpl(databaseName, nodeStoreTX, relationStoreTX, pandaDBIndexManager, staticsStore, ()=>{}) //TODO! share across queries
   private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
+
+  graphModel.registerAnnotatedClassWithTransaction(new GraphBulkOperator(this))
 
   override def getState: TransactionState = {
     transactions.foreach(tx=>{
@@ -103,6 +106,7 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
     graphModel.deleteNodesSafely(nodesIDs, forced)
 
   override def deleteRelations(ids: Iterator[LynxId]): Unit = graphModel.deleteRelations(ids)
+  override def deleteRelationsByType(relType: String): Unit = graphModel.deleteRelationsByType(relType)
 
   override def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]] =
     graphModel.setNodesProperties(nodeIds, data, cleanExistProperties)

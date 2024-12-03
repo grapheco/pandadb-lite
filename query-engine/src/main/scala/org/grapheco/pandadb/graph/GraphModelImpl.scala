@@ -20,6 +20,7 @@ import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOI
 
 import scala.collection.parallel._
 import scala.collection.concurrent.TrieMap
+import scala.collection.mutable.ArrayBuffer
 
 /**
  * @ClassName PandaTransactionImpl
@@ -481,6 +482,27 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
         .map(_.connectLeft(path)).flatMap(p => extendPath(p, relationshipFilter, direction, steps - 1)).toIterator)
   }
 
+  def deleteRelationsByType(relType: String): Unit = {
+    val relTypeId = relationStore.getRelationTypeId(relType).get
+    val iterIds = relationStore.getRelationIdsByRelationType(relTypeId)
+    val idArray = new ArrayBuffer[Long]()
+    while (iterIds.hasNext){
+      idArray.append(iterIds.next())
+      //TODO batch size can be configured
+      if(idArray.length == 800000){
+        relationStore.deleteRelationType(idArray)
+        idArray.clear()
+      }
+    }
+    if(idArray.length > 0){
+      relationStore.deleteRelationType(idArray)
+    }
+    val typeCount = statisticsStore.getRelationTypeCount(relTypeId).getOrElse(0L)
+    statisticsStore.updateTask.decreaseRelationLabelCount(relTypeId, typeCount)
+    statisticsStore.updateTask.decreaseRelations(typeCount)
+    relationStore.deleteRelationByTypeId(relTypeId)
+  }
+
   /**
    * Return all relationships as PathTriple.
    *
@@ -521,15 +543,30 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
     }
 
     override def deleteRelations(ids: Iterator[LynxId]): Unit = {
-      ids.toSeq.distinct.foreach { id =>
+      val idArray = new ArrayBuffer[LynxId]()
+      while (ids.hasNext){
+        idArray.append(ids.next())
+        //TODO Batch size can be configured
+        if(idArray.length == 800000){
+          deleteRelations(idArray)
+          idArray.clear()
+        }
+      }
+      if(idArray.length > 0){
+        deleteRelations(idArray)
+      }
+    }
+
+    private def deleteRelations(ids: Seq[LynxId]): Unit = {
+      ids.foreach { id =>
         try {
           statisticsStore.updateTask.decreaseRelationLabelCount(relationStore.getRelationById(id.value.asInstanceOf[Long]).get.typeId, 1)
-          relationStore.deleteRelation(id.value.asInstanceOf[Long])
           statisticsStore.updateTask.decreaseRelations(1)
         } catch {
           case e: NoSuchElementException => throw new RelationshipNotFoundException(e.getMessage)
         }
       }
+      relationStore.deleteRelations(ids.map(_.value.asInstanceOf[Long]))
     }
 
     //TODO PDBMetaData information update
@@ -704,6 +741,7 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
     runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
     runner.registerAnnotatedClass(classOf[PandadbStatics])
   }
+  def registerAnnotatedClassWithTransaction(clazz: Any): Unit = runner.registerAnnotatedClassWithGraphModel(clazz)
 
   def cypher(query: String, param: Map[String, Any] = Map.empty[String, Any]): LynxResult = {
     try {

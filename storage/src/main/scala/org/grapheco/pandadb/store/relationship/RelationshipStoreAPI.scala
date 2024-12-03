@@ -1,5 +1,6 @@
 package org.grapheco.pandadb.store.relationship
 
+import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, TypeId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, PropertyNameStore, RelationshipTypeNameStore}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
@@ -199,6 +200,24 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
       inRelationStore.delete(relFT.get._1, typeId, relFT.get._2)
       outRelationStore.delete(relFT.get._1, typeId, relFT.get._2)
     }
+  }
+
+  override def deleteRelations(idSeq: Seq[Long]): Unit = {
+    val idTypes: Seq[(NodeId, TypeId)] = idSeq.map(id => (id, relationLabelStore.getTypeId(id).get))
+    val relFTs: Seq[(NodeId, TypeId, NodeId)] = idTypes.map(idType => (relationStore.getRelationWithoutProperty(idType._1, idType._2).get, idType._2))
+      .map(rel=>(rel._1._1, rel._2, rel._1._2))
+    relationLabelStore.delete(idSeq)
+    relationStore.delete(idTypes)
+    inRelationStore.delete(relFTs)
+    outRelationStore.delete(relFTs)
+  }
+
+  override def deleteRelationType(relationIds: Seq[Long]): Unit = relationLabelStore.delete(relationIds)
+
+  override def deleteRelationByTypeId(typeId: TypeId): Unit = {
+    relationStore.deleteRelationsByTypeId(typeId)
+    inRelationStore.deleteRelationsByTypeId(typeId)
+    outRelationStore.deleteRelationsByTypeId(typeId)
   }
 
   override def allRelations(withProperty: Boolean = false): Iterator[StoredRelationship] = {

@@ -66,12 +66,12 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
         tx.delete(getCFHandler(shardKey), key)
       }
 
-      override def deleteRange(key1: Array[Byte], key2: Array[Byte], shardKey: Array[Byte]): Unit = {
+      override def deleteRange(startKey: Array[Byte], endKey: Array[Byte], shardKey: Array[Byte]): Unit = {
         assert(tx.isOwningHandle)
         val cfHandle = getCFHandler(shardKey)
         val iter = tx.getIterator(readOptions, cfHandle)
-        iter.seek(key1)
-        while (iter.isValid && java.util.Arrays.compare(iter.key(),key2)<0){
+        iter.seek(startKey)
+        while (iter.isValid && java.util.Arrays.compare(iter.key(),endKey)<0){
           tx.delete(cfHandle, iter.key())
           iter.next()
         }
@@ -111,15 +111,23 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
 
       override def deleteByShard(shardKey: Array[Byte]): Unit = {
         assert(tx.isOwningHandle)
+        var index = 0
         val batch = new WriteBatch()
         val handle = getCFHandler(shardKey)
         val iter = tx.getIterator(readOptions, handle)
         iter.seekToFirst()
         while (iter.isValid){
           batch.delete(handle, iter.key())
+          index += 1
           iter.next()
+          if(index == 800){ //TODO batch Size can be configured
+            write(batch)
+            batch.clear()
+            index = 0
+          }
         }
-        write(batch)
+        if(index > 0) write(batch)
+        batch.close()
         rocksDB.compactRange(handle)
       }
 

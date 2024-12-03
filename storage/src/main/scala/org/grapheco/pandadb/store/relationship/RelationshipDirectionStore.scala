@@ -5,6 +5,7 @@ import org.grapheco.pandadb.store.meta.TypeManager._
 import org.grapheco.pandadb.store.relationship.RelationDirection.{Direction, IN}
 import org.grapheco.pandadb.store.storage.{KeyValueDB, KeyValueDBTransaction, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
+import org.rocksdb.WriteBatch
 
 import scala.collection.parallel._
 
@@ -61,6 +62,32 @@ extends InternalTransaction{
     if (DIRECTION == IN) db.delete(RelationshipSerializer.encodeDirectedRelationshipKey(toId, typeId, fromId),shardKey)
     else db.delete(RelationshipSerializer.encodeDirectedRelationshipKey(fromId, typeId, toId),shardKey)
   }
+
+  def delete(ids: Seq[(NodeId, TypeId, NodeId)]): Unit = {
+    val typeIdSet: scala.collection.mutable.Set[Int] = scala.collection.mutable.Set.empty[Int]
+    val writeBatch = new WriteBatch()
+    var index = 0
+    ids.foreach(id => {
+      typeIdSet.add(id._2)
+      val shardKey = rocksDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(id._2))
+      if (DIRECTION == IN) writeBatch.delete(shardKey, RelationshipSerializer.encodeDirectedRelationshipKey(id._3, id._2, id._1))
+      else writeBatch.delete(shardKey, RelationshipSerializer.encodeDirectedRelationshipKey(id._1, id._2, id._3))
+      index += 1
+      //TODO Batch size can be configured
+      if(index == 800){
+        db.write(writeBatch)
+        writeBatch.clear()
+        index = 0
+      }
+    })
+    if(index > 0){
+      db.write(writeBatch)
+    }
+    writeBatch.close()
+    typeIdSet.foreach(typeId => rocksDB.compactRange(null, null, NodeSerializer.encodeShardKeyByLabel(typeId)))
+  }
+
+  def deleteRelationsByTypeId(typeId: TypeId): Unit = db.deleteByShard(NodeSerializer.encodeShardKeyByLabel(typeId))
 
   def deleteRange(firstId: Long): Unit = {
     rocksDB.getShards().foreach(shardKey=>{

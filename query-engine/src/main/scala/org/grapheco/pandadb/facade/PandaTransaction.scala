@@ -59,6 +59,7 @@ abstract class PandaTransaction {
 
   def deleteNodesSafely(nodesIDs: Iterator[LynxId], forced: Boolean)
   def deleteRelations(ids: Iterator[LynxId]): Unit
+  def deleteRelationsByType(relType: String): Unit
   def setNodesProperties(nodeIds: Iterator[LynxId], data: Array[(String, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxNode]]
   def setNodesLabels(nodeIds: Iterator[LynxId], labels: Array[String]): Iterator[Option[LynxNode]]
   def setRelationshipsProperties(relationshipIds: Iterator[LynxId], data: Array[(String, LynxValue)], cleanExistProperties: Boolean): Iterator[Option[LynxRelationship]]
