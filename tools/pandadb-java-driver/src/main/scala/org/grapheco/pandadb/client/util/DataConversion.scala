@@ -69,6 +69,7 @@ object DataConversion extends Logging{
           case r: LynxRelationship => mapRelation(r).toJavaRelationship()
         }
       }).asJava
+      case r: LynxMap => mapToHashMap(r.value)
       case r: LynxNode => mapNode(r.value).toJPanda()
       case r: LynxRelationship => mapRelation(r.value).toJavaRelationship()
       case _ => deLynxValue(lynxValue).asInstanceOf[java.lang.Object]

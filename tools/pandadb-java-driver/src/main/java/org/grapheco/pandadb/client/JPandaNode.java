@@ -11,10 +11,7 @@ public class JPandaNode{
     public JPandaNode(long longId, List<String> labels, Map<String, Object> props) {
         this.longId = longId;
         this.labels = labels;
-        this.properties = props.entrySet().stream().collect(Collectors.toMap(
-                Map.Entry::getKey,
-                Map.Entry::getValue
-        ));
+        this.properties = props;
     }
 
     public Optional<Object> getProperty(String name) {
