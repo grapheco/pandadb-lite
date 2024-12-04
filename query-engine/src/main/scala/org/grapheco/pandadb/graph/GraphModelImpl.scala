@@ -117,6 +117,12 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
     nodeId
   }
 
+  def addNodeByBatch(iter: Iterator[Map[String, Any]], labels: Seq[String]): Unit = {
+    val count = nodeStore.addNodeByBatch(iter, labels)
+    statisticsStore.updateTask.increaseNodeCount(count)
+    labels.foreach(label => statisticsStore.updateTask.increaseNodeLabelCount(nodeLabelNameToId(label).get, count))
+  }
+
   def addRelation(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long = {
     val rid = id.getOrElse(relationStore.newRelationId())
     val labelId = relationStore.addRelationType(label)

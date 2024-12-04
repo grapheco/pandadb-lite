@@ -1,9 +1,9 @@
 package org.pandadb.FacadeTest
 
-import org.grapheco.pandadb.GraphDataBaseBuilder
+import org.grapheco.pandadb.{GraphDataBaseBuilder, PandaInstanceContext}
 import org.grapheco.pandadb.test.TestUtils
 import org.grapheco.pandadb.facade.GraphDatabaseService
-import org.junit.{After, BeforeClass, Test, Assert}
+import org.junit.{After, Assert, BeforeClass, Test}
 
 
 /**
@@ -70,6 +70,24 @@ class GraphBulkOperatorTest {
         |call db.export.json('Person', '$exportPath')
         |""".stripMargin).show()
     Assert.assertTrue(TestUtils.fileIsExists(exportPath+"/Person.json"))
+  }
+
+  @Test
+  def importCSVTest(): Unit = {
+    PandaInstanceContext.setPandaHome("/home/renhao/IdeaProjects/pandadb-lite/query-engine/src/main/resources")
+    val csvPath = s"/person.csv"
+    val tx = embedded.beginTransaction()
+    tx.executeQuery(
+      s"""
+        |call import.node.csv('$csvPath','\\\\|',['person'],['creationDate','id','firstName','lastName'])
+        |""".stripMargin).cache()
+    val result = tx.executeQuery(
+      """
+        |match (n:person) return count(n) as c
+        |""".stripMargin)
+    Assert.assertTrue(result.records().next().get("c").get.value.asInstanceOf[Long] == 41)
+    tx.commit()
+    tx.close()
   }
 
   @After

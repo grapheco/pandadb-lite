@@ -71,6 +71,8 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
 
   override def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = graphModel.addNode(id, labels, nodeProps)
 
+  override def addNodeByBatch(iter: Iterator[Map[String, Any]], labels: Seq[String]): Unit = graphModel.addNodeByBatch(iter, labels)
+
   override def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long =
     graphModel.addRelation(id, label, from, to, relProps)
 

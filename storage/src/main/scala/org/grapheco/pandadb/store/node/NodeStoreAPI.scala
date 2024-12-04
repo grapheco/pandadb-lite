@@ -203,6 +203,48 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
 
   override def addNode(nodeId: NodeId, labelIds: Array[Int], props: Map[Int, Any]): Unit = ???
 
+  override def addNodeByBatch(iter: Iterator[Map[String, Any]], labels: Seq[String]): Long = {
+    var index = 0
+    var count = 0L
+    val labelIds: Array[Int] = labels.map(addLabel(_)).toArray
+    labelIds.foreach(labelId => {
+      count = 0L
+      val shardKey = NodeSerializer.encodeShardKeyByLabel(labelId)
+      val cf = nodeDB.getCFHandler(shardKey)
+      val nodeWriteBatch = new WriteBatch()
+      val labelWriteBatch = new WriteBatch()
+      while(iter.hasNext){
+        val lastNodeId = newNodeId()
+        nodeWriteBatch.put(cf, NodeSerializer.encodeNodeKey(lastNodeId, PROP_LABEL_ID), BaseSerializer.encodeAny(labelIds))
+        labelWriteBatch.put(NodeSerializer.encodeNodeLabelKey(lastNodeId, labelId), Array.emptyByteArray)
+        count += 1
+        index += 1
+        val map = iter.next()
+        map.foreach(kv => {
+          nodeWriteBatch.put(cf, NodeSerializer.encodeNodeKey(lastNodeId, addPropertyKey(kv._1)), BaseSerializer.encodeAny(kv._2))
+          index += 1
+        })
+        //TODO Batch size can be configured
+        if(index == 800){
+          nodeStore.write(nodeWriteBatch)
+          nodeLabelStore.write(labelWriteBatch)
+          index = 0
+          nodeWriteBatch.clear()
+          labelWriteBatch.clear()
+        }
+      }
+      if(index > 0){
+        nodeStore.write(nodeWriteBatch)
+        nodeLabelStore.write(labelWriteBatch)
+      }
+      nodeWriteBatch.close()
+      labelWriteBatch.close()
+      nodeDB.compactRange(null, null, shardKey)
+      nodeLabelDB.compactRange(null, null)
+    })
+    count
+  }
+
   override def allNodes(): Iterator[StoredNodeWithProperty] = nodeStore.all()
   override def nodesCount: Long = nodeLabelStore.getNodesCount
 
@@ -221,10 +263,12 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
 
   override def deleteNodes(nodeIDs: Iterator[NodeId]): Int = {
     var size = 0
+    val labelIdSet = scala.collection.mutable.Set.empty[Int]
     val nodesWB = new WriteBatch()
     val labelWB = new WriteBatch()
     nodeIDs.foreach(nid => {
       val labelIds = nodeLabelStore.getAll(nid)
+      labelIds.foreach(labelId => labelIdSet.add(labelId))
       val node = nodeStore.get(nid, labelIds(0))
       var props = Map.empty[Int, Array[Byte]]
       if (node.isDefined) {
@@ -239,11 +283,11 @@ class NodeStoreTransactionAPI(nodeStore: NodeStoreTransaction, nodeLabelTX: Node
         labelWB.delete(NodeSerializer.encodeNodeLabelKey(nid, lid))
       })
     })
-//    nodeDB.write(writeOptions, nodesWB) //TODO Important! to guarantee atomic
-//    nodeLabelDB.write(writeOptions, labelWB) //TODO Important! to guarantee atomic
     nodeStore.write(nodesWB)
     nodeLabelStore.write(labelWB)
-    nodeDB.compactRange(null, null)
+    labelIdSet.foreach(labelId => {
+      nodeDB.compactRange(null, null, NodeSerializer.encodeShardKeyByLabel(labelId))
+    })
     nodeLabelDB.compactRange(null, null)
     size
   }
