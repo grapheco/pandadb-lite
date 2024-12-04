@@ -34,7 +34,7 @@ object ClientTest {
   def after(): Unit = {
     server.shutdown
     val dbFile: File = new File(pandaHomePath)
-    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(pandaHomePath)
+    if(dbFile.exists()) TestUtils.checkAndDeleteFile(pandaHomePath)
   }
 }
 class ClientTest {

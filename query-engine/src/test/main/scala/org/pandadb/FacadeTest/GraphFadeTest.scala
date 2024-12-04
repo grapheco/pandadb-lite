@@ -15,7 +15,7 @@ object GraphFadeTest{
 
   @BeforeClass
   def onStart(): Unit = {
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     var script = Array(s"--db-path=${dbPath}", s"--delimeter=|", s"--array-delimeter=;")
     val commentDataPath = "--nodes=" + s"${TestUtils.getModuleRootPath}/src/main/resources/testData/comment.csv"
     val personDataPath = "--nodes=" + s"${TestUtils.getModuleRootPath}/src/main/resources/testData/person.csv"

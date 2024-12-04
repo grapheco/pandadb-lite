@@ -23,7 +23,7 @@ class RocksDBStorageTXTest {
   @Test
   def rollBackTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
@@ -37,13 +37,13 @@ class RocksDBStorageTXTest {
     tx1.commit()
     tx1.close()
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def commitTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"))
@@ -57,13 +57,13 @@ class RocksDBStorageTXTest {
     tx1.commit()
     tx1.close()
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def writeLockTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
@@ -94,13 +94,13 @@ class RocksDBStorageTXTest {
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def allTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
     val tx = db.beginTransaction()
     tx.put(BaseSerializer.encodeLong(1L), BaseSerializer.encodeAny("a"), NodeSerializer.encodeShardKeyByLabel(1))
@@ -117,14 +117,14 @@ class RocksDBStorageTXTest {
     tx.commit()
     tx.close()
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def writeOrDeleteSimultaneously(): Unit = {
     //Simultaneously modify a KV, and the final result is random
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
@@ -169,13 +169,13 @@ class RocksDBStorageTXTest {
     Await.result(f4, Duration.Inf)
     Await.result(f5, Duration.Inf)
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def readAndWrite(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
@@ -214,13 +214,13 @@ class RocksDBStorageTXTest {
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def dirtyRead(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx1.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val f1 = Future{
@@ -262,7 +262,7 @@ class RocksDBStorageTXTest {
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
@@ -270,7 +270,7 @@ class RocksDBStorageTXTest {
     import scala.concurrent.ExecutionContext.Implicits.global
     var indexingQueue = Future(0)
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
     val batch = new WriteBatch()
     val tx1 = db.beginTransaction()

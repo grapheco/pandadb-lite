@@ -25,7 +25,7 @@ object SystemFacadeTest{
   @AfterClass
   def after(): Unit = {
     val dbFile: File = new File(dbPath)
-    if(dbFile.exists()) TestUtils.checkAndDeleteFolder(dbPath)
+    if(dbFile.exists()) TestUtils.checkAndDeleteFile(dbPath)
   }
 }
 

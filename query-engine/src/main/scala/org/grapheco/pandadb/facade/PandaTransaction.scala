@@ -43,6 +43,7 @@ abstract class PandaTransaction {
 
   def allNodes(): Iterator[LynxNode]
   def nodes(nodeFilter: NodeFilter): Iterator[LynxNode]
+  def getNodeByLabel(label: String): Iterator[PandaNode]
 
   def allRelationships(): Iterator[PathTriple]
   def relationships(relationshipFilter: RelationshipFilter): Iterator[PathTriple]

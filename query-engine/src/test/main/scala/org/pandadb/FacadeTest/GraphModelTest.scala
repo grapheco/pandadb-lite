@@ -12,7 +12,7 @@ object GraphModelTest{
 
   @BeforeClass
   def onStart(): Unit = {
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }

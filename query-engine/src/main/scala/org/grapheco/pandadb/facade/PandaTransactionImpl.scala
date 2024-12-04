@@ -82,7 +82,7 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
 
   override def nodes(nodeFilter: NodeFilter): Iterator[LynxNode] = graphModel.nodes(nodeFilter)
 
-  def getNodeByLabel(label: String): Iterator[PandaNode] = graphModel.getNodeByLabel(label)
+  override def getNodeByLabel(label: String): Iterator[PandaNode] = graphModel.getNodeByLabel(label)
 
   override def allRelationships(): Iterator[PathTriple] = graphModel.relationships()
 

@@ -24,7 +24,7 @@ class RepeatableReadTXTest {
   @Test
   def Repeatable(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val tx = db.beginTransaction()
@@ -77,13 +77,13 @@ class RepeatableReadTXTest {
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
   @Test
   def writeConflictTest(): Unit = {
     val dbPath = TestUtils.getModuleRootPath+"/src/test/testInput/tx.db"
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     val db = RocksDBStorageFactory.getTXDB(dbPath)
 
     val tx = db.beginTransaction()
@@ -131,7 +131,7 @@ class RepeatableReadTXTest {
     Await.result(f2, Duration.Inf)
     Await.result(f3, Duration.Inf)
     db.close()
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
   }
 
 

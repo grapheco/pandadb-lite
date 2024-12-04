@@ -18,7 +18,7 @@ object GraphBulkOperatorTest{
 
   @BeforeClass
   def onStart(): Unit = {
-    TestUtils.checkAndDeleteFolder(dbPath)
+    TestUtils.checkAndDeleteFile(dbPath)
     db = GraphDataBaseBuilder.newEmbeddedDatabase(dbPath)
   }
 }
@@ -51,6 +51,25 @@ class GraphBulkOperatorTest {
     Assert.assertTrue(count_d2 == 0L)
     tx1.commit()
     tx1.close()
+  }
+
+  @Test
+  def exportJsonTest(): Unit = {
+    val tx = embedded.beginTransaction()
+    val range = (1 to 100).toList
+    range.foreach(id =>{
+      tx.executeQuery(
+        s"""
+           |create (n:Person{id:$id})-[r:workAt]-(m:Org{id:$id})
+           |""".stripMargin)
+    })
+    val exportPath = s"${TestUtils.getModuleRootPath}/data/"
+    TestUtils.checkAndDeleteFile(exportPath+"/Person.json")
+    tx.executeQuery(
+      s"""
+        |call db.export.json('Person', '$exportPath')
+        |""".stripMargin).show()
+    Assert.assertTrue(TestUtils.fileIsExists(exportPath+"/Person.json"))
   }
 
   @After
