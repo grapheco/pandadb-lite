@@ -55,7 +55,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @Modified By:
  */
 public class PandaDBWebServer {
-    private GraphDatabaseService db = SystemFacade.getOrStartDBService("default");
+    private GraphDatabaseService db = SystemFacade.getOrStartDBService("default");// todo change based on user login info
     private int port;
     private String webPath;
 
@@ -127,7 +127,6 @@ public class PandaDBWebServer {
                                         response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*");
                                     }
                                     if(uri.equals("/file")){
-                                        PandaInstanceContext.setPandaHome(System.getProperty("user.dir") + "/Unstructured");
                                         String contentType = req.headers().get(HttpHeaderNames.CONTENT_TYPE);
 
                                         // upload file
@@ -142,7 +141,7 @@ public class PandaDBWebServer {
                                                         Attribute attr = (Attribute) d;
                                                         if (attr.getName().equals("uploadDir")) {
                                                             String dirPath = attr.getValue();
-                                                            uploadDir = new File(PandaInstanceContext.getPandaHome() + "/" + dirPath);
+                                                            uploadDir = new File(PandaInstanceContext.getPandaHome() + "/Unstructured/" + dirPath);
                                                             if (!uploadDir.exists()) {
                                                                 uploadDir.mkdirs();
                                                             }

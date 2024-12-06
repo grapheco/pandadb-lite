@@ -28,7 +28,8 @@ object PandaDBStarter extends Logging {
     PandaInstanceContext.initialize(args(0), args(1) )
     logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
-    val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
+    val webPath = new java.io.File(getClass.getProtectionDomain.getCodeSource.getLocation.getPath).getParentFile.getParent+"/web"
+    val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, webPath)
     val serverFuture = Future {
       try {
         server.start()

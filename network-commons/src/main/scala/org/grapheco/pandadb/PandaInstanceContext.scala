@@ -29,7 +29,7 @@ object PandaInstanceContext extends ContextMap {
 
   def getAIPMClientIP[String]: String = super.get[String]("aipmIP")
 
-  def setPandaHome(path: String): Unit = {
+  private def setPandaHome(path: String): Unit = {
     super.put("pandaHome", path)
   }
 

@@ -7,15 +7,15 @@
     <groupId>org.grapheco</groupId>
     <artifactId>PandaDB-Embedded</artifactId>
     <packaging>pom</packaging>
-    <version>0.5.1</version>
+    <version>0.5.2</version>
     <modules>
-        <module>query-engine</module>
         <module>network-commons</module>
-        <module>server</module>
+        <module>plugin</module>
         <module>storage</module>
+        <module>query-engine</module>
+        <module>server</module>
         <module>tools</module>
         <module>packaging</module>
-        <module>plugin</module>
         <module>blob</module>
     </modules>
 
@@ -31,7 +31,7 @@
         <junit.version>4.13.1</junit.version>
         <rocksdb.version>9.2.1</rocksdb.version>
         <scala-logging.version>3.8.0</scala-logging.version>
-        <lynx.version>0.6.7</lynx.version>
+        <lynx.version>0.6.8</lynx.version>
         <minio.version>8.4.3</minio.version>
         <yitter-idgenerator.version>1.0.6</yitter-idgenerator.version>
     </properties>
