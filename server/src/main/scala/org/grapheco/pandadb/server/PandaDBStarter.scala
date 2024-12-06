@@ -4,8 +4,7 @@ import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.server.web.PandaDBWebServer
 import org.grapheco.pandadb.util.Logging
 
-import java.io.{File, FileReader}
-import java.util.Properties
+import org.grapheco.pandadb.raft.PandaRpcServer
 import scala.concurrent.{Await, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
@@ -24,11 +23,18 @@ object PandaDBStarter extends Logging {
       started by script of pandadb.sh
       args(0): pandadb.conf file path
      */
+
     if (args.length < 1) sys.error("Need conf file path.")
     PandaInstanceContext.initialize(args(0), args(1) )
+
     logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
     val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
+
+    if(PandaInstanceContext.getHaNodes().split(";").length > 1){
+      val raftSever = new PandaRpcServer(PandaInstanceContext.getHaPort)
+      raftSever.start()
+    }
     val serverFuture = Future {
       try {
         server.start()

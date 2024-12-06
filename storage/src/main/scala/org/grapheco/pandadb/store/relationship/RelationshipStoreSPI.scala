@@ -54,9 +54,9 @@ trait RelationStoreSPI {
 
   def deleteRelation(relationId: Long): Unit;
 
-  def deleteRelations(relationId: Seq[Long]): Unit
+  def deleteRelations(relationIds: scala.collection.Seq[Long]): Unit
 
-  def deleteRelationType(relationId: Seq[Long]): Unit
+  def deleteRelationType(relationIds: scala.collection.Seq[Long]): Unit
 
   def deleteRelationByTypeId(typeId: TypeId): Unit
 
@@ -76,9 +76,9 @@ trait RelationStoreSPI {
 
   def allRelations(withProperty: Boolean = false): Iterator[StoredRelationship]
 
-  def findOutRelations(fromNodeId: Seq[Long]): Iterator[StoredRelationship]
+  def findOutRelations(fromNodeId: scala.collection.Seq[Long]): Iterator[StoredRelationship]
 
-  def findInRelations(toNodeId: Seq[Long]): Iterator[StoredRelationship]
+  def findInRelations(toNodeId: scala.collection.Seq[Long]): Iterator[StoredRelationship]
 
   def findOutRelationsWithType(keys: (Long, Int)*): Iterator[StoredRelationship]
 

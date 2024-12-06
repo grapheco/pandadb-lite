@@ -3,7 +3,7 @@ package org.grapheco.pandadb.store.storage
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.transaction.{IsolationLevel, TransactionConfig, TransactionState}
 import org.grapheco.pandadb.store.transaction.TransactionState.ROLLEDBACK
-import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, ReadOptions, RocksIterator, Transaction, TransactionDB, TransactionOptions, WriteBatch, WriteOptions}
+import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, ReadOptions, RocksIterator, Transaction, TransactionDB, TransactionLogIterator, TransactionOptions, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.mutable.ListBuffer
@@ -22,6 +22,12 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
   userColumnFamilyHandles.foreach(handler=> cfHandlers.put(decodeShardKey(handler.getName), handler))
 
   def getShards(): Array[Array[Byte]] = cfHandlers.values().toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
+
+  private var currentSeqNumber: Long = 1L
+  def setCurrentSeqNumber(seqNum: Long): Unit = currentSeqNumber = seqNum
+  def getCurrentSeqNumber(): Long = currentSeqNumber
+  def getLatestSequenceNumber = rocksDB.getLatestSequenceNumber
+  def getWalIter(seqNumber: Long = currentSeqNumber): TransactionLogIterator = rocksDB.getUpdatesSince(seqNumber)
 
   def beginTransaction(transactionConfig: TransactionConfig = TransactionConfig.builder().build()): KeyValueDBTransaction = {
     val readOptions = transactionConfig.readOptions

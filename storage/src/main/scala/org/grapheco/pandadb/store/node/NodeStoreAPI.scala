@@ -5,7 +5,7 @@ import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
 import org.grapheco.pandadb.store.meta.TypeManager.{LabelId, NodeId, PropertyId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, NodeLabelNameStore, PropertyNameStore}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorage, RocksDBStorageFactory, RocksDBStorageTX}
 import org.rocksdb.{ColumnFamilyHandle, WriteBatch, WriteOptions}
 
 import scala.collection.mutable
@@ -33,10 +33,11 @@ class NodeStoreAPI(nodeDBPath: String, nodeDBConfigPath: String,
   private val nodeStore = new NodeStore(nodeDB)
   private val nodeLabelDB = RocksDBStorageFactory.getTXDB(nodeLabelDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val nodeLabelStore = new NodeLabelStore(nodeLabelDB)
-  private val nodeLabelNameStore = new NodeLabelNameStore(nodeMetaDB)
-  private val propertyNameStore = new PropertyNameStore(nodeMetaDB)
+  val nodeLabelNameStore = new NodeLabelNameStore(nodeMetaDB)
+  val propertyNameStore = new PropertyNameStore(nodeMetaDB)
 
   def getDBs(): Map[String, RocksDBStorageTX] = Map("nodeDB" -> nodeDB, "nodeLabelDB" -> nodeLabelDB)
+  def getNodeMetaDB: RocksDBStorage = nodeMetaDB.asInstanceOf[RocksDBStorage]
 
   def allLabels(): Array[String] = nodeLabelNameStore.mapString2Int.keys.toArray
   def allLabelIds(): Array[Int] = nodeLabelNameStore.mapInt2String.keys.toArray

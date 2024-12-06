@@ -50,7 +50,7 @@ object StatisticsStoreAPI {
   }
 }
 
-class StatisticsStoreAPI(db: RocksDBStorage, nodeStore: NodeStoreAPI, relationshipStore: RelationshipStoreAPI) extends Logging {
+class StatisticsStoreAPI(val db: RocksDBStorage, nodeStore: NodeStoreAPI, relationshipStore: RelationshipStoreAPI) extends Logging {
 
   private final val _allNodesCount: AtomicLong = new AtomicLong(-1)
   private final val _allRelationCount: AtomicLong = new AtomicLong(-1)

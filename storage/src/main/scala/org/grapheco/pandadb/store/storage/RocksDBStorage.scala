@@ -1,7 +1,7 @@
 package org.grapheco.pandadb.store.storage
 
 import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, RocksDB, WriteBatch, WriteOptions}
+import org.rocksdb.{ColumnFamilyDescriptor, ColumnFamilyHandle, ColumnFamilyOptions, FlushOptions, RocksDB, TransactionLogIterator, WriteBatch, WriteOptions}
 
 import java.util.concurrent.ConcurrentHashMap
 
@@ -14,6 +14,12 @@ class RocksDBStorage(val rocksDB: RocksDB, cfOptions:ColumnFamilyOptions, column
   userColumnFamilyHandles.foreach(handler => cfHandlers.put(decodeShardKey(handler.getName), handler))
 
   def getShards(): Array[Array[Byte]] = cfHandlers.values().toArray.map(_.asInstanceOf[ColumnFamilyHandle].getName)
+
+  private var currentSeqNumber: Long = 1L
+  def setCurrentSeqNumber(seqNum: Long): Unit = currentSeqNumber = seqNum
+  def getCurrentSeqNumber(): Long = currentSeqNumber
+  def getLatestSequenceNumber = rocksDB.getLatestSequenceNumber
+  def getWalIter(seqNumber: Long = currentSeqNumber): TransactionLogIterator = rocksDB.getUpdatesSince(seqNumber)
 
   private def decodeShardKey(cfName: Array[Byte]): Any = {
     if (cfName.length == 4) return NodeSerializer.decodeShardKey2LabelId(cfName)

@@ -1,13 +1,11 @@
 package org.grapheco.pandadb.storage
 
-import org.grapheco.pandadb.serializer.{BaseSerializer, NodeSerializer}
-import org.grapheco.pandadb.store.storage.{RocksDBStorage, RocksDBStorageFactory}
-import org.grapheco.pandadb.store.transaction
+import org.grapheco.pandadb.serializer.BaseSerializer
+import org.grapheco.pandadb.store.storage.RocksDBStorageFactory
 import org.grapheco.pandadb.store.transaction.{IsolationLevel, TransactionConfig}
 import org.grapheco.pandadb.test.TestUtils
 import org.junit.Assert
 import org.junit.jupiter.api.Test
-import org.rocksdb.WriteBatch
 
 import scala.concurrent._
 import scala.concurrent.ExecutionContext.Implicits.global

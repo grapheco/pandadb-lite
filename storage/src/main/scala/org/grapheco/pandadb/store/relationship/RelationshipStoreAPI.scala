@@ -2,10 +2,8 @@ package org.grapheco.pandadb.store.relationship
 
 import org.grapheco.pandadb.store.meta.TypeManager.{NodeId, TypeId}
 import org.grapheco.pandadb.store.meta.{DBNameMap, PropertyNameStore, RelationshipTypeNameStore}
-import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorageFactory, RocksDBStorageTX}
+import org.grapheco.pandadb.store.storage.{KeyValueDB, RocksDBConfigBuilder, RocksDBStorage, RocksDBStorageFactory, RocksDBStorageTX}
 import org.grapheco.pandadb.store.transaction.{InternalTransaction, InternalTransactionalStore, TransactionConfig}
-
-import scala.collection.mutable
 
 /**
  * @Author: Airzihao
@@ -40,8 +38,8 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   private val relationLabelDB = RocksDBStorageFactory.getTXDB(relationLabelDBPath, rocksDBConfigBuilder = rocksDBConfigBuilder)
   private val relationLabelStore = new RelationshipLabelIndex(relationLabelDB)
 
-  private val relationshipTypeNameStore = new RelationshipTypeNameStore(metaDB)
-  private val propertyNameStore = new PropertyNameStore(metaDB)
+  val relationshipTypeNameStore = new RelationshipTypeNameStore(metaDB)
+  val propertyNameStore = new PropertyNameStore(metaDB)
 
   def allRelationTypes(): Array[String] = relationshipTypeNameStore.mapString2Int.keys.toArray
   def allRelationTypeIds(): Array[Int] = relationshipTypeNameStore.mapInt2String.keys.toArray
@@ -73,7 +71,7 @@ class RelationshipStoreAPI(relationDBPath: String, relationConfigPath: String,
   }
 
   def getDBs: Map[String, RocksDBStorageTX] = Map("relationDB" -> relationDB, "inRelationDB" -> inRelationDB, "outRelationDB" -> outRelationDB, "relationTypeDB" -> relationLabelDB)
-
+  def getMetaDB: RocksDBStorage = metaDB.asInstanceOf[RocksDBStorage]
 }
 
 class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransaction
@@ -202,17 +200,17 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
     }
   }
 
-  override def deleteRelations(idSeq: Seq[Long]): Unit = {
-    val idTypes: Seq[(NodeId, TypeId)] = idSeq.map(id => (id, relationLabelStore.getTypeId(id).get))
+  override def deleteRelations(relationIds: scala.collection.Seq[NodeId]): Unit = {
+    val idTypes: Seq[(NodeId, TypeId)] = relationIds.map(id => (id, relationLabelStore.getTypeId(id).get))
     val relFTs: Seq[(NodeId, TypeId, NodeId)] = idTypes.map(idType => (relationStore.getRelationWithoutProperty(idType._1, idType._2).get, idType._2))
       .map(rel=>(rel._1._1, rel._2, rel._1._2))
-    relationLabelStore.delete(idSeq)
+    relationLabelStore.delete(relationIds)
     relationStore.delete(idTypes)
     inRelationStore.delete(relFTs)
     outRelationStore.delete(relFTs)
   }
 
-  override def deleteRelationType(relationIds: Seq[Long]): Unit = relationLabelStore.delete(relationIds)
+  override def deleteRelationType(relationIds: scala.collection.Seq[NodeId]): Unit = relationLabelStore.delete(relationIds)
 
   override def deleteRelationByTypeId(typeId: TypeId): Unit = {
     relationStore.deleteRelationsByTypeId(typeId)
@@ -225,11 +223,11 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
     else inRelationStore.all()
   }
 
-  override def findOutRelations(fromNodeId: Seq[Long]): Iterator[StoredRelationship] = {
+  override def findOutRelations(fromNodeId: scala.collection.Seq[Long]): Iterator[StoredRelationship] = {
     outRelationStore.getRelations(fromNodeId: _*)
   }
 
-  override def findInRelations(toNodeId: Seq[Long]): Iterator[StoredRelationship] = {
+  override def findInRelations(toNodeId: scala.collection.Seq[Long]): Iterator[StoredRelationship] = {
     inRelationStore.getRelations(toNodeId: _*)
   }
 

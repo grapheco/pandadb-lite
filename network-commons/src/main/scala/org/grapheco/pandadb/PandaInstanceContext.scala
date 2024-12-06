@@ -76,6 +76,26 @@ object PandaInstanceContext extends ContextMap {
     super.get[String]("backupDataPath")
   }
 
+  def setHaNodes(ips: Option[String]): Unit = {
+    super.put("haNodes", ips.get)
+  }
+
+  def getHaNodes(): String = {
+    super.get[String]("haNodes")
+  }
+
+  def setHaPort(port: Option[Int]): Unit = {
+    if(port.isEmpty){
+      super.put("haPort", 7601)
+    }else{
+      super.put("haPort", port.get)
+    }
+  }
+
+  def getHaPort: Int = {
+    super.get[Int]("haPort")
+  }
+
   def setPort(port: Option[Int]): Unit = {
     if(port.isEmpty){
       super.put("bindPort", 7600)
@@ -100,13 +120,6 @@ object PandaInstanceContext extends ContextMap {
   def getWebPort: Int = {
     super.get[Int]("webPort")
   }
-//
-//  def getObject(dbNmae: String, objectName: String): Object = {
-//    super.get[Object](s"$dbNmae/$objectName")
-//  }
-//  def setObject(dbNmae: String, objectName: String, instance: Object): Unit ={
-//    super.put[Object](s"$dbNmae/$objectName", instance)
-//  }
 
   def setPrivateKeyFilePath(path: String): Unit = {
     super.put("privateKeyFilePath", path)
@@ -144,6 +157,8 @@ object PandaInstanceContext extends ContextMap {
     PandaInstanceContext.setPandaHome(homePath)
     val props: Properties = new Properties()
     props.load(new FileReader(new File(configFilePath)))
+    PandaInstanceContext.setHaPort(Option(props.getProperty("haPort")).map(_.toInt))
+    PandaInstanceContext.setHaNodes(Option(props.getProperty("haNodes")))
     PandaInstanceContext.setDataPath(Option(props.getProperty("datapath")))
     PandaInstanceContext.setBackupDataPath(Option(props.getProperty("backupDataPath")))
     PandaInstanceContext.setPort(Option(props.getProperty("port")).map(_.toInt))

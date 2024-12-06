@@ -27,6 +27,8 @@ class RocksDBConfigBuilder(rocksFile: Option[File]) extends Logging{
       .setCacheIndexAndFilterBlocks(true)
 
     options
+      .setWalTtlSeconds(86400) // Set the survival time of wal to one day
+      .setWalSizeLimitMB(1024)
       .setTableFormatConfig(tableConfig)
       .setCreateIfMissing(true)
       .setCompressionType(CompressionType.LZ4_COMPRESSION)

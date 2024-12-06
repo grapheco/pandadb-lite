@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+option java_package = "org.grapheco.pandadb.network";
+
+package org.grapheco.pandadb.network;
+import "google/protobuf/any.proto";
+
+service PandaRaftService {
+  rpc requestVote (VoteRequest) returns (VoteResponse){}
+  rpc getHeart (HeartRequest) returns (HeartResponse) {}
+  rpc sentData (DataRequest) returns (stream DataResponse) {}
+}
+
+message VoteRequest{
+  int32 term = 1;
+  string candidateId = 2;
+}
+
+message VoteResponse{
+  int32 boolean = 1;
+}
+
+message HeartRequest{
+  int64 nodeDBSeq = 1;
+  int64 nodeLabelDBSeq = 2;
+  int64 nodeMetaDbSeq = 3;
+  int64 relationDBSeq = 4;
+  int64 inRelationDBSeq = 5;
+  int64 outRelationDBSeq = 6;
+  int64 relationTypeDBSeq = 7;
+  int64 relMetaDBSeq = 8;
+  int64 indexDBSeq = 9;
+  int64 indexMetaSeq = 10;
+  int64 statisticsDBSeq = 11;
+  string candidateId = 12;
+}
+
+message HeartResponse{
+  int32 res = 1;
+}
+
+message DataRequest{
+  int64 nodeDBSeq = 1;
+  int64 nodeLabelDBSeq = 2;
+  int64 nodeMetaDBSeq = 3;
+  int64 relationDBSeq = 4;
+  int64 inRelationDBSeq = 5;
+  int64 outRelationDBSeq = 6;
+  int64 relationTypeDBSeq = 7;
+  int64 relMetaDBSeq = 8;
+  int64 indexDBSeq = 9;
+  int64 indexMetaSeq = 10;
+  int64 statisticsDBSeq = 11;
+}
+
+message DataResponse{
+  map<string, bytes> DBBytes = 1;
+}
