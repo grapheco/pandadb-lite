@@ -29,8 +29,9 @@ object PandaDBStarter extends Logging {
 
     logger.info("starting...")
     val server: PandaDBServer = new PandaDBServer(PandaInstanceContext.getPort)
-    val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, PandaInstanceContext.getPandaHome+"/web")
-
+    val webPath = new java.io.File(getClass.getProtectionDomain.getCodeSource.getLocation.getPath).getParentFile.getParent+"/web"
+    logger.info(s"web dir is: $webPath")
+    val webServer: PandaDBWebServer = new PandaDBWebServer(PandaInstanceContext.getWebPort, webPath)
     if(PandaInstanceContext.getHaNodes().split(";").length > 1){
       val raftSever = new PandaRpcServer(PandaInstanceContext.getHaPort)
       raftSever.start()
