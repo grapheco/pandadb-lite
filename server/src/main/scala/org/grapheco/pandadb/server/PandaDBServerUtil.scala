@@ -85,7 +85,7 @@ object PandaDBServerUtil {
         hashMap
       }
       case e: LynxList => {
-        e.value.map(lynxValueToJsonObject)
+        e.value.map(lynxValueToJsonObject).asJava
       }
       case e: AnyType => {
         val jo = new util.HashMap[String, String]()
