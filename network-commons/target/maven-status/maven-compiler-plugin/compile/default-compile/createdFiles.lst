@@ -31,8 +31,8 @@ org/grapheco/pandadb/network/Query$createDBRequestOrBuilder.class
 org/grapheco/pandadb/network/Query$createUserRequestOrBuilder.class
 org/grapheco/pandadb/network/Raft$DataResponse$1.class
 org/grapheco/pandadb/network/Query$grantPrivilegeRequestOrBuilder.class
-org/grapheco/pandadb/network/Raft$HeartResponse$Builder.class
 org/grapheco/pandadb/network/PandaRaftServiceGrpc$PandaRaftServiceImplBase.class
+org/grapheco/pandadb/network/Raft$HeartResponse$Builder.class
 org/grapheco/pandadb/network/Query$createUserResponse.class
 org/grapheco/pandadb/network/Query$UseDBRequest$1.class
 org/grapheco/pandadb/network/Query$QueryRequestOrBuilder.class

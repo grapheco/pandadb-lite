@@ -77,11 +77,20 @@ object PandaInstanceContext extends ContextMap {
   }
 
   def setHaNodes(ips: Option[String]): Unit = {
-    super.put("haNodes", ips.get)
+    if(ips.isEmpty){
+      super.put("haNodes", "127.0.0.1")
+    }else{
+      super.put("haNodes", ips.get)
+    }
   }
 
   def getHaNodes(): String = {
-    super.get[String]("haNodes")
+    try{
+      super.get[String]("haNodes")
+    }catch {
+      case e: ContextMapException => "127.0.0.1"
+      case e: Exception => throw e
+    }
   }
 
   def setHaPort(port: Option[Int]): Unit = {
