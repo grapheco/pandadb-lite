@@ -4,7 +4,7 @@ import org.grapheco.lynx.runner.{NodeFilter, RelationshipFilter}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural.{LynxId, LynxNode, LynxNodeLabel, LynxPath, LynxPropertyKey, LynxRelationship, PathTriple}
 import org.grapheco.pandadb.facade.Direction.Direction
-import org.grapheco.pandadb.functions.GraphBulkOperator
+import org.grapheco.pandadb.functions.{GraphBulkOperator, PandadbStatics}
 import org.grapheco.pandadb.graph.{GraphModelImpl, LazyPandaRelationship, PandaNode}
 import org.grapheco.pandadb.store.index.{IndexTransaction, PandaDBIndexManager}
 import org.grapheco.pandadb.store.meta.StatisticsTransaction
@@ -30,6 +30,7 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
   private val transactions: List[InternalTransaction] = List(nodeStoreTX, relationStoreTX, indexTX, staticsStore)
 
   graphModel.registerAnnotatedClassWithTransaction(new GraphBulkOperator(this))
+  graphModel.registerAnnotatedClassWithTransaction(new PandadbStatics(this))
 
   override def getState: TransactionState = {
     transactions.foreach(tx=>{
@@ -69,9 +70,16 @@ class PandaTransactionImpl(databaseName: String, nodeStoreTX: NodeStoreTransacti
 
   override def executeQuery(cypher: String, param: Map[String, Any]): LynxResult = graphModel.cypher(cypher, param)
 
+  override def schemaStatics(): Map[String, Map[String, Long]] = graphModel.schemaStatics()
+
   override def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long = graphModel.addNode(id, labels, nodeProps)
 
   override def addNodeByBatch(iter: Iterator[Map[String, Any]], labels: Seq[String]): Unit = graphModel.addNodeByBatch(iter, labels)
+
+  def checkIndexStatus(nodeLabel:String, propKey: String): Boolean = graphModel.checkIndexStatus(nodeLabel, propKey)
+  def generalRelByNodePropJoin(startNodeLabel: String, startNodeProp:String, endNodeLabel: String, endNodeProp: String, relType: String): Unit =
+    graphModel.generalRelByNodePropJoin(startNodeLabel, startNodeProp, endNodeLabel, endNodeProp, relType)
+
 
   override def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long =
     graphModel.addRelation(id, label, from, to, relProps)

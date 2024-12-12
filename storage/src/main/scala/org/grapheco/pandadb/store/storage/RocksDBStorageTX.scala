@@ -106,7 +106,10 @@ class RocksDBStorageTX(val rocksDB: TransactionDB, cfOptions:ColumnFamilyOptions
 
       override def write(batch: Any): Unit = {
         assert(tx.isOwningHandle)
-        tx.rebuildFromWriteBatch(batch.asInstanceOf[WriteBatch])
+        val writeBatch = batch.asInstanceOf[WriteBatch]
+        if(writeBatch.getDataSize>0){
+          tx.rebuildFromWriteBatch(writeBatch)
+        }
       }
 
       override def deleteByShard(shardKey: Array[Byte]): Unit = {

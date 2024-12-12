@@ -34,6 +34,24 @@ case class  RelationshipLabelStoreTX(relLabelDb: KeyValueDBTransaction,relations
 class RelationshipLabelIndexTX(rocksDB: RocksDBStorageTX, db:KeyValueDBTransaction){
   def set(labelId: TypeId, relId: RelationshipId): Unit = db.put(BaseSerializer.encodeLong(relId), BaseSerializer.encodeInt(labelId))
 
+  def set(ids: Seq[(TypeId, RelationshipId)]): Unit = {
+    var index = 0
+    val writeBatch = new WriteBatch()
+    ids.foreach(id => {
+      writeBatch.put(BaseSerializer.encodeLong(id._2), BaseSerializer.encodeInt(id._1))
+      index += 1
+      //      TODO Batch size can be configured
+      if(index == 800){
+        db.write(writeBatch)
+        writeBatch.clear()
+        index = 0
+      }
+    })
+    if(index > 0) db.write(writeBatch)
+    writeBatch.close()
+    rocksDB.compactRange(null, null)
+  }
+
   def delete(relId: RelationshipId): Unit = db.delete(BaseSerializer.encodeLong(relId))
 
   def delete(relIds: Seq[RelationshipId]): Unit = {

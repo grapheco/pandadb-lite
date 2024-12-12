@@ -55,6 +55,41 @@ class PandaDBIndexManager(indexStoreAPI: IndexTransaction, _nodeStore: NodeStore
     }
   }
 
+  def createIndexN(index: Index): Unit = {
+    val handlerP = getIndexHandlersAgainstLynxIndex(index)
+    val pandaIndexP = getPandaIndexAgainstLynxIndex(index)
+    if(handlerP.nonEmpty || pandaIndexP.nonEmpty){
+      removeCache(handlerP.get)
+      indexMetaStore.changeStatus(pandaIndexP.get, IndexStatus.deleting.id)
+      handlerP.get.destroy()
+      indexMetaStore.delete(pandaIndexP.get)
+      logger.info(s"Index $index has been dropped")
+    }
+
+    val pandaIndex = initPandaIndex(index, IndexStatus.indexing.id, "NativePandaDBIndexHandler")
+    indexMetaStore.add(pandaIndex)
+    indexStoreAPI.setState(TransactionState.AWAITING_PREPARE)
+    val handler = initPandaDBIndexHandler(pandaIndex, indexStoreAPI)
+    val indexName = getLynxIndexName(index)
+
+    try {
+      handler.indexBatch(nodeStore.getPropsByLabel(pandaIndex.labelId, pandaIndex.propertyIds.head))
+      putCache(handler, indexMetaStore.changeStatus(pandaIndex, IndexStatus.ready.id))
+      logger.info(s"Index $indexName building finished")
+    } catch {
+      case e: Exception => {
+        val err = s"Index $indexName building failed: $e"
+        logger.error(err)
+        removeCache(handler)
+        handler.destroy()
+        logger.info(s"Index $indexName building reverted")
+        indexMetaStore.delete(pandaIndex)
+        throw IndexFailedException(e.getMessage)
+      }
+    }
+    indexStoreAPI.setState(TransactionState.PREPARED)
+  }
+
   override def createIndex(index: Index): Unit = {
     if (getPandaIndexAgainstLynxIndex(index).nonEmpty) {
       throw IndexDuplicatedException(index.toString)

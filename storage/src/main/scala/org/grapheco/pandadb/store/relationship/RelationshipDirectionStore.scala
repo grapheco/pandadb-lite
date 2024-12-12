@@ -63,6 +63,30 @@ extends InternalTransaction{
     else db.delete(RelationshipSerializer.encodeDirectedRelationshipKey(fromId, typeId, toId),shardKey)
   }
 
+  def set(ids: Seq[(NodeId, TypeId, NodeId, RelationshipId)]): Unit = {
+    val typeIdSet: scala.collection.mutable.Set[Int] = scala.collection.mutable.Set.empty[Int]
+    val writeBatch = new WriteBatch()
+    var index = 0
+    ids.foreach(id => {
+      typeIdSet.add(id._2)
+      val shardKey = rocksDB.getCFHandler(NodeSerializer.encodeShardKeyByLabel(id._2))
+      if (DIRECTION == IN) writeBatch.put(shardKey, RelationshipSerializer.encodeDirectedRelationshipKey(id._3, id._2, id._1), BaseSerializer.encodeLong(id._4))
+      else writeBatch.put(shardKey, RelationshipSerializer.encodeDirectedRelationshipKey(id._1, id._2, id._3), BaseSerializer.encodeLong(id._4))
+      index += 1
+      //TODO Batch size can be configured
+      if(index == 800){
+        db.write(writeBatch)
+        writeBatch.clear()
+        index = 0
+      }
+    })
+    if(index > 0){
+      db.write(writeBatch)
+    }
+    writeBatch.close()
+    typeIdSet.foreach(typeId => rocksDB.compactRange(null, null, NodeSerializer.encodeShardKeyByLabel(typeId)))
+  }
+
   def delete(ids: Seq[(NodeId, TypeId, NodeId)]): Unit = {
     val typeIdSet: scala.collection.mutable.Set[Int] = scala.collection.mutable.Set.empty[Int]
     val writeBatch = new WriteBatch()

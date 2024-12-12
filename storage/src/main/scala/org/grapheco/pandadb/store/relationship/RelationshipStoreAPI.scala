@@ -176,6 +176,13 @@ class RelationshipStoreTX(relationStoreTransaction: RelationshipPropertyTransact
     relationLabelStore.set(relation.typeId, relation.id)
   }
 
+  def addRelation(relations: Seq[StoredRelationship]): Unit = {
+    relationStore.set(relations)
+    inRelationStore.set(relations.map(rel => (rel.from, rel.typeId, rel.to, rel.id)))
+    outRelationStore.set(relations.map(rel => (rel.from, rel.typeId, rel.to, rel.id)))
+    relationLabelStore.set(relations.map(rel => (rel.typeId, rel.id)))
+  }
+
   override def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any]): Unit = ???
 
   override def deleteRelation(id: Long): Unit = {

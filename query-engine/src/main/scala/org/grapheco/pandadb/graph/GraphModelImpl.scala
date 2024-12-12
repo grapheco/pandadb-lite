@@ -2,7 +2,7 @@ package org.grapheco.pandadb.graph
 
 import org.grapheco.lynx.LynxResult
 import org.grapheco.lynx.physical._
-import org.grapheco.lynx.runner.{CypherRunner, GraphModel, NodeFilter, RelationshipFilter, Statistics, WriteTask}
+import org.grapheco.lynx.runner.{CypherRunner, GraphModel, Index, NodeFilter, RelationshipFilter, Statistics, WriteTask}
 import org.grapheco.lynx.types.LynxValue
 import org.grapheco.lynx.types.structural._
 import org.grapheco.pandadb.exception.{RelationshipNotFoundException, UnsupportedSyntaxException}
@@ -11,7 +11,7 @@ import org.grapheco.pandadb.serializer.BaseSerializer
 import org.grapheco.pandadb.serializer.SerializerExtendedDataType.getFunctionsClass
 import org.grapheco.pandadb.store.index.PandaDBIndexManager
 import org.grapheco.pandadb.store.meta.StatisticsTransaction
-import org.grapheco.pandadb.store.meta.TypeManager.PropertyId
+import org.grapheco.pandadb.store.meta.TypeManager.{PropertyId, TypeId}
 import org.grapheco.pandadb.store.node._
 import org.grapheco.pandadb.store.relationship._
 import org.grapheco.pandadb.util.{Logging, ParallelCollection}
@@ -20,7 +20,7 @@ import org.opencypher.v9_0.expressions.SemanticDirection.{BOTH, INCOMING, OUTGOI
 
 import scala.collection.parallel._
 import scala.collection.concurrent.TrieMap
-import scala.collection.mutable.ArrayBuffer
+import scala.collection.mutable.{ArrayBuffer, ListBuffer}
 
 /**
  * @ClassName PandaTransactionImpl
@@ -121,6 +121,49 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
     val count = nodeStore.addNodeByBatch(iter, labels)
     statisticsStore.updateTask.increaseNodeCount(count)
     labels.foreach(label => statisticsStore.updateTask.increaseNodeLabelCount(nodeLabelNameToId(label).get, count))
+  }
+
+  def generalRelByNodePropJoin(startNodeLabel: String, startNodeProp:String, endNodeLabel: String, endNodeProp: String, relType: String): Unit = {
+    val startLabelId = nodeLabelNameToId(startNodeLabel).getOrElse(throw new Exception(s"There are no $startNodeLabel"))
+    val startPropId = nodePropNameToId(startNodeProp).getOrElse(throw new Exception(s"There are no $startNodeProp"))
+
+    indexManager.createIndexN(Index(LynxNodeLabel(endNodeLabel), Set(LynxPropertyKey(endNodeProp)) ))
+
+    val endIndexHandler = indexManager.findIndexHandler(Seq(LynxNodeLabel(endNodeLabel)), collection.immutable.Set(LynxPropertyKey(endNodeProp)), true)
+    if(endIndexHandler.isEmpty) throw new Exception(s"$endNodeLabel-$endNodeProp index Not Available please run create index on:$endNodeLabel($endNodeProp)")
+    val indexHandler = endIndexHandler.get._1
+    val iter = nodeStore.getPropsByLabel(startLabelId, startPropId)
+    val result = iter.map(node => {
+      val startId = node._2
+      val endNodeIds: Seq[Long] = indexHandler.search(Map(endNodeProp -> BaseSerializer.decodeAny(node._1))).toSeq
+//      endNodeIds.map(endNodeId => StoredRelationship.createStoredRelationship(relationStore.newRelationId(), startId, endNodeId, typeId, Map.empty))
+      endNodeIds.map(endNodeId => (relationStore.newRelationId(), relType, NodeId(startId), NodeId(endNodeId), Map[String, Any]()))
+    }).flatMap(x=>x)
+
+    val listBuffer = new ListBuffer[(Long, String, NodeId, NodeId, Map[String, Any])]()
+    while (result.hasNext){
+      listBuffer.append(result.next())
+      if(listBuffer.length == 800){
+        addRelationBatch(listBuffer)
+        listBuffer.clear()
+      }
+    }
+    addRelationBatch(listBuffer)
+  }
+
+  def checkIndexStatus(nodeLabel:String, propKey: String): Boolean =
+    indexManager.findIndexHandler(Seq(LynxNodeLabel(nodeLabel)), collection.immutable.Set(LynxPropertyKey(propKey)), true).nonEmpty
+
+  def addRelationBatch(rels: Seq[(Long, String, NodeId, NodeId, Map[String, Any])]): Unit = {
+    val seqs = rels.map(rel => {
+      val typeId = relationStore.addRelationType(rel._2)
+      statisticsStore.updateTask.increaseRelationCount(1)
+      statisticsStore.updateTask.increaseRelationTypeCount(typeId, 1)
+//      createStoredRelationship(id: Long, from: Long, to: Long, typeId: Int, props: Map[Int, Any])
+      StoredRelationship.createStoredRelationship(rel._1, rel._3.value, rel._4.value,typeId
+        , rel._5.map(kv => (relationStore.addPropertyKey(kv._1), kv._2)))
+    })
+    relationStore.addRelation(seqs)
   }
 
   def addRelation(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long = {
@@ -290,8 +333,23 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
     }
     if(startNodeFilter.properties.isEmpty){
       if(relTypeIdMaybe.isEmpty){
-        relationStore.allRelations(true).map(s=> PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
-          .map(_.toLynxPath).filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
+        if(upperLimit == lowerLimit && upperLimit == 1){
+          relationStore.allRelations(true).map(s=> PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
+            .map(_.toLynxPath).filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
+        }else{
+          val originStations = nodes(startNodeFilter)
+          val result = originStations.toParArray.flatMap { originStation =>
+            val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
+            val leftSteps = Math.min(upperLimit, 100) - lowerLimit // TODO set a super upperLimit
+            val result = firstStop.toParArray.flatMap(p => extendPath(p, relationshipFilter, direction, leftSteps))
+            result
+          }
+          if (endNodeFilter.labels.isEmpty) {
+            return result.toIterator
+          }
+          val fResult = result.filter(p => endNodeFilter.matches(p.endNode.get)).toIterator
+          fResult
+        }
       }else{
         relationStore.getRelationsByRelationType(relTypeIdMaybe.get)// TODO as relations can only own one type, use relationshipFilter.type instead
           .map(s => PathTriple(nodeAt(s.from).get, mapRelation(s), nodeAt(s.to).get))
@@ -299,7 +357,7 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
           .filter(p=>startNodeFilter.matches(p.startNode.get) && endNodeFilter.matches(p.endNode.get))
       }
     }else{
-      val originStations = nodes(startNodeFilter)
+      val originStations: Iterator[LynxNode] = nodes(startNodeFilter)
       logger.info(startNodeFilter)
       if (!endNodeFilter.properties.isEmpty) {
         if (upperLimit == lowerLimit) {
@@ -307,7 +365,7 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
         }
         val leftPaths = originStations.flatMap(originStation => expandNonStop(originStation, relationshipFilter, direction, lowerLimit)).toList
         val leftSteps = Math.min(upperLimit, 100) - lowerLimit
-        extendPathByStop(leftPaths, relationshipFilter, endNodeFilter, direction, leftSteps)
+        return extendPathByStop(leftPaths, relationshipFilter, endNodeFilter, direction, leftSteps)
       }
       val result = originStations.toParArray.flatMap { originStation =>
         val firstStop = expandNonStop(originStation, relationshipFilter, direction, lowerLimit)
@@ -489,24 +547,28 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
   }
 
   def deleteRelationsByType(relType: String): Unit = {
-    val relTypeId = relationStore.getRelationTypeId(relType).get
-    val iterIds = relationStore.getRelationIdsByRelationType(relTypeId)
-    val idArray = new ArrayBuffer[Long]()
-    while (iterIds.hasNext){
-      idArray.append(iterIds.next())
-      //TODO batch size can be configured
-      if(idArray.length == 800000){
-        relationStore.deleteRelationType(idArray)
-        idArray.clear()
+    val relTypeIdOp = relationStore.getRelationTypeId(relType)
+    if(relTypeIdOp.nonEmpty){
+      val relTypeId = relTypeIdOp.get
+      val iterIds = relationStore.getRelationIdsByRelationType(relTypeId)
+      val idArray = new ArrayBuffer[Long]()
+      while (iterIds.hasNext){
+        idArray.append(iterIds.next())
+        //TODO batch size can be configured
+        if(idArray.length == 800000){
+          relationStore.deleteRelationType(idArray)
+          idArray.clear()
+        }
       }
+      if(idArray.length > 0){
+        relationStore.deleteRelationType(idArray)
+      }
+      val typeCount = statisticsStore.getRelationTypeCount(relTypeId).getOrElse(0L)
+      statisticsStore.updateTask.decreaseRelationLabelCount(relTypeId, typeCount)
+      statisticsStore.updateTask.decreaseRelations(typeCount)
+      relationStore.deleteRelationByTypeId(relTypeId)
     }
-    if(idArray.length > 0){
-      relationStore.deleteRelationType(idArray)
-    }
-    val typeCount = statisticsStore.getRelationTypeCount(relTypeId).getOrElse(0L)
-    statisticsStore.updateTask.decreaseRelationLabelCount(relTypeId, typeCount)
-    statisticsStore.updateTask.decreaseRelations(typeCount)
-    relationStore.deleteRelationByTypeId(relTypeId)
+
   }
 
   /**
@@ -745,7 +807,6 @@ class GraphModelImpl(val databaseName: String, val nodeStore: NodeStoreSPI,
   getFunctionsClass.foreach(runner.registerAnnotatedClass(_))
   if (! databaseName.eq("system")) {
     runner.registerAnnotatedClass(classOf[FullTextIndexFunctions])
-    runner.registerAnnotatedClass(classOf[PandadbStatics])
   }
   def registerAnnotatedClassWithTransaction(clazz: Any): Unit = runner.registerAnnotatedClassWithGraphModel(clazz)
 

@@ -35,6 +35,10 @@ abstract class PandaTransaction {
   def getAllRelationTypes: Iterable[String]
   def getAllPropertyKeys: Iterable[String]
 
+  def schemaStatics(): Map[String, Map[String, Long]]
+  def checkIndexStatus(nodeLabel:String, propKey: String): Boolean
+  def generalRelByNodePropJoin(startNodeLabel: String, startNodeProp:String, endNodeLabel: String, endNodeProp: String, relType: String): Unit
+
   def addNode(id: Option[Long], labels: Seq[String], nodeProps: Map[String, Any]): Long
   def addNodeByBatch(iter: Iterator[Map[String, Any]], labels: Seq[String]): Unit
   def addRelationship(id: Option[Long], label: String, from: Long, to: Long, relProps: Map[String, Any]): Long

@@ -2,7 +2,7 @@ package org.grapheco.pandadb.functions
 
 import org.grapheco.lynx.func.LynxProcedure
 import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
-import org.grapheco.lynx.types.property.{LynxNull, LynxString}
+import org.grapheco.lynx.types.property.{LynxBoolean, LynxNull, LynxString}
 import org.grapheco.pandadb.PandaInstanceContext
 import org.grapheco.pandadb.facade.PandaTransactionImpl
 import org.grapheco.pandadb.util.Logging
@@ -58,7 +58,17 @@ class GraphBulkOperator(pandaTransactionImpl: PandaTransactionImpl) extends Logg
     LynxString("import complete")
   }
 
-  def parseCSV(filePath: String, delimiter: String = ","): Iterator[Map[String, String]] = {
+  @LynxProcedure(name = "check.index")
+  def checkIndexStatus(nodeLabel:LynxString, propKey: LynxString): LynxBoolean =
+    LynxBoolean(pandaTransactionImpl.checkIndexStatus(nodeLabel.value, propKey.value))
+  @LynxProcedure(name = "create.relation")
+  def generalRelByNodePropJoin(startNodeLabel: LynxString, startNodeProp:LynxString, endNodeLabel: LynxString, endNodeProp: LynxString, relType: LynxString): LynxString = {
+    pandaTransactionImpl.generalRelByNodePropJoin(startNodeLabel.v, startNodeProp.v, endNodeLabel.v, endNodeProp.v, relType.v)
+    LynxString(s"${startNodeLabel.v}:${startNodeProp.v}-[:$relType]-${endNodeLabel.v}:${endNodeProp.v} 导入完成")
+  }
+
+
+  private def parseCSV(filePath: String, delimiter: String = ","): Iterator[Map[String, String]] = {
     val source = Source.fromFile(filePath)
     val lines = source.getLines()
 
@@ -73,7 +83,7 @@ class GraphBulkOperator(pandaTransactionImpl: PandaTransactionImpl) extends Logg
     maps
   }
 
-  def parseCSVWithType(filePath: String, delimiter: String = ",", list: LynxList): Iterator[Map[String, Any]] = {
+  private def parseCSVWithType(filePath: String, delimiter: String = ",", list: LynxList): Iterator[Map[String, Any]] = {
     val source = Source.fromFile(filePath)
     val lines = source.getLines()
     logger.info(list.value.mkString("|"))

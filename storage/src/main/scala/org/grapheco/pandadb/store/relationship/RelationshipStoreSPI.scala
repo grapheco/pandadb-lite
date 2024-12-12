@@ -72,6 +72,8 @@ trait RelationStoreSPI {
 
   def addRelation(relation: StoredRelationship): Unit
 
+  def addRelation(relations: Seq[StoredRelationship]): Unit
+
   def addRelation(relationshipId: Long, fromId: Long, toId: Long, typeId: Int, props: Map[Int, Any])
 
   def allRelations(withProperty: Boolean = false): Iterator[StoredRelationship]
