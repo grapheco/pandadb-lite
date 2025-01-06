@@ -8,6 +8,7 @@ import org.grapheco.lynx.types.composite.{LynxList, LynxMap}
 import org.grapheco.lynx.types.property.LynxString
 import org.grapheco.lynx.util.FormatUtils
 import org.grapheco.pandadb.network.Query
+import org.grapheco.pandadb.util.Logging
 
 
 /**
@@ -16,7 +17,7 @@ import org.grapheco.pandadb.network.Query
  * @Data 2024/7/9 10:53
  * @Modified By:
  */
-object ClientUtils {
+object ClientUtils extends Logging{
 
   def deQueryResponse(response: Iterator[Query.QueryResponse]): LynxResult = {
     val types = new DefaultTypeSystem
@@ -56,7 +57,21 @@ object ClientUtils {
       override def show(limit: Int): Unit =
         FormatUtils.printTable(columnMap.toSeq.sortBy(_._2).map(_._1), recordsIter.take(limit).map(_.values).toSeq.map(_.map(types.format(_))))
 
-      override def cache(): LynxResult = this
+      override def cache(): LynxResult = new LynxResult {
+        val cached = recordsIter.toSeq
+        logger.debug("cache lynxResult")
+        cached.foreach(values => logger.debug(values.values.mkString(",")))
+
+        override def show(limit: Int): Unit = FormatUtils.printTable(columnMap.toSeq.sortBy(_._2).map(_._1), cached.take(limit).map(_.values).map(_.map(types.format(_))))
+
+        override def cache(): LynxResult = this
+
+        override def columns(): Seq[String] = columnMap.keys.toSeq
+
+        override def records(): Iterator[LynxRecord] = cached.toIterator
+
+        override def asString(): String = FormatUtils.resultAsString(columnMap.toSeq.sortBy(_._2).map(_._1), cached.map(_.values).map(_.map(types.format(_))))
+      }
 
       override def columns(): Seq[String] = columnMap.keys.toSeq
 
