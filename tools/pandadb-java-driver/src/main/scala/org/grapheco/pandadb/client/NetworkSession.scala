@@ -18,8 +18,10 @@ class NetworkSession(blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlocki
   private var transactionStage: CompletionStage[Transaction] = completedFuture(null)
 
   def runAsync(stat: String, params: Map[String, Any] = Map.empty[String, Any]): CompletionStage[LynxResult] = {
-    ensureNoOpenTxBeforeStartingTx().thenCompose(ignore => beginTransactionAsync())
-      .thenCompose(tx => {
+    transactionStage.thenCompose(tx => {
+      if(tx == null) beginTransactionAsync() else transactionStage
+    })
+    transactionStage.thenCompose(tx => {
       try {
         completedFuture(query(tx, stat, params))
       } catch {
@@ -65,20 +67,18 @@ class NetworkSession(blockingStub: PandaQueryServiceGrpc.PandaQueryServiceBlocki
       case TransactionState.AWAITING_ROLLBACK=> logger.debug("The transaction is rolling back and forcibly closed")
       case TransactionState.ROLLEDBACK => logger.debug("The transaction has been rolled back and closed")
     }
+    tx.commit() // TODO check TX state
     tx.close()
   }
 
   private def query(tx:Transaction, stat: String, params: Map[String, Any] = Map.empty[String, Any]): LynxResult = {
     try{
       val lynxResult = tx.executeQuery(stat, params)
-      tx.commit()
       lynxResult
     }catch {
       case exception: Exception =>
         tx.rollback()
         throw exception
-    }finally {
-      tx.close()
     }
   }
 
