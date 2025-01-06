@@ -6,7 +6,7 @@
 
     <groupId>org.grapheco</groupId>
     <artifactId>pandadb-java-driver</artifactId>
-    <version>0.5.2</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <properties>
