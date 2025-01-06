@@ -70,7 +70,7 @@ public class WarnParamTask implements TaskService {
                         .filter(item -> TaskStatusTypeEnum.ON.getValue().equals(item.getStatus()))
                         .collect(Collectors.toList());
 
-                logger.info("定时任务-开启阈值监测 启动阈值配置数量:" + openDataList.size());
+                logger.debug("定时任务-开启阈值监测 启动阈值配置数量:" + openDataList.size());
 
                 // 删除已经去掉的配置的定时任务
                 Set<String> openKeys = openDataList.stream()

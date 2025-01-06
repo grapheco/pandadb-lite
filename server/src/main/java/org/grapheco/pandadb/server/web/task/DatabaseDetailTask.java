@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.server.web.task;
 
 import cn.hutool.core.util.RandomUtil;
+import org.apache.log4j.Logger;
 import org.grapheco.pandadb.PandaInstanceContext;
 import org.grapheco.pandadb.server.web.enums.SystemStatusTypeEnum;
 import org.grapheco.pandadb.server.web.core.db.DBService;
@@ -8,6 +9,7 @@ import org.grapheco.pandadb.server.web.core.db.KeyUtil;
 import org.grapheco.pandadb.server.web.core.task.BaseTask;
 import org.grapheco.pandadb.server.web.core.task.TaskService;
 import org.grapheco.pandadb.server.web.enums.SystemStatusTypeEnum;
+import org.grapheco.pandadb.util.Logging;
 
 import java.net.InetAddress;
 import java.time.Instant;
@@ -36,7 +38,7 @@ public class DatabaseDetailTask implements TaskService {
 
         return scheduler.scheduleWithFixedDelay(() -> {
             try {
-                System.out.println("获取数据库信息情况...");
+                logger.debug("获取数据库信息情况...");
 
                 // 获取当前系统IP
                 String ipAddress = InetAddress.getLocalHost().getHostAddress();
@@ -85,4 +87,6 @@ public class DatabaseDetailTask implements TaskService {
         int speed = RandomUtil.randomInt(1000, 2000);
         db.saveWithTimeSerial(DATABASE_WRITE_CATALOG, key, String.valueOf(speed), Instant.now());
     }
+
+    private Logger logger = Logger.getLogger(this.getClass());
 }

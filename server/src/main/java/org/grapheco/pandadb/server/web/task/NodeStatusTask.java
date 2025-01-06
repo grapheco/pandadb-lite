@@ -1,6 +1,7 @@
 package org.grapheco.pandadb.server.web.task;
 
 import cn.hutool.core.util.StrUtil;
+import org.apache.log4j.Logger;
 import org.grapheco.pandadb.server.web.core.db.DBService;
 import org.grapheco.pandadb.server.web.core.task.BaseTask;
 import org.grapheco.pandadb.server.web.core.task.TaskService;
@@ -48,7 +49,7 @@ public class NodeStatusTask implements TaskService {
 
         return scheduler.scheduleWithFixedDelay(() -> {
             try {
-                System.out.println("查看系统节点健康状况");
+                logger.debug("查看系统节点健康状况");
 
                 for (SshConnection sshConnection : getAllSystemNode()) {
                     // 获取ip对应的key
@@ -78,4 +79,5 @@ public class NodeStatusTask implements TaskService {
     private List<SshConnection> getAllSystemNode(){
         return new ArrayList<>();
     }
+    private Logger logger = Logger.getLogger(this.getClass());
 }

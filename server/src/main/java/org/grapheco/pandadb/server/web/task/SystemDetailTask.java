@@ -2,6 +2,7 @@ package org.grapheco.pandadb.server.web.task;
 
 import cn.hutool.system.oshi.CpuInfo;
 import cn.hutool.system.oshi.OshiUtil;
+import org.apache.log4j.Logger;
 import org.grapheco.pandadb.server.web.enums.SystemStatusTypeEnum;
 import org.grapheco.pandadb.server.web.core.db.DBService;
 import org.grapheco.pandadb.server.web.core.db.KeyUtil;
@@ -42,7 +43,7 @@ public class SystemDetailTask implements TaskService {
 
         return scheduler.scheduleWithFixedDelay(() -> {
             try {
-                System.out.println("获取系统信息情况...");
+                logger.debug("获取系统信息情况...");
 
                 // 获取当前系统IP
                 String ipAddress = InetAddress.getLocalHost().getHostAddress();
@@ -131,4 +132,5 @@ public class SystemDetailTask implements TaskService {
         }
 
     }
+    private Logger logger = Logger.getLogger(this.getClass());
 }
