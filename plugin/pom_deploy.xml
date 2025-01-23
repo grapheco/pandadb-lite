@@ -146,6 +146,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>2.8.0</version>
+        </dependency>
+        <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>lynx</artifactId>
             <version>0.6.7</version>

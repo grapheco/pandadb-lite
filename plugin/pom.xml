@@ -147,6 +147,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.grapheco</groupId>
             <artifactId>lynx</artifactId>
         </dependency>
